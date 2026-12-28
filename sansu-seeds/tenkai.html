@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>てんかいず</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; overflow:hidden; margin:0; }
+  body {
+    --bar:clamp(52px,7.8vh,82px);
+    display:grid; grid-template-rows:var(--bar) minmax(0,1fr);
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif;
+    background:#c2f5ff; touch-action:manipulation;
+    -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+  }
+  header {
+    display:flex; align-items:center; justify-content:center; position:relative; z-index:1;
+    background:linear-gradient(#26bce3,#139dda);
+    border-bottom:3px solid #1387c3; box-shadow:0 2px #ffffff70,0 5px 9px #1489bc26;
+  }
+  h1 {
+    display:flex; align-items:center; gap:.52em; margin:0;
+    font-size:min(calc(var(--bar)*.48),6vw); line-height:1; font-weight:900;
+    color:white; letter-spacing:.055em; -webkit-text-stroke:.025em; text-shadow:0 3px #107bb6;
+  }
+  h1 svg { width:1em; height:1em; }
+  h1 svg:last-child { transform:scaleX(-1); }
+  #progress {
+    position:absolute; left:max(3vw,env(safe-area-inset-left));
+    width:min(26vw,calc(var(--bar)*2.9)); height:auto;
+  }
+  main {
+    position:relative; overflow:hidden;
+    background:linear-gradient(#83dcfb,#b4f1fc 50%,#e1ffef);
+  }
+  #stage { display:block; width:100%; height:100%; overflow:visible; }
+  #stage * { pointer-events:none; }
+  #stage .choice .hit, #stage #again .hit { pointer-events:all; cursor:pointer; fill:transparent; }
+  #stage .locked .choice .hit { pointer-events:none; }
+  .choice, #again { outline:none; }
+  .choice:focus-visible .hit, #again:focus-visible .hit {
+    stroke:#104f94; stroke-width:5; stroke-dasharray:10 7;
+  }
+  .motion { transform-box:fill-box; transform-origin:center; }
+  .choice:active .picture { transform:scale(.96); }
+  .shake .picture { animation:shake .44s ease-in-out; }
+  .back, .core, .reverse .front, .folding .flat,
+  #prize, .finished #game, .answered #unknown { display:none; }
+  .reverse .back, .folding .core, .finished #prize { display:inline; }
+  .shine { animation:glow 1.5s ease-in-out infinite; }
+  .twinkle { animation:twinkle 1.48s ease-in-out infinite; }
+  .late { animation-delay:-.78s; }
+  .locked .shine { animation:none; }
+  .correct .picture { animation:bounce .32s ease-in-out; }
+  .appear { animation:appear .28s ease-out; }
+  .medal { animation:pop .6s ease-out var(--delay,0s) both; }
+  .spark { animation:burst var(--time) cubic-bezier(.18,.64,.33,1) var(--delay) both; }
+  #again:active .key { transform:translateY(6px); }
+  @keyframes shake {
+    0%,100% { transform:translateX(0) rotate(0); }
+    20%,60% { transform:translateX(-6px) rotate(-4deg); }
+    40%,80% { transform:translateX(6px) rotate(4deg); }
+  }
+  @keyframes glow {
+    0%,100% { transform:scale(.985); }
+    50% { transform:scale(1.045); }
+  }
+  @keyframes twinkle {
+    0%,100% { transform:scale(.7) rotate(-8deg); }
+    50% { transform:scale(1.12) rotate(8deg); }
+  }
+  @keyframes bounce {
+    0%,100% { transform:scale(1); }
+    46% { transform:scale(1.09); }
+  }
+  @keyframes appear {
+    0% { transform:scale(.88); }
+    65% { transform:scale(1.025); }
+    100% { transform:scale(1); }
+  }
+  @keyframes pop {
+    0% { transform:scale(.03) rotate(-16deg); }
+    63% { transform:scale(1.09) rotate(3deg); }
+    100% { transform:scale(1); }
+  }
+  @keyframes burst {
+    0% { transform:scale(0); }
+    36% { transform:translate(var(--mx),var(--my)) scale(1.2) rotate(80deg); }
+    100% { transform:translate(var(--x),var(--y)) scale(0) rotate(185deg); }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .motion { animation:none !important; }
+    .shake .picture { animation:shake .23s ease-in-out !important; }
+    .spark { display:none; }
+  }
+</style>
+</head>
+<body id="tenkai">
+<header>
+  <svg id="progress" viewBox="0 0 174 30" role="img"></svg>
+  <h1>
+    <svg viewBox="0 0 30 30" aria-hidden="true"><use href="#lights"/></svg>
+    てんかいず
+    <svg viewBox="0 0 30 30" aria-hidden="true"><use href="#lights"/></svg>
+  </h1>
+</header>
+<main>
+<svg id="stage" viewBox="0 0 1000 720" aria-label="てんかいず" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="gold" x2=".24" y2="1">
+      <stop stop-color="#ffff99"/><stop offset=".52" stop-color="#ffe741"/><stop offset="1" stop-color="#ffb62b"/>
+    </linearGradient>
+    <linearGradient id="moonlight" x2=".2" y2="1">
+      <stop stop-color="#ffffd2"/><stop offset=".5" stop-color="#fff37d"/><stop offset="1" stop-color="#ffcb37"/>
+    </linearGradient>
+    <linearGradient id="sunlight" x2=".1" y2="1">
+      <stop stop-color="#ffd23a"/><stop offset=".56" stop-color="#ff942e"/><stop offset="1" stop-color="#ff692e"/>
+    </linearGradient>
+    <linearGradient id="petal" x2=".16" y2="1">
+      <stop stop-color="#ffe1f1"/><stop offset=".42" stop-color="#ff96c4"/><stop offset="1" stop-color="#ff5b93"/>
+    </linearGradient>
+    <linearGradient id="sea" x2=".12" y2="1">
+      <stop stop-color="#a1fff1"/><stop offset=".48" stop-color="#41e2fc"/><stop offset="1" stop-color="#2c9ef9"/>
+    </linearGradient>
+    <linearGradient id="puff" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".64" stop-color="#f9ffff"/><stop offset="1" stop-color="#a0dfff"/>
+    </linearGradient>
+    <linearGradient id="cloudbank" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#d2f4ff"/>
+    </linearGradient>
+    <linearGradient id="keyBlue" x2=".05" y2="1">
+      <stop stop-color="#36d4ed"/><stop offset=".51" stop-color="#12b3e3"/><stop offset="1" stop-color="#1689df"/>
+    </linearGradient>
+    <radialGradient id="aura">
+      <stop stop-color="#fffed3"/><stop offset=".5" stop-color="#ffffae" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#fffe9a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shadow">
+      <stop stop-color="#2897b9" stop-opacity=".36"/><stop offset="1" stop-color="#22acbd" stop-opacity="0"/>
+    </radialGradient>
+    <path id="glint" d="M0-15Q2-2 12 0Q2 2 0 15Q-2 2-12 0Q-2-2 0-15Z"/>
+    <g id="lights">
+      <use href="#glint" transform="translate(10 12) scale(.82)" fill="#ffed68"/>
+      <use href="#glint" transform="translate(24 22) scale(.49)" fill="#fff"/>
+    </g>
+
+    <!-- 白いふちの絵シール。六つの絵は展開図、立方体、問いの図で共用する。 -->
+    <path id="starShape" d="M-10-53Q0-74 10-53L23-28Q24-25 29-25L55-21Q78-18 61-1L41 18Q38 21 39 25L43 52Q46 73 26 63L4 51Q0 49-4 51L-26 63Q-46 73-43 52L-39 25Q-38 21-41 18L-61-1Q-78-18-55-21L-29-25Q-24-25-23-28Z"/>
+    <g id="star" transform="translate(0 -3)">
+      <use href="#starShape" y="2" fill="#fb9722" stroke="#fff" stroke-width="15"/>
+      <use href="#starShape" y="1" fill="url(#gold)" stroke="#e98812" stroke-width="5"/>
+      <path d="M-37 31L-39 50Q-41 65-28 58L-4 45Q0 43 4 45L28 58Q41 65 39 50L37 31Q35 55 25 46L6 35Q0 32-6 35L-26 46Q-37 52-37 31" fill="#ffad25"/>
+      <path d="M-13-32L-3-51Q0-57 3-51M-51-10L-31-13" fill="none" stroke="#ffffe3" stroke-width="7"/>
+      <circle cx="-23" cy="-14" r="3" fill="#ffffef"/>
+    </g>
+    <path id="moonShape" d="M-4-64C-87-52-82 69 6 65Q50 62 65 20Q68 10 58 14C4 34-29-15 1-55Q9-65-4-64Z"/>
+    <g id="moon" transform="translate(-3 1)">
+      <use href="#moonShape" fill="#fff" stroke="#fff" stroke-width="15"/>
+      <use href="#moonShape" fill="url(#moonlight)" stroke="#eda22c" stroke-width="5"/>
+      <path d="M-47 28Q-14 74 40 45Q-13 84-47 28" fill="#ffb335"/>
+      <path d="M-45-18Q-38-39-21-45M-47-6V-3" fill="none" stroke="#fff" stroke-width="7"/>
+      <use href="#glint" transform="translate(34 -32) scale(1.47)" fill="url(#gold)" stroke="white" stroke-width="3"/>
+      <use href="#glint" x="64" y="-56" fill="white"/>
+    </g>
+    <path id="flowerShape" d="M-25-43C-21-79 21-79 25-43C58-57 79-21 50 0C79 21 58 57 25 43C21 79-21 79-25 43C-58 57-79 21-50 0C-79-21-58-57-25-43Z"/>
+    <g id="flower">
+      <use href="#flowerShape" fill="white" stroke="white" stroke-width="16"/>
+      <use href="#flowerShape" fill="url(#petal)" stroke="#da3974" stroke-width="5"/>
+      <path d="M-25-43Q-24-39-20-34M25-43Q24-38 20-34M50 0H40M25 43L20 34M-25 43L-20 34M-50 0H-40" fill="none" stroke="#da3974" stroke-width="5"/>
+      <path d="M-14-47Q-11-58 0-58M-51-25Q-48-34-38-34M-51 18Q-51 25-46 28" fill="none" stroke="#fff1f9" stroke-width="7"/>
+      <circle cy="4" r="28" fill="#e2497d"/>
+      <circle r="26" fill="url(#gold)" stroke="#ec871d" stroke-width="4.5"/>
+      <path d="M-15-5Q-12-14-3-15" stroke="#fffddd" stroke-width="6" fill="none"/>
+    </g>
+    <path id="ray" d="M-8-54L-4-67Q0-74 4-67L8-54Q10-47 3-47H-3Q-10-47-8-54Z"/>
+    <g id="sunRays">
+      <use href="#ray"/><use href="#ray" transform="rotate(45)"/>
+      <use href="#ray" transform="rotate(90)"/><use href="#ray" transform="rotate(135)"/>
+      <use href="#ray" transform="rotate(180)"/><use href="#ray" transform="rotate(225)"/>
+      <use href="#ray" transform="rotate(270)"/><use href="#ray" transform="rotate(315)"/>
+    </g>
+    <g id="sun">
+      <use href="#sunRays" fill="white" stroke="white" stroke-width="12"/>
+      <circle r="45" fill="#fff"/>
+      <use href="#sunRays" fill="#ff852b" stroke="#eb5e24" stroke-width="4"/>
+      <circle r="38.5" fill="url(#sunlight)" stroke="#eb5e24" stroke-width="5"/>
+      <path d="M-26-8Q-21-24-5-26" fill="none" stroke="#fff2bb" stroke-width="7"/>
+      <circle cx="-27" cy="2" r="3.2" fill="#fff6c2"/>
+    </g>
+    <path id="cloudShape" d="M-42 42C-83 41-83-17-43-18C-31-66 34-62 41-19C82-20 85 41 44 42Z"/>
+    <g id="cloud" transform="translate(0 4)">
+      <use href="#cloudShape" fill="white" stroke="white" stroke-width="16"/>
+      <use href="#cloudShape" fill="url(#puff)" stroke="#6172cb" stroke-width="5"/>
+      <path d="M-43-18Q-37-18-31-15M41-19Q34-19 30-16" fill="none" stroke="#6172cb" stroke-width="5"/>
+      <path d="M-56 14Q-57 24-42 27H12M24 27H28" stroke="#b4e7ff" stroke-width="7" fill="none"/>
+      <path d="M-29-22Q-20-40-4-40" fill="none" stroke="#d7f4ff" stroke-width="7"/>
+    </g>
+    <path id="fishShape" d="M-68 1Q-65-21-37-32Q-32-52-7-52Q8-53 12-34Q28-27 40-11Q53-25 68-28Q79-30 74-18Q67 0 74 18Q79 30 68 28Q53 25 40 11Q27 29 6 35Q-5 54-25 48Q-30 46-30 35Q-61 28-68 8Z"/>
+    <g id="fish" transform="rotate(-8)">
+      <use href="#fishShape" fill="white" stroke="white" stroke-width="15"/>
+      <use href="#fishShape" fill="url(#sea)" stroke="#136da9" stroke-width="5"/>
+      <path d="M-37-32Q-8-41 12-34M-30 35Q-15 39 6 35M40-11Q37-1 40 11" stroke="#136da9" stroke-width="4" fill="none"/>
+      <path d="M-21-30Q-5 2-21 32" fill="none" stroke="#e2fffc" stroke-width="8"/>
+      <path d="M-6 0Q6-16 19-11Q27-6 16 1Q24 10 13 13Q1 13-6 0Z" fill="#90f8ef" stroke="#157fbd" stroke-width="4"/>
+      <circle cx="-40" cy="-4" r="5.7" fill="#144c7e"/>
+      <path d="M-51-18L-43-22" stroke="white" stroke-width="5"/>
+    </g>
+
+    <filter id="soft"><feGaussianBlur stdDeviation="7"/></filter>
+    <g id="paperShape"></g>
+    <g id="glow" fill="none">
+      <rect x="-105" y="-105" width="210" height="210" rx="34" stroke="#fff374" stroke-width="33" opacity=".38"/>
+      <rect x="-104" y="-104" width="208" height="208" rx="32" stroke="#ffff98" stroke-width="21" opacity=".8"/>
+    </g>
+    <g id="focus">
+      <rect x="-102" y="-102" width="204" height="204" rx="31" stroke="#fff" stroke-width="13" fill="none"/>
+      <rect x="-102" y="-102" width="204" height="204" rx="31" stroke="#ffdc20" stroke-width="8" fill="none"/>
+    </g>
+    <g id="foldedFocus" fill="none">
+      <rect x="-94" y="-94" width="188" height="188" rx="24" stroke="white" stroke-width="10"/>
+      <rect x="-94" y="-94" width="188" height="188" rx="24" stroke="#ffdf20" stroke-width="6"/>
+    </g>
+    <g id="sparkles" fill="#fff" stroke="#ffcf12" stroke-width="3">
+      <g transform="translate(-88 -88) scale(1.38)">
+        <use class="motion twinkle" href="#glint"/>
+      </g>
+      <g transform="translate(89 85) scale(1.45)">
+        <use class="motion twinkle late" href="#glint"/>
+      </g>
+      <g transform="translate(71 65) scale(.73)">
+        <use class="motion twinkle" href="#glint"/>
+      </g>
+      <g transform="translate(91 -89) scale(.82)">
+        <use class="motion twinkle late" href="#glint"/>
+      </g>
+      <g transform="translate(-90 89) scale(.75)">
+        <use class="motion twinkle" href="#glint"/>
+      </g>
+    </g>
+    <g id="surface" fill="none">
+      <rect x="-93" y="-94" width="186" height="181" rx="23" stroke="white" opacity=".39" stroke-width="3"/>
+      <path d="M-85-61V-68Q-85-85-67-85H-32" stroke="#fff" opacity=".8" stroke-width="8"/>
+      <circle cx="-17" cy="-85" r="4" fill="white" opacity=".78"/>
+      <path d="M60 77H69Q83 77 83 61" stroke="#fff" stroke-width="6" opacity=".25"/>
+    </g>
+    <g id="plane" stroke="#479ddd" stroke-width="3.4">
+      <path d="M-24 3L-14 41L11 15L67-45Z" fill="#6cc4ff"/>
+      <path d="M-14 41L-5 10L67-45Z" fill="#4fa2e8"/>
+      <path d="M-63-15L67-45L-24 3Z" fill="white"/>
+      <path d="M-5 10L67-45L34 29Z" fill="url(#cloudbank)"/>
+      <path d="M9 9L46-21" fill="none" stroke="white" stroke-width="5"/>
+    </g>
+    <path id="littleCloud" d="M-68 16C-97 15-88-19-62-17Q-48-47-19-34C6-70 60-49 60-15C90-19 98 16 71 16Z" fill="url(#cloudbank)"/>
+    <g id="arrow" fill="none">
+      <path d="M-30 0H30M-17-13L-31 0L-17 13M17-13L31 0L17 13"/>
+    </g>
+  </defs>
+
+  <!-- 紙ひこうきの空 -->
+  <g id="sky" aria-hidden="true">
+    <g opacity=".75">
+      <use href="#littleCloud" transform="translate(1 77) scale(1.33)"/>
+      <use href="#littleCloud" transform="translate(1006 208) scale(1.03)"/>
+      <use href="#littleCloud" transform="translate(-190 404) scale(1.45)"/>
+      <use href="#littleCloud" transform="translate(1190 89) scale(1.7)"/>
+    </g>
+    <path fill="#f7ffff" opacity=".56" d="M-1400 453H-120Q-46 437 6 493Q62 475 100 530Q166 536 178 596Q245 569 301 657Q409 609 493 682Q546 600 625 626Q661 558 730 587Q739 514 810 520Q849 450 927 487Q956 432 1068 449H2400V950H-1400Z"/>
+    <path fill="url(#cloudbank)" stroke="#fff" stroke-width="8" d="M-1400 542H-65Q5 517 31 578Q105 569 119 647Q193 600 252 678Q283 665 322 702Q404 657 453 714Q536 654 615 699Q653 643 709 656Q743 574 821 597Q884 528 944 574Q962 503 1055 524H2400V980H-1400Z"/>
+    <g fill="white" opacity=".83">
+      <use href="#glint" transform="translate(221 95) scale(.95)"/>
+      <use href="#glint" transform="translate(59 246) scale(.7)"/>
+      <use href="#glint" transform="translate(949 73) scale(.85)"/>
+      <use href="#glint" transform="translate(964 400) scale(.75)"/>
+      <use href="#glint" transform="translate(188 552) scale(1.14)"/>
+      <use href="#glint" transform="translate(630 569) scale(.84)"/>
+      <use href="#glint" transform="translate(740 506) scale(.5)"/>
+      <circle cx="40" cy="144" r="4"/><circle cx="205" cy="215" r="5"/>
+      <circle cx="525" cy="62" r="5"/><circle cx="559" cy="197" r="4"/>
+      <circle cx="934" cy="121" r="4"/><circle cx="951" cy="315" r="5"/>
+      <circle cx="69" cy="503" r="5"/><circle cx="148" cy="583" r="4"/>
+      <circle cx="600" cy="512" r="5"/><circle cx="839" cy="494" r="4"/>
+    </g>
+    <g id="flight">
+      <path d="M-281 78C-164 49-114 100-96 57C-82 23-140 23-131 55C-124 81-91 68-44 29"
+        fill="none" stroke="white" stroke-width="4.4" stroke-dasharray="10 11"/>
+      <use href="#plane" transform="rotate(-5) scale(.88)"/>
+    </g>
+  </g>
+
+  <g id="game">
+    <g id="diagram" transform="translate(729 142)" aria-hidden="true">
+      <path d="M-125-67H49L125-38V67H-49L-125 38Z" fill="white" opacity=".4"/>
+      <path d="M-125-67H49M-49-38H125M-125 38H49M-49 67H125"
+        stroke="#3a98b8" stroke-width="3.5" stroke-dasharray="5 9" opacity=".83"/>
+      <use href="#arrow" stroke="white" stroke-width="14"/>
+      <use href="#arrow" stroke="#247cba" stroke-width="7"/>
+      <g transform="matrix(.38 .145 0 .525 -87 0)">
+        <use id="given"/>
+      </g>
+      <g transform="matrix(.38 .145 0 .525 87 0)">
+        <g id="unknown">
+          <rect x="-100" y="-100" width="200" height="200" rx="28" fill="#f4ffff" stroke="white" stroke-width="15"/>
+          <rect x="-99" y="-99" width="198" height="198" rx="26" fill="none" stroke="#3696c5" stroke-width="8" stroke-dasharray="14 17"/>
+          <path d="M-39-34C-38-78 41-78 41-36C41-5 0-10 0 18" fill="none" stroke="#2487be" stroke-width="26"/>
+          <circle cy="56" r="15" fill="#2487be"/>
+        </g>
+        <g id="answer" class="motion"></g>
+      </g>
+    </g>
+    <ellipse id="shade" cx="500" cy="636" rx="216" ry="32" fill="url(#shadow)" opacity="0"/>
+    <g id="net">
+      <g class="flat" aria-hidden="true">
+        <use href="#paperShape" y="10" fill="#23749e" opacity=".22" filter="url(#soft)"/>
+        <use href="#paperShape" y="6" fill="#4099be" opacity=".3"/>
+        <use href="#paperShape" fill="white"/>
+      </g>
+      <g id="faces"></g>
+    </g>
+  </g>
+
+  <g id="prize">
+    <g aria-hidden="true">
+      <circle cx="500" cy="283" r="431" fill="url(#aura)"/>
+      <g id="rays" transform="translate(500 282)" fill="#fff" opacity=".62"></g>
+      <g transform="translate(500 268) scale(2.57)">
+        <use class="motion medal" href="#star"/>
+      </g>
+      <g transform="translate(247 338) rotate(-18)">
+        <use class="motion medal" href="#star" style="--delay:.13s"/>
+      </g>
+      <g transform="translate(753 338) rotate(18)">
+        <use class="motion medal" href="#star" style="--delay:.2s"/>
+      </g>
+      <g fill="#fff" stroke="#ffd549" stroke-width="1.5">
+        <use href="#glint" transform="translate(280 185) scale(2.3)"/>
+        <use href="#glint" transform="translate(656 122) scale(1.48)"/>
+        <use href="#glint" transform="translate(767 226) scale(1.98)"/>
+        <use href="#glint" transform="translate(693 440) scale(1.52)"/>
+        <use href="#glint" transform="translate(320 441) scale(1.04)"/>
+      </g>
+      <g id="party" transform="translate(500 288)"></g>
+    </g>
+    <g id="again" transform="translate(500 560)" role="button" aria-label="もういちど" tabindex="0">
+      <rect x="-181" y="-48" width="362" height="108" rx="54" fill="#1476b6" stroke="#fff" stroke-width="6"/>
+      <g class="motion key">
+        <rect x="-181" y="-54" width="362" height="104" rx="52" fill="url(#keyBlue)" stroke="#fff" stroke-width="6"/>
+        <path d="M-163-14Q-153-42-124-42H124Q153-42 163-14" fill="none" stroke="#8ff9ff" stroke-width="6"/>
+        <path d="M-136-10A20 20 0 1 1-135 11M-137-24V-8H-122" stroke="#fff585" stroke-width="7" fill="none"/>
+        <text x="29" y="14" text-anchor="middle" fill="white" font-weight="900" font-size="44" letter-spacing="2" stroke="white" stroke-width="1">もういちど</text>
+      </g>
+      <rect class="hit" x="-181" y="-54" width="362" height="114" rx="52"/>
+    </g>
+  </g>
+</svg>
+</main>
+<script>
+'use strict';
+// 面の並びと絵は共通。各項目は [面の名前, 行, 列]。
+const artwork = [
+  ['star',   'あかの ほし',       '#ff8581','#ff434e','#c52a43'],
+  ['moon',   'あおの つき',       '#68ccff','#1988f6','#145cc8'],
+  ['flower', 'みどりの はな',     '#81e98b','#21c773','#11965e'],
+  ['sun',    'きいろの たいよう', '#ffef79','#ffcb25','#e69915'],
+  ['cloud',  'むらさきの くも',   '#c79aff','#9558ef','#7139be'],
+  ['fish',   'オレンジの さかな', '#ffc069','#ff8829','#df5e12']
+];
+const layouts = [
+  [['F',1,1],['U',0,1],['D',2,1],['L',1,0],['R',1,2],['Bk',1,3]],
+  [['A',0,0],['B',0,1],['C',1,1],['D',1,2],['E',2,2],['G',2,3]]
+];
+const rounds = [
+  [0,'F','Bk'], [0,'U','D'], [0,'L','R'],
+  [1,'B','E'],  [1,'A','D'], [1,'C','G']
+];
+const byId = id => document.getElementById(id);
+const stage = byId('stage'), game = byId('game'), faces = byId('faces');
+const defs = stage.querySelector('defs'), again = byId('again');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const pitch = 210;
+let index, locked, pieces, question, solution;
+
+function svg(tag, parent, attrs = {}) {
+  const node = document.createElementNS(stage.namespaceURI,tag);
+  for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
+  parent.appendChild(node);
+  return node;
+}
+function use(id,parent,attrs) {
+  return svg('use',parent,{href:'#'+id,...attrs});
+}
+function activate(element,action) {
+  element.addEventListener('click',action);
+  element.addEventListener('keydown',event => {
+    if (event.key==='Enter' || event.key===' ') {
+      event.preventDefault();
+      if (!event.repeat) action();
+    }
+  });
+}
+function makeTile([art,label,top,bottom,line]) {
+  const gradient = svg('linearGradient',defs,{id:'color-'+art,x2:'.1',y2:1});
+  svg('stop',gradient,{'stop-color':top});
+  svg('stop',gradient,{offset:1,'stop-color':bottom});
+  const tile = svg('g',defs,{id:'tile-'+art});
+  svg('rect',tile,{x:-98,y:-98,width:196,height:196,rx:28,fill:line,stroke:line,'stroke-width':5});
+  svg('rect',tile,{x:-98,y:-98,width:196,height:189,rx:28,fill:'url(#color-'+art+')',stroke:line,'stroke-width':5});
+  use('surface',tile);
+  use(art,tile,{y:-3});
+}
+
+function progress(current) {
+  const bar = byId('progress');
+  bar.replaceChildren();
+  bar.setAttribute('aria-label',current===rounds.length ? 'ぜんぶ できた' : 'ぜんぶで6もん、'+(current+1)+'もんめ');
+  rounds.forEach((_,i) => {
+    const active = i===current;
+    const dot = svg('g',bar,{class:'dot',transform:'translate('+(14+i*29)+' 15)'});
+    svg('circle',dot,{cy:1.8,r:active?11.4:7.6,fill:'#096aaa',opacity:i<=current ? .74 : .4});
+    svg('circle',dot,{r:active?10.6:7.5,fill:active?'url(#gold)':'white',
+      opacity:i<=current?1:.45,stroke:active?'#fff5ad':'none','stroke-width':2});
+    if (active) svg('ellipse',dot,{cx:-2,cy:-5,rx:3.4,ry:2.4,transform:'rotate(-24)',fill:'white'});
+  });
+}
+
+// 中央の面から辺でつながる順に並べ、各面をどの辺で折るか決める。
+function makeTree(layout) {
+  const tiles = layout.map(([id,r,c],i) => {
+    const [art,label,,,line] = artwork[i];
+    return {id,r,c,art,label,line,depth:0};
+  });
+  const root = tiles.find(p => p.r===1 && p.c===1);
+  const tree = [root];
+  for (const parent of tree) {
+    for (const p of tiles) {
+      const dx = p.c-parent.c, dy = p.r-parent.r;
+      if (Math.abs(dx)+Math.abs(dy)===1 && !tree.includes(p)) {
+        Object.assign(p,{parent,dx,dy,depth:parent.depth+1});
+        tree.push(p);
+      }
+    }
+  }
+  return tree;
+}
+
+function drawFace(p) {
+  const x = 500+(p.c-1.5)*pitch, y = 360+(p.r-1)*pitch;
+  const isQuestion = p===question;
+  svg('rect',byId('paperShape'),{x:x-106,y:y-106,width:212,height:212,rx:32});
+  const group = svg('g',faces,{'data-face':p.id,'data-art':p.art,
+    transform:'translate('+x+' '+y+')',class:isQuestion?'lit':'choice',
+    role:isQuestion?'img':'button','aria-label':p.label+(isQuestion?'の むかいは？':'')});
+  p.node = group;
+  const picture = svg('g',group,{class:'motion picture'});
+  svg('rect',picture,{class:'core',x:-105.25,y:-105.25,width:210.5,height:210.5,fill:p.line});
+  const front = svg('g',picture,{class:'front'});
+  use('tile-'+p.art,front);
+  if (isQuestion) lightUp(p);
+  svg('rect',picture,{class:'back',x:-98,y:-98,width:196,height:196,rx:26,
+    fill:'url(#color-'+p.art+')',stroke:'white','stroke-width':2,'stroke-opacity':.55});
+  if (!isQuestion) {
+    group.setAttribute('tabindex',0);
+    svg('rect',group,{class:'hit',x:-104,y:-104,width:208,height:208,rx:25});
+    activate(group,() => choose(p));
+  }
+}
+
+function lightUp(p) {
+  const front = p.node.querySelector('.front');
+  const rim = svg('g',front,{class:'flat'});
+  use('glow',rim,{class:'motion shine'});
+  use('focus',rim);
+  front.prepend(rim);
+  use('foldedFocus',front,{class:'core'});
+  use('sparkles',front,{class:'flat'});
+}
+
+function play(i) {
+  index = i;
+  const [layout,from,to] = rounds[i];
+  pieces = makeTree(layouts[layout]);
+  question = pieces.find(p => p.id===from);
+  solution = pieces.find(p => p.id===to);
+  stage.classList.remove('finished','folding');
+  game.classList.remove('answered','locked');
+  byId('party').replaceChildren();
+  byId('flight').setAttribute('transform',layout ? 'translate(119 463)' : 'translate(149 155)');
+  byId('diagram').setAttribute('transform','translate(729 142)');
+  byId('given').setAttribute('href','#tile-'+question.art);
+  byId('answer').replaceChildren();
+  byId('shade').setAttribute('opacity',0);
+  progress(i);
+  faces.replaceChildren();
+  byId('paperShape').replaceChildren();
+  pieces.forEach(drawFace);
+  faces.appendChild(question.node);
+  game.setAttribute('aria-label',question.label+'の むかいは？');
+  if (!reduceMotion.matches) {
+    byId('net').classList.add('motion','appear');
+    byId('net').addEventListener('animationend',event => {
+      if (event.animationName==='appear') byId('net').classList.remove('appear');
+    },{once:true});
+  }
+  locked = false;
+}
+
+function choose(p) {
+  if (locked) return;
+  const node = p.node;
+  if (p!==solution) {
+    node.classList.remove('shake');
+    node.getBoundingClientRect();
+    node.classList.add('shake');
+    node.onanimationend = () => node.classList.remove('shake');
+    return;
+  }
+  locked = true;
+  game.classList.add('answered','locked');
+  for (const tile of pieces) {
+    tile.node.classList.remove('shake');
+    tile.node.removeAttribute('tabindex');
+  }
+  faces.appendChild(node);
+  node.classList.add('lit','correct');
+  lightUp(p);
+  use('tile-'+solution.art,byId('answer'),{class:'motion appear'});
+  setTimeout(fold,320);
+}
+
+// 各面を、中心 o、紙の横軸 u、縦軸 v、絵の側を向く法線 n で表す。
+// 座標は一辺を1とし、右・下・手前が正。
+function combine(a,s,b,t) {
+  return a.map((value,i) => value*s + b[i]*t);
+}
+function foldAt(p,angle) {
+  if (!p.parent) return {o:[0,0,0],u:[1,0,0],v:[0,1,0],n:[0,0,1]};
+  const {o,u,v,n} = p.parent.frame;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const edge = combine(u,p.dx,v,p.dy);
+  const bent = combine(edge,cos,n,-sin);
+  // 親の中心から共有辺まで半辺、共有辺から子の中心まで半辺。
+  const hinge = combine(o,1,edge,.5);
+  return {
+    o:combine(hinge,1,bent,.5),
+    u:p.dx ? combine(u,cos,n,-sin*p.dx) : u,
+    v:p.dy ? combine(v,cos,n,-sin*p.dy) : v,
+    n:combine(n,cos,edge,sin)
+  };
+}
+function ease(t) {
+  t = Math.min(1,Math.max(0,t));
+  return t*t*(3-2*t);
+}
+
+function drawCube(t,turn) {
+  const amount = ease(t);
+  for (const p of pieces) {
+    const phase = (t-.11*(p.depth-1))/.78;
+    p.frame = foldAt(p,ease(phase)*Math.PI/2);
+  }
+
+  // 問いの面が手前になるように傾け、反対の面が見えるまで同じ軸で回す。
+  const [nx,ny] = question.direction;
+  const yaw = (ny ? -25 : nx ? 59*(1-2*turn) : -31-118*turn)*amount*Math.PI/180;
+  const tilt = (ny ? -59+118*turn : -25)*amount*Math.PI/180;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(tilt), sx = Math.sin(tilt);
+  const rotateY = ([x,y,z]) => [cy*x+sy*z,y,-sy*x+cy*z];
+  const rotateX = ([x,y,z]) => [x,cx*y-sx*z,sx*y+cx*z];
+  const project = a => ny ? rotateY(rotateX(a)) : rotateX(rotateY(a));
+
+  // 正射影した全頂点が画面に収まるよう中心と倍率を補正する。
+  let left=Infinity, right=-Infinity, top=Infinity, bottom=-Infinity;
+  for (const p of pieces) {
+    const {o,u,v,n} = p.frame;
+    const [x,y,z] = project(o), [a,b] = project(u), [c,d] = project(v);
+    const w = (Math.abs(a)+Math.abs(c))/2, h = (Math.abs(b)+Math.abs(d))/2;
+    left = Math.min(left,x-w);
+    right = Math.max(right,x+w);
+    top = Math.min(top,y-h);
+    bottom = Math.max(bottom,y+h);
+    p.screen = {a,b,c,d,x,y,z,front:project(n)[2]};
+  }
+  const size = Math.min(pitch+65*amount,842/(right-left),(630-76*amount)/(bottom-top));
+  const s = size/pitch;
+  const ox = 500-size*(left+right)/2, oy = 360+40*amount-size*(top+bottom)/2;
+  const layers = [...pieces].sort((p,q) => p.screen.z-q.screen.z);
+  layers.forEach((p,i) => {
+    const {a,b,c,d,x,y,front} = p.screen;
+    const matrix = [s*a,s*b,s*c,s*d,ox+size*x,oy+size*y];
+    p.node.setAttribute('transform','matrix('+matrix.join(' ')+')');
+    p.node.classList.toggle('reverse',front<0);
+    p.node.setAttribute('visibility',Math.abs(front)<.001?'hidden':'visible');
+    if (faces.children[i]!==p.node) faces.insertBefore(p.node,faces.children[i]);
+  });
+  byId('shade').setAttribute('opacity',amount);
+  const shift = ease(t/.39);
+  byId('diagram').setAttribute('transform','translate('+(729+93*shift)+' '+(142-48*shift)+') scale('+(1-.16*shift)+')');
+}
+function fold() {
+  stage.classList.add('folding');
+  solution.node.classList.remove('correct');
+  // 直角まで閉じたときの法線から、見せる回転軸を選ぶ。
+  for (const p of pieces) p.frame = foldAt(p,Math.PI/2);
+  question.direction = question.frame.n.map(Math.round);
+  const next = () => index+1===rounds.length ? celebrate() : play(index+1);
+  if (reduceMotion.matches) {
+    drawCube(1,1);
+    setTimeout(next,1350);
+    return;
+  }
+  let start;
+  function tick(now) {
+    if (start===undefined) start = now;
+    const ms = now-start;
+    drawCube(Math.min(1,ms/960),ease((ms-1240)/800));
+    if (ms<2040) requestAnimationFrame(tick);
+    else setTimeout(next,780);
+  }
+  requestAnimationFrame(tick);
+}
+
+function celebrate() {
+  progress(rounds.length);
+  stage.classList.add('finished');
+  const colors = ['#ffcc29','#ff7b94','#52ddae','#fff490','#a488ff','#ff9850'];
+  for (let i=0; i<48; i++) {
+    const a = 2*Math.PI*i/48, reach = 326+(i*73)%216;
+    const x = Math.cos(a)*reach, y = Math.sin(a)*reach*.84;
+    const spark = svg('g',byId('party'),{class:'motion spark'});
+    spark.style.cssText = '--mx:'+(x*.76)+'px;--my:'+(y*.76-38)+'px;--x:'+x+'px;--y:'+(y+112)+
+      'px;--delay:'+(i%3)*110+'ms;--time:'+(1060+(i*41)%550)+'ms';
+    use('starShape',spark,{fill:colors[i%colors.length],stroke:'white','stroke-width':6,
+      transform:'scale('+(.12+(i%4)*.044)+')'});
+  }
+}
+
+for (let i=0; i<18; i++) {
+  svg('path',byId('rays'),{d:'M-8-125L-16-244Q0-268 16-244L8-125Z',transform:'rotate('+(i*20)+')'});
+}
+artwork.forEach(makeTile);
+activate(again,() => {
+  if (stage.classList.contains('finished')) play(0);
+});
+play(0);
+</script>
+</body>
+</html>
