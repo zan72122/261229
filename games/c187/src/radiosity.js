@@ -1,70 +1,80 @@
 // src/radiosity.js
-// Prebaked 3-stage Radiosity color-bleed approximation (zero per-frame overhead).
-// (1) Adjacent strawberries, chocolates, and colorful toppings bleed onto white cream & plates in 3 radial steps (stronger closer).
-// (2) After lifting bridges & toppings, baked color-bleed traces remain permanently visible on the plate as visual accumulation.
+// Continuous distance-attenuated Radiosity indirect color-bleed approximation (zero per-frame overhead):
+// - High-lightness indirect bounce palette BLEED_TINT_MAP (soft rose-coral, warm cocoa, pistachio/golden GI halos)
+// - 256x256 smooth power-law falloff stamps alpha(r) = 0.44 * (1 - r)^2.2 across 37 stops (zero stepped plateaus)
+// - Dedicated bleedLayerCanvas composited cleanly once onto baseColorCanvas at clamped globalAlpha = 0.58 (<=40% max tint, zero dark multiply blotches)
+// - Built-in 0.10m spatial throttling for continuous pointer trails.
 (function (global) {
   'use strict';
 
-  const P = global.OKLCH.PALETTE;
+  const OK = global.OKLCH;
 
-  // Explicit 3-stage radial bleed profile (半径3段階: 近接するほど濃い)
+  // Continuous 3-zone reference descriptors (near 0..0.34, mid 0.34..0.68, far 0.68..1.00)
   const RADIOSITY_STEPS = [
-    { innerStop: 0.00, outerStop: 0.34, alpha: 0.46 }, // Stage 1: tight contact bounce (strongest)
-    { innerStop: 0.34, outerStop: 0.68, alpha: 0.23 }, // Stage 2: mid diffuse bounce
-    { innerStop: 0.68, outerStop: 1.00, alpha: 0.09 }  // Stage 3: outer soft GI halo
+    { innerStop: 0.00, outerStop: 0.34, alpha: 0.44 },
+    { innerStop: 0.34, outerStop: 0.68, alpha: 0.18 },
+    { innerStop: 0.68, outerStop: 1.00, alpha: 0.05 }
   ];
 
-  const PIGMENT_MAP = {
-    strawberry: P.strawberry,
-    chocolate: P.chocolateDark,
-    cookie: P.cookieButter,
-    salami: P.salamiRuby,
-    tomato: P.tomatoCherry,
-    basil: P.basilEmerald,
-    mushroom: P.mushroomCap,
-    shrimp: P.shrimpCoral,
-    melon: P.melonGreen,
-    cherry: P.cherryCrimson,
-    banana: P.bananaCream,
-    macaronRose: P.macaronRose,
-    macaronPistachio: P.macaronPistachio,
-    iceBerry: P.iceCreamBerry,
-    iceVanilla: P.syrupAmber,
-    bridgeCream: { r: 215, g: 168, b: 184 },   // Subtle berry-tinted cream trace left on plate
-    bridgeCheese: { r: 226, g: 164, b: 68 },   // Golden mozzarella oil & tomato radiosity trace
-    bridgeCustard: { r: 224, g: 156, b: 58 }   // Amber custard & syrup trace
+  // High-lightness indirect bounce color pairs (inner contact tint -> outer soft GI halo)
+  const BLEED_TINT_MAP = {
+    strawberry:       { inner: OK.oklchToRGB(0.75, 0.118, 25),  outer: OK.oklchToRGB(0.85, 0.042, 32) },
+    chocolate:        { inner: OK.oklchToRGB(0.74, 0.058, 52),  outer: OK.oklchToRGB(0.84, 0.025, 62) },
+    cookie:           { inner: OK.oklchToRGB(0.80, 0.072, 76),  outer: OK.oklchToRGB(0.85, 0.028, 82) },
+    salami:           { inner: OK.oklchToRGB(0.74, 0.106, 26),  outer: OK.oklchToRGB(0.84, 0.038, 34) },
+    tomato:           { inner: OK.oklchToRGB(0.76, 0.115, 30),  outer: OK.oklchToRGB(0.85, 0.042, 36) },
+    basil:            { inner: OK.oklchToRGB(0.79, 0.082, 144), outer: OK.oklchToRGB(0.85, 0.030, 140) },
+    mushroom:         { inner: OK.oklchToRGB(0.78, 0.042, 68),  outer: OK.oklchToRGB(0.85, 0.018, 74) },
+    shrimp:           { inner: OK.oklchToRGB(0.79, 0.092, 38),  outer: OK.oklchToRGB(0.85, 0.035, 44) },
+    melon:            { inner: OK.oklchToRGB(0.81, 0.095, 134), outer: OK.oklchToRGB(0.85, 0.034, 132) },
+    cherry:           { inner: OK.oklchToRGB(0.74, 0.118, 22),  outer: OK.oklchToRGB(0.84, 0.040, 28) },
+    banana:           { inner: OK.oklchToRGB(0.84, 0.072, 90),  outer: OK.oklchToRGB(0.86, 0.028, 88) },
+    macaronRose:      { inner: OK.oklchToRGB(0.78, 0.098, 358), outer: OK.oklchToRGB(0.85, 0.035, 8) },
+    macaronPistachio: { inner: OK.oklchToRGB(0.80, 0.078, 138), outer: OK.oklchToRGB(0.85, 0.028, 136) },
+    iceBerry:         { inner: OK.oklchToRGB(0.78, 0.092, 14),  outer: OK.oklchToRGB(0.85, 0.034, 20) },
+    iceVanilla:       { inner: OK.oklchToRGB(0.81, 0.075, 68),  outer: OK.oklchToRGB(0.85, 0.028, 78) },
+    bridgeCream:      { inner: OK.oklchToRGB(0.82, 0.052, 26),  outer: OK.oklchToRGB(0.86, 0.020, 34) },
+    bridgeCheese:     { inner: OK.oklchToRGB(0.81, 0.076, 74),  outer: OK.oklchToRGB(0.85, 0.030, 82) },
+    bridgeCustard:    { inner: OK.oklchToRGB(0.80, 0.088, 78),  outer: OK.oklchToRGB(0.85, 0.034, 84) }
   };
 
-  // Precomputed 128x128 offscreen stamp canvases per pigment (computed once at startup)
-  const STAMP_SIZE = 128;
+  // Backward-compatible flat PIGMENT_MAP reference
+  const PIGMENT_MAP = {};
+  (function populatePigmentAlias() {
+    const keys = Object.keys(BLEED_TINT_MAP);
+    for (let i = 0; i < keys.length; i++) {
+      PIGMENT_MAP[keys[i]] = BLEED_TINT_MAP[keys[i]].inner;
+    }
+  })();
+
+  // Precomputed 256x256 smooth power-law stamps per pigment
+  const STAMP_SIZE = 256;
   const prebakedStamps = {};
 
   function initPrebakedStamps() {
-    const keys = Object.keys(PIGMENT_MAP);
+    const keys = Object.keys(BLEED_TINT_MAP);
+    const numStops = 36;
+
     for (let k = 0; k < keys.length; k++) {
       const key = keys[k];
-      const rgb = PIGMENT_MAP[key];
+      const pair = BLEED_TINT_MAP[key];
       const canvas = document.createElement('canvas');
       canvas.width = STAMP_SIZE;
       canvas.height = STAMP_SIZE;
       const ctx = canvas.getContext('2d');
-      const c = STAMP_SIZE / 2;
-      const maxR = STAMP_SIZE * 0.48;
+      const c = STAMP_SIZE * 0.5;
+      const maxR = STAMP_SIZE * 0.49;
 
-      // Draw 3 concentric stepped radial bounce bands (smoothed slightly at step boundaries)
       const grad = ctx.createRadialGradient(c, c, 0, c, c, maxR);
-      const cStr = (a) => 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',' + a.toFixed(3) + ')';
-
-      // Step 1 (0.00 -> 0.34): strongest bounce
-      grad.addColorStop(0.00, cStr(RADIOSITY_STEPS[0].alpha));
-      grad.addColorStop(0.30, cStr(RADIOSITY_STEPS[0].alpha * 0.90));
-      // Step 2 (0.34 -> 0.68): medium bounce
-      grad.addColorStop(0.36, cStr(RADIOSITY_STEPS[1].alpha));
-      grad.addColorStop(0.64, cStr(RADIOSITY_STEPS[1].alpha * 0.86));
-      // Step 3 (0.68 -> 1.00): soft outer bounce
-      grad.addColorStop(0.70, cStr(RADIOSITY_STEPS[2].alpha));
-      grad.addColorStop(0.92, cStr(RADIOSITY_STEPS[2].alpha * 0.45));
-      grad.addColorStop(1.00, cStr(0.0));
+      for (let s = 0; s <= numStops; s++) {
+        const r = s / numStops;
+        const alpha = 0.44 * Math.pow(Math.max(0, 1.0 - r), 2.2);
+        const mix = Math.pow(r, 0.75);
+        const cr = Math.round(pair.inner.r + (pair.outer.r - pair.inner.r) * mix);
+        const cg = Math.round(pair.inner.g + (pair.outer.g - pair.inner.g) * mix);
+        const cb = Math.round(pair.inner.b + (pair.outer.b - pair.inner.b) * mix);
+        grad.addColorStop(r, 'rgba(' + cr + ',' + cg + ',' + cb + ',' + alpha.toFixed(4) + ')');
+      }
 
       ctx.fillStyle = grad;
       ctx.beginPath();
@@ -75,8 +85,8 @@
     }
   }
 
-  // Creates a persistent radiosity-capable surface wrapping a dedicated CanvasTexture albedo
-  // while sharing bumpMap and roughnessMap from MaterialRegistry.sets[baseSetKey]
+  // Creates a persistent radiosity-capable surface with clean clamped bleedLayerCanvas composition
+  // Uses MeshPhysicalMaterial with clearcoat automatically for porcelain surfaces!
   function createRadiositySurface(registry, matId, baseSetKey, size, worldHalfExtent, matOpts) {
     const baseSet = registry.sets[baseSetKey];
     const canvas = document.createElement('canvas');
@@ -85,87 +95,147 @@
     const ctx = canvas.getContext('2d');
     ctx.drawImage(baseSet.colorCanvas, 0, 0, size, size);
 
+    const bleedLayerCanvas = document.createElement('canvas');
+    bleedLayerCanvas.width = size;
+    bleedLayerCanvas.height = size;
+    const bleedCtx = bleedLayerCanvas.getContext('2d');
+
     const mapTex = new THREE.CanvasTexture(canvas);
     if (THREE.sRGBEncoding) mapTex.encoding = THREE.sRGBEncoding;
     mapTex.needsUpdate = true;
 
-    const material = new THREE.MeshStandardMaterial(Object.assign({
-      map: mapTex,
-      bumpMap: baseSet.bumpMap,
-      bumpScale: 0.016,
-      roughnessMap: baseSet.roughnessMap,
-      roughness: 0.36,
-      metalness: 0.02
-    }, matOpts || {}));
+    const opts = Object.assign({}, matOpts || {});
+    const isPorcelain = (baseSetKey === 'porcelain');
+    const defaultNScale = isPorcelain ? 0.45 : 0.68;
+    const nScaleVal = opts.normalScaleScalar !== undefined ? opts.normalScaleScalar : defaultNScale;
+    delete opts.normalScaleScalar;
+    delete opts.bumpScale;
+
+    let material;
+    if (isPorcelain && THREE.MeshPhysicalMaterial) {
+      material = new THREE.MeshPhysicalMaterial(Object.assign({
+        map: mapTex,
+        normalMap: baseSet.normalMap,
+        normalScale: new THREE.Vector2(nScaleVal, nScaleVal),
+        roughnessMap: baseSet.roughnessMap,
+        roughness: 0.15,
+        metalness: 0.0,
+        clearcoat: 0.88,
+        clearcoatRoughness: 0.08,
+        reflectivity: 0.9,
+        envMapIntensity: 0.85
+      }, opts));
+    } else {
+      material = new THREE.MeshStandardMaterial(Object.assign({
+        map: mapTex,
+        normalMap: baseSet.normalMap,
+        normalScale: new THREE.Vector2(nScaleVal, nScaleVal),
+        roughnessMap: baseSet.roughnessMap,
+        roughness: 0.60,
+        metalness: 0.0,
+        envMapIntensity: 0.42
+      }, opts));
+    }
     material.name = matId;
 
-    // Register dynamic material family into MaterialRegistry so 100% of materials are tracked
     registry.materials[matId] = { material: material, setKey: baseSetKey + '+radiosity' };
 
     return {
       id: matId,
       canvas: canvas,
       ctx: ctx,
+      bleedLayerCanvas: bleedLayerCanvas,
+      bleedCtx: bleedCtx,
       baseColorCanvas: baseSet.colorCanvas,
       size: size,
       worldHalfExtent: worldHalfExtent,
       map: mapTex,
       material: material,
       traceCount: 0,
+      lastTrailLocalX: null,
+      lastTrailLocalZ: null,
+
+      _recompositeClean: function () {
+        this.ctx.save();
+        this.ctx.globalCompositeOperation = 'source-over';
+        this.ctx.globalAlpha = 1.0;
+        this.ctx.drawImage(this.baseColorCanvas, 0, 0, this.size, this.size);
+        // Single clamped overlay of bleedLayerCanvas (globalAlpha = 0.58 -> max tint <= 40%, zero dark mud!)
+        this.ctx.globalAlpha = 0.58;
+        this.ctx.drawImage(this.bleedLayerCanvas, 0, 0, this.size, this.size);
+        this.ctx.restore();
+      },
 
       resetToCleanBase: function () {
+        this.bleedCtx.clearRect(0, 0, this.size, this.size);
         this.ctx.globalCompositeOperation = 'source-over';
         this.ctx.globalAlpha = 1.0;
         this.ctx.drawImage(this.baseColorCanvas, 0, 0, this.size, this.size);
         this.traceCount = 0;
+        this.lastTrailLocalX = null;
+        this.lastTrailLocalZ = null;
         this.map.needsUpdate = true;
       },
 
-      // Stamps prebaked 3-stage radiosity color bleed at local (lx, lz) on the surface
-      bakeBleedAtLocal: function (lx, lz, pigmentKey, worldRadius, strength, deferUpload) {
+      resetTrailThrottle: function () {
+        this.lastTrailLocalX = null;
+        this.lastTrailLocalZ = null;
+      },
+
+      // Stamps smooth continuous radiosity bounce onto bleedLayerCanvas and cleanly composites onto baseColorCanvas
+      bakeBleedAtLocal: function (lx, lz, pigmentKey, worldRadius, strength, deferUpload, minSpacingMeters) {
+        if (minSpacingMeters && this.lastTrailLocalX !== null) {
+          const dx = lx - this.lastTrailLocalX;
+          const dz = lz - this.lastTrailLocalZ;
+          if ((dx * dx + dz * dz) < (minSpacingMeters * minSpacingMeters)) {
+            return;
+          }
+        }
+        if (minSpacingMeters) {
+          this.lastTrailLocalX = lx;
+          this.lastTrailLocalZ = lz;
+        }
+
         const stamp = prebakedStamps[pigmentKey] || prebakedStamps.strawberry;
         const u = 0.5 + (lx / (this.worldHalfExtent * 2));
         const v = 0.5 + (lz / (this.worldHalfExtent * 2));
-        if (u < -0.15 || u > 1.15 || v < -0.15 || v > 1.15) return;
+        if (u < -0.25 || u > 1.25 || v < -0.25 || v > 1.25) return;
 
         const px = u * this.size;
         const py = v * this.size;
-        const radPx = Math.max(10, (worldRadius / (this.worldHalfExtent * 2)) * this.size);
+        const radPx = Math.max(12, (worldRadius / (this.worldHalfExtent * 2)) * this.size);
 
-        this.ctx.save();
-        this.ctx.globalCompositeOperation = 'multiply';
-        // Lighten carrier slightly toward pigment so dark chocolate & bright strawberry both tint naturally on white
-        this.ctx.globalAlpha = Math.min(1.0, (strength || 1.0) * 0.85);
-        this.ctx.drawImage(stamp, px - radPx, py - radPx, radPx * 2, radPx * 2);
-
-        this.ctx.globalCompositeOperation = 'source-over';
-        this.ctx.globalAlpha = Math.min(1.0, (strength || 1.0) * 0.52);
-        this.ctx.drawImage(stamp, px - radPx, py - radPx, radPx * 2, radPx * 2);
-        this.ctx.restore();
+        this.bleedCtx.save();
+        this.bleedCtx.globalCompositeOperation = 'source-over';
+        this.bleedCtx.globalAlpha = Math.max(0.05, Math.min(0.85, (strength !== undefined ? strength : 1.0) * 0.68));
+        this.bleedCtx.drawImage(stamp, px - radPx, py - radPx, radPx * 2, radPx * 2);
+        this.bleedCtx.restore();
 
         this.traceCount++;
         if (!deferUpload) {
+          this._recompositeClean();
           this.map.needsUpdate = true;
         }
       },
 
       commitUpload: function () {
+        this._recompositeClean();
         this.map.needsUpdate = true;
       }
     };
   }
 
-  // Precomputes 3-stage radial color bleed onto white cream / cheese / custard bridge vertices
-  // from adjacent strawberries, chocolates, and colorful toppings (computed once at segment creation!)
+  // Smooth continuous distance-attenuated color bleed onto bridge vertices from nearby toppings
   function computeVertexBleedRGB(worldPos, toppings, baseRGB) {
     let r = baseRGB.r / 255;
     let g = baseRGB.g / 255;
     let b = baseRGB.b / 255;
 
-    // 3 radial distance thresholds in world units
-    const R1 = 0.36;
-    const R2 = 0.68;
-    const R3 = 1.08;
+    const maxR = 0.96;
+    let totalWeight = 0;
+    let accR = 0;
+    let accG = 0;
+    let accB = 0;
 
     for (let i = 0; i < toppings.length; i++) {
       const t = toppings[i];
@@ -174,25 +244,29 @@
       const dy = worldPos.y - t.homePos.y;
       const dz = worldPos.z - t.homePos.z;
       const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (dist > R3) continue;
+      if (dist >= maxR) continue;
 
-      let bleedWeight = 0;
-      if (dist <= R1) {
-        bleedWeight = 0.42 * (1 - (dist / R1) * 0.25); // Step 1: closest, strongest
-      } else if (dist <= R2) {
-        bleedWeight = 0.22 * (1 - ((dist - R1) / (R2 - R1)) * 0.30); // Step 2: mid
-      } else {
-        bleedWeight = 0.09 * (1 - (dist - R2) / (R3 - R2)); // Step 3: outer halo
-      }
+      const normD = dist / maxR;
+      const w = 0.36 * Math.pow(1.0 - normD, 2.0);
+      const pair = BLEED_TINT_MAP[t.pigmentKey] || BLEED_TINT_MAP.strawberry;
+      const pr = (pair.inner.r + (pair.outer.r - pair.inner.r) * normD) / 255;
+      const pg = (pair.inner.g + (pair.outer.g - pair.inner.g) * normD) / 255;
+      const pb = (pair.inner.b + (pair.outer.b - pair.inner.b) * normD) / 255;
 
-      const pig = PIGMENT_MAP[t.pigmentKey] || PIGMENT_MAP.strawberry;
-      const pr = pig.r / 255;
-      const pg = pig.g / 255;
-      const pb = pig.b / 255;
+      accR += pr * w;
+      accG += pg * w;
+      accB += pb * w;
+      totalWeight += w;
+    }
 
-      r = r * (1 - bleedWeight) + pr * bleedWeight;
-      g = g * (1 - bleedWeight) + pg * bleedWeight;
-      b = b * (1 - bleedWeight) + pb * bleedWeight;
+    if (totalWeight > 0.0001) {
+      const clampedW = Math.min(0.40, totalWeight);
+      const avgR = accR / totalWeight;
+      const avgG = accG / totalWeight;
+      const avgB = accB / totalWeight;
+      r = r * (1.0 - clampedW) + avgR * clampedW;
+      g = g * (1.0 - clampedW) + avgG * clampedW;
+      b = b * (1.0 - clampedW) + avgB * clampedW;
     }
 
     return { r: Math.min(1, r), g: Math.min(1, g), b: Math.min(1, b) };
@@ -200,6 +274,7 @@
 
   global.Radiosity = {
     RADIOSITY_STEPS: RADIOSITY_STEPS,
+    BLEED_TINT_MAP: BLEED_TINT_MAP,
     PIGMENT_MAP: PIGMENT_MAP,
     initPrebakedStamps: initPrebakedStamps,
     createRadiositySurface: createRadiositySurface,
