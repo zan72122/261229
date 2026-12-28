@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>あかりの へや</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; margin:0; overflow:hidden; }
+  body {
+    --bar:clamp(52px,7.8vh,82px);
+    display:grid; grid-template-rows:var(--bar) minmax(0,1fr);
+    background:#c6bdff; touch-action:manipulation;
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif;
+    -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+  }
+  header {
+    display:flex; position:relative; z-index:1; align-items:center; justify-content:center;
+    background:linear-gradient(#666bdc,#5556c4);
+    border-bottom:3px solid #4745a7;
+    box-shadow:0 2px #ffffff70,0 5px 10px #4436922e;
+  }
+  h1 {
+    display:flex; align-items:center; margin:0; gap:.52em;
+    color:white; font-weight:900; font-size:min(calc(var(--bar)*.48),6vw);
+    letter-spacing:.055em; line-height:1; -webkit-text-stroke:.025em;
+    text-shadow:0 3px #403895;
+  }
+  h1 svg { width:.94em; height:1em; }
+  h1 svg:last-child { transform:scaleX(-1); }
+  #progress {
+    position:absolute; left:max(3vw,env(safe-area-inset-left));
+    width:min(26vw,calc(var(--bar)*2.9)); height:auto;
+  }
+  main { position:relative; overflow:hidden; }
+  #stage { display:block; width:100%; height:100%; overflow:visible; }
+  #room, #frame, .wall, .cell > :not(.hit), #party { pointer-events:none; }
+  .cell, #again { cursor:pointer; outline:none; }
+  .hit { fill:transparent; }
+  .cell:active .hit { fill:#ffffff33; }
+  .cell:focus-visible .hit { stroke:white; stroke-width:3; stroke-dasharray:6 4; }
+  #again:focus-visible .rim { stroke:#403891; stroke-width:7; }
+  .cell .light, .lit .dark, .cell .lamp, .conflict .happy, .worried,
+  #prize, .finished #game, #shine { display:none; }
+  .lit .light, .placed .lamp, .conflict .worried,
+  .finished #prize, .won #shine { display:inline; }
+  .won .hit { pointer-events:none; }
+  .motion { transform-box:fill-box; transform-origin:center; }
+  .placed .pop { animation:pop .28s ease-out; }
+  .shake .wiggle { animation:shake .52s ease-in-out; }
+  .won .lamp { animation:hop .68s ease-in-out var(--delay) both; }
+  .won #shine { animation:pop .52s ease-out both; }
+  .medal { animation:pop .56s ease-out var(--delay,0s) both; }
+  .burst { animation:burst var(--time) cubic-bezier(.12,.65,.35,1) var(--delay) both; }
+  #again:active .key { transform:translateY(6px); }
+  @keyframes pop {
+    from { transform:scale(.22); }
+    62% { transform:scale(1.08); }
+    82% { transform:scale(.98); }
+    to { transform:scale(1); }
+  }
+  @keyframes shake {
+    0%,100% { transform:translateX(0) rotate(0); }
+    17%,58% { transform:translateX(-3px) rotate(-8deg); }
+    36%,78% { transform:translateX(3px) rotate(8deg); }
+  }
+  @keyframes hop {
+    0%,100% { transform:scale(1); }
+    20% { transform:translateY(3px) scale(1.06,.9); }
+    52% { transform:translateY(-9px) scale(1.06) rotate(6deg); }
+    79% { transform:translateY(1px) scale(1.01,.97); }
+  }
+  @keyframes burst {
+    0% { transform:scale(0); }
+    36% { transform:translate(var(--mx),var(--my)) rotate(70deg) scale(1.2); }
+    100% { transform:translate(var(--x),var(--y)) rotate(190deg) scale(0); }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .motion { animation:none !important; }
+    .burst { display:none; }
+  }
+</style>
+</head>
+<body id="akari">
+<header>
+  <svg id="progress" viewBox="0 0 174 30" role="img"></svg>
+  <h1>
+    <svg viewBox="0 0 28 30" aria-hidden="true"><use href="#glints"/></svg>
+    あかりの へや
+    <svg viewBox="0 0 28 30" aria-hidden="true"><use href="#glints"/></svg>
+  </h1>
+</header>
+<main>
+<svg id="stage" viewBox="0 0 1000 720" aria-labelledby="name">
+  <title id="name">あかりの へや</title>
+  <defs>
+    <linearGradient id="gold" x2=".24" y2="1">
+      <stop stop-color="#ffff9a"/><stop offset=".55" stop-color="#ffdd45"/><stop offset="1" stop-color="#ffb52c"/>
+    </linearGradient>
+    <linearGradient id="cream" x2="0" y2="1">
+      <stop stop-color="#fffff5"/><stop offset="1" stop-color="#ffe0ac"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#fffec5"/><stop offset=".4" stop-color="#fff7a0" stop-opacity=".66"/>
+      <stop offset="1" stop-color="#fff4a5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop id="paperTop" stop-color="#a49bef"/><stop id="paperBase" offset="1" stop-color="#ffe4e1"/>
+    </linearGradient>
+    <pattern id="stripe" patternUnits="userSpaceOnUse" width="78" height="10">
+      <rect width="39" height="10" fill="#fff" opacity=".11"/>
+    </pattern>
+    <linearGradient id="floor" x2="0" y2="1">
+      <stop stop-color="#eeb094"/><stop offset=".35" stop-color="#ffd2a9"/><stop offset="1" stop-color="#ffdbb9"/>
+    </linearGradient>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#242371"/><stop offset=".55" stop-color="#5660c8"/><stop offset="1" stop-color="#edaff9"/>
+    </linearGradient>
+    <linearGradient id="drape" x2="1" y2=".2">
+      <stop stop-color="#bc5289"/><stop offset=".65" stop-color="#f283ab"/><stop offset="1" stop-color="#ffb0bf"/>
+    </linearGradient>
+    <linearGradient id="pot" x2=".7" y2=".8">
+      <stop stop-color="#ffbba2"/><stop offset=".56" stop-color="#ff907b"/><stop offset="1" stop-color="#ed6672"/>
+    </linearGradient>
+    <linearGradient id="leaf" x2="0" y2="1">
+      <stop stop-color="#83eda2"/><stop offset="1" stop-color="#19aa92"/>
+    </linearGradient>
+    <linearGradient id="shade" x2="0" y2="1">
+      <stop stop-color="#ffb64a"/><stop offset=".62" stop-color="#ffda67"/><stop offset="1" stop-color="#fff5a0"/>
+    </linearGradient>
+    <radialGradient id="aqua" cx=".32" cy=".18" r=".85">
+      <stop stop-color="#aefbed"/><stop offset=".64" stop-color="#65d4ce"/><stop offset="1" stop-color="#35a9bf"/>
+    </radialGradient>
+    <linearGradient id="wood" x2="0" y2="1">
+      <stop stop-color="#ffce8f"/><stop offset=".48" stop-color="#f6aa72"/><stop offset="1" stop-color="#de8360"/>
+    </linearGradient>
+    <radialGradient id="shadow">
+      <stop stop-color="#80425f" stop-opacity=".44"/><stop offset="1" stop-color="#91466e" stop-opacity="0"/>
+    </radialGradient>
+    <path id="glint" d="M0-13Q2-2 10 0Q2 2 0 13Q-2 2-10 0Q-2-2 0-13Z"/>
+    <g id="glints">
+      <use href="#glint" x="10" y="12" fill="#ffeb6a"/>
+      <use href="#glint" transform="translate(22 22) scale(.58)" fill="white"/>
+    </g>
+    <path id="star" d="M-9-44Q0-61 9-44L19-25Q21-21 25-21L46-18Q63-15 51-2L35 14Q32 17 33 22L36 42Q39 59 23 51L4 41Q0 39-4 41L-23 51Q-39 59-36 42L-33 22Q-32 17-35 14L-51-2Q-63-15-46-18L-25-21Q-21-21-19-25Z"/>
+    <g id="goldStar" stroke-linejoin="round">
+      <use href="#star" y="3.5" fill="#ffb331" stroke="#cf762a" stroke-width="5"/>
+      <use href="#star" fill="url(#gold)" stroke="#ffef96" stroke-width="4"/>
+      <path d="M-11-28L-3-43Q0-48 3-42M-43-8L-33-10" fill="none" stroke="#fffde4" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <path id="pane" d="M-72 315V160A104 104 0 0 1 136 160V315Z"/>
+    <clipPath id="glass"><use href="#pane"/></clipPath>
+    <g id="sprout" stroke-linecap="round">
+      <path d="M0 0Q-7-35 0-67" fill="none" stroke="#298071" stroke-width="6"/>
+      <path d="M0-38C-28-42-38-89-12-113Q-1-125 11-114C39-89 26-47 0-38Z" fill="url(#leaf)" stroke="#278576" stroke-width="4"/>
+      <path d="M-17-78Q-18-93-7-104" fill="none" stroke="#c5ffba" stroke-width="5"/>
+      <path d="M0-38V-78" fill="none" stroke="#2b9980" stroke-width="4"/>
+    </g>
+  </defs>
+
+  <!-- 夜の窓と、灯りのついたベッドサイド -->
+  <g id="room" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="-1500" y="-20" width="4000" height="600" fill="url(#paper)"/>
+    <rect x="-1500" y="-20" width="4000" height="600" fill="url(#stripe)"/>
+    <rect x="-1500" y="566" width="4000" height="300" fill="url(#floor)"/>
+    <path d="M-1500 548H2500V567H-1500" fill="url(#cream)" stroke="#c38ba0" stroke-width="3"/>
+    <path d="M-1500 548H2500" stroke="#fffcec" stroke-width="6"/>
+    <g fill="none" stroke="#c3796c" stroke-width="3" opacity=".34">
+      <path d="M-1500 622H2500M-1500 698H2500M-57 567L-147 622M91 622L-14 698M167 698L127 740M848 567L908 622M1017 622L1125 698M810 698L869 740"/>
+    </g>
+    <path d="M-1500 626H2500M-1500 702H2500" stroke="#fff3cf" stroke-width="3" opacity=".6"/>
+    <use href="#pane" y="8" stroke="#7860aa" stroke-width="31" opacity=".27"/>
+    <use href="#pane" fill="url(#sky)" stroke="#8461ab" stroke-width="32"/>
+    <use href="#pane" fill="url(#sky)" stroke="url(#cream)" stroke-width="24"/>
+    <g clip-path="url(#glass)">
+      <use href="#pane" fill="url(#sky)" stroke="#bc89a5" stroke-width="6"/>
+      <g transform="translate(7 4)">
+        <circle cx="69" cy="142" r="86" fill="url(#glow)" opacity=".62"/>
+        <path d="M69 98C15 113 31 197 90 181Q110 175 115 155C74 161 59 129 75 103Q77 96 69 98Z" fill="url(#gold)" stroke="#f9b53d" stroke-width="3"/>
+        <path d="M43 142Q41 121 59 110M46 153L48 157" fill="none" stroke="#fffee7" stroke-width="5"/>
+      </g>
+      <g fill="#fffceb">
+        <use href="#glint" transform="translate(31 83) scale(.59)"/>
+        <use href="#glint" transform="translate(99 117) scale(.85)"/>
+        <use href="#glint" transform="translate(24 181) scale(.68)"/>
+        <use href="#glint" transform="translate(70 217) scale(.6)"/>
+        <circle cx="118" cy="191" r="2.8"/><circle cx="104" cy="223" r="2"/>
+        <circle cx="46" cy="200" r="2.5"/><circle cx="15" cy="127" r="2.3"/>
+        <circle cx="61" cy="80" r="2.2"/><circle cx="121" cy="136" r="1.8"/>
+      </g>
+      <path d="M-60 273Q-8 234 43 266Q89 232 142 251V321H-60Z" fill="#6154af"/>
+      <path d="M-30 289L23 252L69 291V320H-30ZM73 271L108 241L140 269V319H73Z" fill="#383781"/>
+      <path d="M-30 289L23 252L69 291M73 271L108 241L140 269" fill="none" stroke="#302d72" stroke-width="8"/>
+      <path d="M16 284H29V298H16ZM92 275H103V290H92ZM112 275H123V290H112Z" fill="#ffdd85"/>
+      <path d="M-65 302Q61 281 146 308V329H-65Z" fill="#29275e"/>
+    </g>
+    <rect x="-90" y="308" width="248" height="22" rx="10" fill="url(#cream)" stroke="#aa749d" stroke-width="4"/>
+    <path d="M-80 313H149" stroke="white" stroke-width="5"/>
+    <path d="M-123 27H61C57 111 28 176 3 210Q-1 238 19 351Q-8 369-39 354Q-78 369-105 347Z" fill="url(#drape)" stroke="#b95288" stroke-width="4"/>
+    <path d="M34 34Q29 129-12 201M-10 239L-4 335" fill="none" stroke="#d36094" stroke-width="8"/>
+    <path d="M-55 199Q-23 209 6 202Q18 212 9 224Q-22 235-55 219Z" fill="url(#gold)" stroke="#ca793c" stroke-width="3"/>
+    <path d="M-160 24H62" stroke="#ae6566" stroke-width="14"/>
+    <path d="M-160 22H62" stroke="#ffce89" stroke-width="7"/>
+    <circle cx="65" cy="24" r="13" fill="url(#gold)" stroke="#c07b54" stroke-width="3"/>
+    <g transform="translate(72 540) scale(.92)">
+      <ellipse cy="86" rx="112" ry="27" fill="url(#shadow)"/>
+      <use href="#sprout" transform="translate(-2 9) rotate(-34) scale(1.09)"/>
+      <use href="#sprout" transform="translate(2 5) rotate(34) scale(1.12)"/>
+      <use href="#sprout" transform="translate(0 -4) scale(1.16)"/>
+      <use href="#sprout" transform="translate(-1 7) rotate(-68) scale(.82)"/>
+      <use href="#sprout" transform="translate(5 8) rotate(68) scale(.8)"/>
+      <path d="M-54 5L-43 70Q-41 84-28 84H28Q41 84 43 70L54 5Z" fill="url(#pot)" stroke="#b45567" stroke-width="4"/>
+      <path d="M-38 24L-32 58" stroke="#ffd9bb" stroke-width="6"/>
+      <rect x="-61" y="-5" width="122" height="26" rx="10" fill="url(#pot)" stroke="#b45567" stroke-width="4"/>
+      <path d="M-51 2H31" stroke="#ffd3ba" stroke-width="5"/>
+      <path d="M0 63C-44 38-9 24 0 41C9 24 44 38 0 63Z" fill="#fff3d1"/>
+    </g>
+    <g transform="translate(930 476) scale(.94 1)">
+      <ellipse cy="160" rx="148" ry="30" fill="url(#shadow)"/>
+      <path d="M-76 103V148Q-76 155-69 155H-55Q-49 155-48 148L-42 103M76 103V148Q76 155 69 155H55Q49 155 48 148L42 103" fill="url(#wood)" stroke="#9e5560" stroke-width="4"/>
+      <rect x="-80" y="4" width="160" height="118" rx="15" fill="url(#wood)" stroke="#aa5e60" stroke-width="4"/>
+      <rect x="-67" y="31" width="134" height="76" rx="12" fill="url(#cream)" stroke="#ca745b" stroke-width="4"/>
+      <rect x="-58" y="40" width="116" height="58" rx="8" fill="none" stroke="#ffd2a1" stroke-width="3"/>
+      <use href="#goldStar" transform="translate(0 67) scale(.33)"/>
+      <rect x="-90" y="-8" width="180" height="32" rx="10" fill="url(#wood)" stroke="#a15a66" stroke-width="4"/>
+      <path d="M-80-1H79" fill="none" stroke="#ffe4ad" stroke-width="6"/>
+      <circle cy="-128" r="219" fill="url(#glow)" opacity=".94"/>
+      <ellipse cy="-11" rx="74" ry="9" fill="url(#shadow)"/>
+      <path d="M-14-108H14L15-72C63-49 45-8 20-8H-20C-45-8-63-49-15-72Z" fill="url(#aqua)" stroke="#337da0" stroke-width="4"/>
+      <path d="M-28-43Q-26-54-16-58" fill="none" stroke="#dcfff5" stroke-width="6"/>
+      <rect x="-39" y="-20" width="78" height="12" rx="6" fill="url(#gold)" stroke="#c57942" stroke-width="3"/>
+      <path d="M54-105V-64" stroke="#b77843" stroke-width="4"/>
+      <circle cx="54" cy="-61" r="7" fill="url(#gold)" stroke="#c57942" stroke-width="3"/>
+      <ellipse cy="-99" rx="69" ry="15" fill="#fffea8" stroke="#d5823b" stroke-width="4"/>
+      <path d="M-73-106L-46-185Q-43-194-34-195Q0-200 34-195Q43-194 46-185L73-106Q77-95 67-96Q0-105-67-96Q-77-95-73-106Z" fill="url(#shade)" stroke="#d5823b" stroke-width="4"/>
+      <path d="M-28-190L-43-104L-15-106L-10-192ZM28-190L43-104L15-106L10-192Z" fill="#fff6aa" opacity=".53"/>
+      <path d="M-48-162L-40-184Q-39-189-27-189" stroke="#fff9c4" stroke-width="5" fill="none"/>
+    </g>
+    <g stroke="#fff2be" stroke-width="3">
+      <path d="M877-10V125M940-10V70M990-10V162"/>
+      <circle cx="877" cy="68" r="5" fill="#ffeb9b"/><circle cx="990" cy="95" r="5" fill="#ffeb9b"/>
+    </g>
+    <use href="#goldStar" transform="translate(877 152) rotate(-9) scale(.56)"/>
+    <use href="#goldStar" transform="translate(940 88) rotate(12) scale(.39)"/>
+    <use href="#goldStar" transform="translate(990 184) rotate(8) scale(.45)"/>
+    <g fill="#fffee3">
+      <use href="#glint" x="135" y="362"/><use href="#glint" x="921" y="210"/>
+      <use href="#glint" transform="translate(852 258) scale(.75)"/>
+      <use href="#glint" transform="translate(139 30) scale(.72)"/>
+      <use href="#glint" transform="translate(15 397) scale(.78)"/>
+      <circle cx="888" cy="224" r="4"/><circle cx="108" cy="389" r="4"/>
+      <circle cx="965" cy="239" r="3"/><circle cx="859" cy="321" r="3"/>
+    </g>
+  </g>
+  <defs>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#fffdf0"/><stop offset=".42" stop-color="#fff3c7"/><stop offset="1" stop-color="#ffdc92"/>
+    </linearGradient>
+    <linearGradient id="night" x2=".22" y2="1">
+      <stop id="nightTop" stop-color="#404c99"/><stop id="nightBase" offset="1" stop-color="#283171"/>
+    </linearGradient>
+    <radialGradient id="sunny" cx=".46" cy=".4" r=".77">
+      <stop stop-color="#fffbb1"/><stop offset=".68" stop-color="#ffdf6b"/><stop offset="1" stop-color="#ffb139"/>
+    </radialGradient>
+    <linearGradient id="brick" x2=".05" y2="1">
+      <stop stop-color="#aa6447"/><stop offset=".45" stop-color="#8c4936"/><stop offset="1" stop-color="#71352b"/>
+    </linearGradient>
+    <radialGradient id="bulb" cx=".36" cy=".26" r=".79">
+      <stop stop-color="#fffff8"/><stop offset=".54" stop-color="#fff993"/><stop offset=".86" stop-color="#ffd535"/><stop offset="1" stop-color="#ffaa23"/>
+    </radialGradient>
+    <radialGradient id="red" cx=".34" cy=".2" r=".8">
+      <stop stop-color="#fff0d1"/><stop offset=".51" stop-color="#ff897f"/><stop offset="1" stop-color="#fa495f"/>
+    </radialGradient>
+    <linearGradient id="socket" x2="1" y2=".15">
+      <stop stop-color="#9ca6df"/><stop offset=".42" stop-color="#e3eeff"/><stop offset="1" stop-color="#8b86ce"/>
+    </linearGradient>
+    <!-- 1マスの中心が原点。空きマスには小さな電球のくぼみ。 -->
+    <g id="offTile">
+      <rect x="-48.3" y="-48.3" width="96.6" height="96.6" rx="9" fill="url(#night)"/>
+      <path d="M-46.5-33V-39Q-46.5-46.5-39-46.5H39Q46.5-46.5 46.5-39" fill="none" stroke="#b9d1ff" stroke-width="2" opacity=".21"/>
+      <path d="M-46 36V39Q-46 46  -39 46H39Q46 46 46 39V36" fill="none" stroke="#101747" stroke-width="3" opacity=".38"/>
+      <g fill="none" stroke="#becfff" stroke-width="2.7" stroke-linecap="round" opacity=".27">
+        <path d="M-5 7C-5 3-11 2-11-5A11 11 0 1 1 11-5C11 2 5 3 5 7ZM-4 11H4M-1 15H1"/>
+      </g>
+    </g>
+    <g id="onTile">
+      <rect x="-48.3" y="-48.3" width="96.6" height="96.6" rx="9" fill="#ea9231"/>
+      <rect x="-48.3" y="-48.3" width="96.6" height="93.3" rx="9" fill="url(#sunny)"/>
+      <path d="M-46-29V-38Q-46-46-38-46H38Q46-46 46-38V-29" fill="none" stroke="#fff8c0" stroke-width="3" opacity=".85"/>
+      <use href="#glint" transform="translate(-30 -28) scale(.64)" fill="#fffde2"/>
+      <circle cx="-20" cy="-21" r="2" fill="#fffce2"/>
+    </g>
+    <g id="halfBrick">
+      <rect width="44" height="28" rx="5" fill="url(#brick)"/>
+      <path d="M3 11V7Q3 3 7 3H36" fill="none" stroke="#df9b70" stroke-width="2.6" stroke-linecap="round" opacity=".73"/>
+      <path d="M6 24H38" stroke="#652d28" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <g id="block">
+      <rect x="-49" y="-49" width="98" height="98" rx="9" fill="#462327"/>
+      <use href="#halfBrick" x="-46" y="-46"/><use href="#halfBrick" x="2" y="-46"/>
+      <rect x="-46" y="-14" width="92" height="28" rx="5" fill="url(#brick)"/>
+      <path d="M-43-4V-7Q-43-11-39-11H29M35-11H39" stroke="#df9b70" fill="none" stroke-width="2.6" stroke-linecap="round" opacity=".73"/>
+      <path d="M-40 10H40" stroke="#652d28" stroke-width="2.5" stroke-linecap="round"/>
+      <use href="#halfBrick" x="-46" y="18"/><use href="#halfBrick" x="2" y="18"/>
+    </g>
+    <path id="glassBulb" d="M-12 19C-12 10-27 8-27-10A27 27 0 1 1 27-10C27 8 12 10 12 19Z"/>
+    <g id="base" stroke="#474370" stroke-width="2.5">
+      <rect x="-7" y="28" width="14" height="10" rx="5" fill="#756fa4"/>
+      <rect x="-13" y="16" width="26" height="17" rx="6" fill="url(#socket)"/>
+      <path d="M-12 23L12 21M-12 28L12 26" fill="none" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g id="face">
+      <g fill="#241a2a">
+        <ellipse cx="-10.5" rx="3.1" ry="4.7"/><ellipse cx="10.5" rx="3.1" ry="4.7"/>
+      </g>
+      <g fill="white">
+        <circle cx="-11.3" cy="-1.9" r="1.25"/><circle cx="9.7" cy="-1.9" r="1.25"/>
+      </g>
+      <g fill="#ff8193">
+        <ellipse cx="-16.2" cy="5" rx="4.7" ry="2.8"/><ellipse cx="16.2" cy="5" rx="4.7" ry="2.8"/>
+      </g>
+    </g>
+    <g id="happyBulb">
+      <circle r="44" fill="#fffed5" fill-opacity=".47" stroke="#fffde6" stroke-width="2.4"/>
+      <path d="M-32-13L-38-15M32-13L38-15M-31 4L-37 6M31 4L37 6M-24 18L-29 23M24 18L29 23" fill="none" stroke="white" stroke-width="3.6" stroke-linecap="round"/>
+      <use href="#glassBulb" fill="url(#bulb)" stroke="#d5791f" stroke-width="3"/>
+      <use href="#face" y="-8"/>
+      <path d="M-4-5Q0 1 4-5" stroke="#442333" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </g>
+    <g id="redBulb">
+      <circle r="44" fill="#ff8a7f" fill-opacity=".54" stroke="#ed4c59" stroke-width="2.4"/>
+      <use href="#glassBulb" fill="url(#red)" stroke="#bb304e" stroke-width="3"/>
+      <use href="#face" y="-8"/>
+      <ellipse cy="-2.8" rx="2.7" ry="3.2" fill="#702544"/>
+    </g>
+    <g id="reflection" fill="none" stroke="white" stroke-linecap="round">
+      <path d="M-18-19Q-15-26-7-29" stroke-width="5"/>
+      <path d="M-20-13V-12" stroke-width="3.7"/>
+    </g>
+    <g id="stud">
+      <circle cy="1.5" r="7.6" fill="#c17949"/>
+      <circle r="7.4" fill="url(#gold)" stroke="#ea9f42" stroke-width="1.7"/>
+      <circle cx="-2" cy="-2.8" r="2.5" fill="#fffede"/>
+    </g>
+  </defs>
+  <g id="game">
+    <g id="frame" aria-hidden="true">
+      <rect x="161" y="34" width="678" height="675" rx="48" fill="#783963" opacity=".13"/>
+      <rect x="166" y="32" width="668" height="666" rx="43" fill="url(#wood)" stroke="#935267" stroke-width="5"/>
+      <rect x="166" y="21" width="668" height="668" rx="43" fill="url(#rim)" stroke="#ae6461" stroke-width="5"/>
+      <rect x="172" y="27" width="656" height="654" rx="37" fill="none" stroke="white" stroke-width="5" opacity=".89"/>
+      <rect x="187" y="42" width="626" height="626" rx="24" fill="#e69a4d" stroke="#fffdde" stroke-width="4"/>
+      <rect x="191" y="46" width="618" height="618" rx="20" fill="#131745" stroke="#653951" stroke-width="3"/>
+      <use href="#stud" x="190" y="45"/><use href="#stud" x="810" y="45"/>
+      <use href="#stud" x="190" y="665"/><use href="#stud" x="810" y="665"/>
+    </g>
+    <g id="cells"></g>
+    <g id="shine" class="motion" pointer-events="none" aria-hidden="true" fill="#fffef1">
+      <rect x="181" y="36" width="638" height="638" rx="31" fill="none" stroke="#ffffae" stroke-width="8"/>
+      <use href="#glint" transform="translate(181 110) scale(2.5)"/>
+      <use href="#glint" transform="translate(770 34) scale(2.2)"/>
+      <use href="#glint" transform="translate(240 674) scale(2.2)"/>
+      <use href="#glint" transform="translate(819 605) scale(2.5)"/>
+    </g>
+  </g>
+  <g id="prize">
+    <g aria-hidden="true">
+      <circle cx="500" cy="295" r="430" fill="url(#glow)"/>
+      <g id="rays" transform="translate(500 287)" fill="#fffdea" opacity=".62"></g>
+      <g transform="translate(500 274) scale(3.15)">
+        <g class="medal motion">
+          <use href="#goldStar"/>
+          <use href="#face" transform="translate(0 1) scale(1.48)"/>
+          <path d="M-6 6Q0 9 6 6Q5 14 0 14Q-5 14-6 6Z" fill="#ff7389" stroke="#592734" stroke-width="1.8" stroke-linejoin="round"/>
+        </g>
+      </g>
+      <g transform="translate(260 339) rotate(-15) scale(1.14)">
+        <use href="#goldStar" class="medal motion" style="--delay:.14s"/>
+      </g>
+      <g transform="translate(740 339) rotate(15) scale(1.14)">
+        <use href="#goldStar" class="medal motion" style="--delay:.22s"/>
+      </g>
+      <g fill="#ffffef">
+        <use href="#glint" transform="translate(270 200) scale(2.35)"/>
+        <use href="#glint" transform="translate(688 148) scale(1.8)"/>
+        <use href="#glint" transform="translate(753 217) scale(1.2)"/>
+        <use href="#glint" transform="translate(645 445) scale(1.3)"/>
+        <use href="#glint" transform="translate(301 452) scale(1.6)"/>
+      </g>
+    </g>
+    <g id="party" transform="translate(500 292)" aria-hidden="true"></g>
+    <g id="again" transform="translate(500 560)" role="button" aria-label="もういちど" tabindex="0">
+      <rect x="-181" y="-48" width="362" height="108" rx="54" fill="#513698" stroke="#fffce6" stroke-width="6"/>
+      <g class="key motion">
+        <rect class="rim" x="-181" y="-54" width="362" height="104" rx="52" fill="#6961dc" stroke="#fffce6" stroke-width="6"/>
+        <path d="M-163-14Q-153-42-124-42H124Q153-42 163-14" fill="none" stroke="#aaa2ff" stroke-width="6" stroke-linecap="round"/>
+        <g transform="translate(-119 -1)" stroke="#fff580" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path d="M-17-9A20 20 0 1 1-16 12M-18-23V-7H-3"/>
+        </g>
+        <text x="29" y="14" text-anchor="middle" fill="white" font-weight="900" font-size="44" letter-spacing="2" stroke="white" stroke-width="1">もういちど</text>
+      </g>
+      <rect class="hit" x="-181" y="-54" width="362" height="114" rx="52"/>
+    </g>
+  </g>
+</svg>
+</main>
+<script>
+'use strict';
+// 壁は #、解例は [行, 列]（0始まり）。配色は床の藍色2色と壁紙の2色。
+const rounds = [
+  { grid:['....','.#..','..#.','....'],
+    example:[[0,0],[1,3],[3,1]],
+    colors:['#414e9b','#293170','#a19bea','#fcdde7'] },
+  { grid:['....','..#.','.#..','....'],
+    example:[[0,3],[1,0],[3,2]],
+    colors:['#315e95','#1b3668','#7cc9ed','#c2f0e4'] },
+  { grid:['...#.','.....','.#...','.....','.#...'],
+    example:[[0,0],[1,4],[2,2],[3,1],[4,3]],
+    colors:['#54509d','#302967','#c79ae8','#ffdbca'] },
+  { grid:['.#...','.....','.#...','.....','...#.'],
+    example:[[4,0],[3,4],[2,2],[1,1],[0,3]],
+    colors:['#365897','#203078','#8caef1','#d2efff'] },
+  { grid:['......','..#...','.....#','......','#.....','...#..'],
+    example:[[0,5],[1,0],[2,3],[3,1],[4,4],[5,0],[5,5]],
+    colors:['#344990','#1a275f','#88caca','#ffebc3'] },
+  { grid:['......','...#..','#.....','......','.....#','..#...'],
+    example:[[0,0],[1,5],[2,2],[3,4],[4,1],[5,5],[5,0]],
+    colors:['#514b9d','#28225f','#b797f1','#ffd6db'] }
+];
+
+const byId = id => document.getElementById(id);
+const stage = byId('stage');
+const cells = byId('cells');
+const again = byId('again');
+const placed = new Set();
+let roundIndex = 0;
+let locked = false;
+
+function svg(tag, parent, attrs = {}) {
+  const el = document.createElementNS(stage.namespaceURI, tag);
+  for (const [key,value] of Object.entries(attrs)) el.setAttribute(key,value);
+  parent.appendChild(el);
+  return el;
+}
+function use(id, parent, attrs) {
+  return svg('use',parent,{href:'#'+id,...attrs});
+}
+function activate(el,fn) {
+  el.addEventListener('click',fn);
+  el.addEventListener('keydown',event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (!event.repeat) fn();
+    }
+  });
+}
+
+function progress(index) {
+  const bar = byId('progress');
+  bar.replaceChildren();
+  bar.setAttribute('aria-label',index===rounds.length ? 'ぜんぶ できた' : 'ぜんぶで6もん、'+(index+1)+'もんめ');
+  rounds.forEach((_,i) => {
+    const current = i===index;
+    const dot = svg('g',bar,{class:'dot',transform:'translate('+(14+i*29)+' 15)'});
+    svg('circle',dot,{cy:1.7,r:current?11.4:7.6,fill:'#38327f',opacity:i<=index ? .65 : .32});
+    svg('circle',dot,{r:current?10.6:7.5,fill:current?'url(#gold)':'white',
+      opacity:i<=index?1:.4,stroke:current?'#fff5ad':'none','stroke-width':2});
+    if (current) svg('ellipse',dot,{cx:-2,cy:-5,rx:3.4,ry:2.4,transform:'rotate(-24)',fill:'white'});
+  });
+}
+
+// 各電球から壁か盤端まで光を伸ばす。電球や光の交差点では止めない。
+const directions = [[-1,0],[1,0],[0,-1],[0,1]];
+function judge(grid, lamps, added) {
+  const n = grid.length;
+  const lit = new Set(lamps);
+  const conflicts = new Set();
+  const shake = new Set();
+  for (const key of lamps) {
+    const row = Math.floor(key/n), col = key%n;
+    for (const [dr,dc] of directions) {
+      let r = row+dr, c = col+dc;
+      while (grid[r]?.[c] === '.') {
+        const other = r*n+c;
+        lit.add(other);
+        if (lamps.has(other)) {
+          conflicts.add(key);
+          conflicts.add(other);
+          if (key===added) {
+            shake.add(key);
+            shake.add(other);
+          }
+        }
+        r += dr;
+        c += dc;
+      }
+    }
+  }
+  const solved = conflicts.size===0 && grid.every((row,r) =>
+    [...row].every((cell,c) => cell==='#' || lit.has(r*n+c)));
+  return {lit,conflicts,shake,solved};
+}
+
+function makeCell(r,c,n,wall) {
+  const pitch = 612/n;
+  const x = 194+(c+.5)*pitch, y = 49+(r+.5)*pitch;
+  const transform = 'translate('+x+' '+y+') scale('+(pitch/100)+')';
+  if (wall) {
+    use('block',cells,{class:'wall',transform,'aria-hidden':true});
+    return;
+  }
+  const key = r*n+c;
+  const cell = svg('g',cells,{class:'cell',transform,role:'button',tabindex:0,
+    'data-key':key,'aria-pressed':'false','aria-label':label(r,c,'くらい')});
+  cell.style.setProperty('--delay',(100+r*35+c*18)+'ms');
+  use('offTile',cell,{class:'dark'});
+  use('onTile',cell,{class:'light'});
+  const lamp = svg('g',cell,{class:'lamp motion'});
+  const pop = svg('g',lamp,{class:'pop motion'});
+  const wiggle = svg('g',pop,{class:'wiggle motion'});
+  use('happyBulb',wiggle,{class:'happy'});
+  use('redBulb',wiggle,{class:'worried'});
+  use('base',wiggle);
+  use('reflection',wiggle);
+  svg('rect',cell,{class:'hit',x:-50,y:-50,width:100,height:100});
+  activate(cell,() => toggle(key));
+}
+function label(r,c,state) {
+  return (r+1)+'ぎょう '+(c+1)+'れつ、'+state;
+}
+
+function toggle(key) {
+  if (locked) return;
+  const {grid} = rounds[roundIndex], n = grid.length;
+  const adding = !placed.has(key);
+  if (adding) placed.add(key);
+  else placed.delete(key);
+
+  const {lit,conflicts,shake,solved} = judge(grid,placed,adding ? key : null);
+  for (const cell of cells.querySelectorAll('.cell')) {
+    const k = Number(cell.dataset.key);
+    const r = Math.floor(k/n), c = k%n;
+    const on = lit.has(k), bulb = placed.has(k), warn = conflicts.has(k);
+    cell.classList.toggle('lit',on);
+    cell.classList.toggle('placed',bulb);
+    cell.classList.toggle('conflict',warn);
+    cell.setAttribute('aria-pressed',String(bulb));
+    const state = warn ? 'あかりが かさなっている' : bulb ? 'あかり' : on ? 'あかるい' : 'くらい';
+    cell.setAttribute('aria-label',label(r,c,state));
+    if (!warn) cell.classList.remove('shake');
+    if (shake.has(k)) {
+      // 連続タップでも、前の揺れの途中からもう一度揺らせるようにする。
+      if (cell.classList.contains('shake')) {
+        cell.classList.remove('shake');
+        cell.getBoundingClientRect();
+      }
+      cell.classList.add('shake');
+    }
+  }
+  if (solved) {
+    locked = true;
+    byId('game').classList.add('won');
+    setTimeout(() => {
+      if (roundIndex+1===rounds.length) celebrate();
+      else play(roundIndex+1);
+    },1150);
+  }
+}
+
+function play(index) {
+  roundIndex = index;
+  placed.clear();
+  stage.classList.remove('finished');
+  byId('game').classList.remove('won');
+  byId('party').replaceChildren();
+  progress(index);
+  const {grid,colors} = rounds[index];
+  ['nightTop','nightBase','paperTop','paperBase'].forEach((id,i) =>
+    byId(id).setAttribute('stop-color',colors[i]));
+  cells.replaceChildren();
+  grid.forEach((row,r) => [...row].forEach((ch,c) => makeCell(r,c,grid.length,ch==='#')));
+  locked = false;
+}
+
+function celebrate() {
+  progress(rounds.length);
+  stage.classList.add('finished');
+  const party = byId('party');
+  const colors = ['#ffce39','#ff829d','#82efda','#fffbe1','#9291ff'];
+  for (let i=0; i<48; i++) {
+    const angle = i*(Math.PI*2/48);
+    const reach = 325+(i*71)%220;
+    const dx = Math.cos(angle)*reach, dy = Math.sin(angle)*reach*.85;
+    const spark = svg('g',party,{class:'burst motion'});
+    spark.style.cssText = '--mx:'+dx*.8+'px;--my:'+(dy*.8-45)+'px;--x:'+dx+'px;--y:'+(dy+108)+
+      'px;--delay:'+(i%3)*130+'ms;--time:'+(940+(i*47)%490)+'ms';
+    use('star',spark,{fill:colors[i%colors.length],stroke:'#fff9d1','stroke-width':5,
+      transform:'scale('+(.11+(i%4)*.05)+')'});
+  }
+}
+for (let i=0; i<18; i++) {
+  svg('path',byId('rays'),{d:'M-7-118L-14-249Q0-274 14-249L7-118Z',transform:'rotate('+(20*i)+')'});
+}
+activate(again,() => {
+  if (stage.classList.contains('finished')) play(0);
+});
+play(0);
+</script>
+</body>
+</html>
