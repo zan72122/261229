@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Hitokuchi Dake 3D</title>
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <!-- Completely text-free and number-free visual icon HUD -->
+  <div class="hud-bar">
+    <div class="stage-pips">
+      <!-- Stage 1: Shortcake silhouette -->
+      <div class="stage-pip is-active" id="stage-pip-0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 18h16v2H4z"/>
+          <path d="M5 18v-6l14-3v9"/>
+          <circle cx="12" cy="6" r="2.2" fill="currentColor"/>
+        </svg>
+      </div>
+      <!-- Stage 2: Pizza slice silhouette -->
+      <div class="stage-pip" id="stage-pip-1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3L4 19a15 15 0 0 0 16 0L12 3z"/>
+          <circle cx="11" cy="12" r="1.4" fill="currentColor"/>
+          <circle cx="14" cy="15.5" r="1.4" fill="currentColor"/>
+        </svg>
+      </div>
+      <!-- Stage 3: Parfait glass silhouette -->
+      <div class="stage-pip" id="stage-pip-2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 8h10l-3 8h-4L7 8z"/>
+          <path d="M12 16v4M8.5 20h7"/>
+          <path d="M8 8a4 4 0 0 1 8 0"/>
+        </svg>
+      </div>
+      <!-- Stage 4: Patisserie Shop awning silhouette -->
+      <div class="stage-pip" id="stage-pip-3">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l2-5h14l2 5"/>
+          <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>
+          <path d="M5 12v8h14v-8"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="hud-actions">
+      <!-- Next Course Service Bell Icon Button -->
+      <button type="button" class="icon-btn" id="btn-next">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v2"/>
+          <path d="M5 17a7 7 0 0 1 14 0H5z" fill="currentColor"/>
+          <path d="M3 19h18"/>
+        </svg>
+      </button>
+
+      <!-- Retry Current Dish Icon Button -->
+      <button type="button" class="icon-btn" id="btn-retry">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+      </button>
+
+      <!-- Sound Toggle Icon Button -->
+      <button type="button" class="icon-btn" id="btn-mute">
+        <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+          <path d="M18.8 5.5a9.5 9.5 0 0 1 0 13"/>
+        </svg>
+        <svg class="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/>
+          <line x1="22" y1="9" x2="16" y2="15"/>
+          <line x1="16" y1="9" x2="22" y2="15"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="src/oklch.js"></script>
+  <script src="src/textures.js"></script>
+  <script src="src/radiosity.js"></script>
+  <script src="src/geometries.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/friend.js"></script>
+  <script src="src/stages.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>
+<!--
+====================================================================================================
+【全マテリアル・プロシージャルテクスチャ対応表（Material & Procedural Map Correspondence Table）】
+すべての主要マテリアルは実行時 Canvas 2D 生成プロシージャルテクスチャ（512x512 または 1024x1024）の
+map / bumpMap / roughnessMap の3マップを割り当て済み（単色ベタ塗り主要物なし）。
+
+| No. | Material Name (ID)         | Procedural Texture Family & Resolution          | material.map | material.bumpMap | material.roughnessMap | Roughness / Metalness |
+|-----|----------------------------|-------------------------------------------------|--------------|------------------|-----------------------|-----------------------|
+| 01  | mat_oak_table              | oakWood (1024x1024 Canvas2D)                    | Yes (oak)    | Yes (oakHeight)  | Yes (oakRough)        | 0.48 / 0.03           |
+| 02  | mat_patisserie_floor       | patisserieFloor (1024x1024 Canvas2D)            | Yes (tile)   | Yes (tileHeight) | Yes (tileRough)       | 0.45 / 0.04           |
+| 03  | mat_linen_cloth            | linenCloth (1024x1024 Canvas2D)                 | Yes (linen)  | Yes (linenWeave) | Yes (linenRough)      | 0.88 / 0.00           |
+| 04  | mat_wall_plaster           | plasterBrick (512x512 Canvas2D)                 | Yes (plaster)| Yes (brickBump)  | Yes (plasterRough)    | 0.82 / 0.00           |
+| 05  | mat_wall_brick             | plasterBrick (512x512 Canvas2D)                 | Yes (brick)  | Yes (brickBump)  | Yes (plasterRough)    | 0.85 / 0.00           |
+| 06  | mat_porcelain_plate        | porcelain (512x512 Canvas2D)                    | Yes (glaze)  | Yes (rimRelief)  | Yes (glazeRough)      | 0.18 / 0.05           |
+| 07  | mat_parfait_glass          | glassSyrup (512x512 Canvas2D)                   | Yes (fluted) | Yes (fluteBump)  | Yes (glassRough)      | 0.08 / 0.10           |
+| 08  | mat_cloche_glass           | glassSyrup (512x512 Canvas2D)                   | Yes (fluted) | Yes (fluteBump)  | Yes (glassRough)      | 0.07 / 0.12           |
+| 09  | mat_silver_metal           | brushedMetal (512x512 Canvas2D)                 | Yes (brushed)| Yes (grainBump)  | Yes (metalRough)      | 0.18 / 0.88           |
+| 10  | mat_gold_bell              | brushedMetal (512x512 Canvas2D)                 | Yes (brushed)| Yes (grainBump)  | Yes (metalRough)      | 0.20 / 0.86           |
+| 11  | mat_sponge_cake            | spongePastry (512x512 Canvas2D)                 | Yes (crumb)  | Yes (poreBump)   | Yes (crumbRough)      | 0.84 / 0.00           |
+| 12  | mat_pizza_crust            | spongePastry (512x512 Canvas2D)                 | Yes (crust)  | Yes (poreBump)   | Yes (crumbRough)      | 0.86 / 0.00           |
+| 13  | mat_tomato_sauce           | whippedCream (512x512 Canvas2D)                 | Yes (swirl)  | Yes (ridgeBump)  | Yes (creamRough)      | 0.36 / 0.02           |
+| 14  | mat_whipped_cream          | whippedCream (512x512 Canvas2D)                 | Yes (swirl)  | Yes (ridgeBump)  | Yes (creamRough)      | 0.56 / 0.01           |
+| 15  | mat_bridge_cream           | whippedCream (512x512 + 3-step vertex bleed)    | Yes (swirl)  | Yes (ridgeBump)  | Yes (creamRough)      | 0.50 / 0.01           |
+| 16  | mat_bridge_cheese          | whippedCream (512x512 + 3-step vertex bleed)    | Yes (swirl)  | Yes (ridgeBump)  | Yes (creamRough)      | 0.34 / 0.02           |
+| 17  | mat_bridge_custard         | glassSyrup (512x512 + 3-step vertex bleed)      | Yes (ripple) | Yes (fluteBump)  | Yes (glassRough)      | 0.22 / 0.04           |
+| 18  | mat_bridge_sponge_strip    | spongePastry (512x512 Canvas2D)                 | Yes (crumb)  | Yes (poreBump)   | Yes (crumbRough)      | 0.80 / 0.00           |
+| 19  | mat_strawberry             | fruitBerry (512x512 Canvas2D)                   | Yes (dimple) | Yes (acheneBump) | Yes (berryRough)      | 0.25 / 0.03           |
+| 20  | mat_berry_calyx            | fruitBerry (512x512 Canvas2D)                   | Yes (leaf)   | Yes (acheneBump) | Yes (berryRough)      | 0.52 / 0.00           |
+| 21  | mat_seed_pearl             | chocoCookie (512x512 Canvas2D)                  | Yes (grain)  | Yes (embossBump) | Yes (cookieRough)     | 0.36 / 0.05           |
+| 22  | mat_chocolate              | chocoCookie (512x512 Canvas2D)                  | Yes (cocoa)  | Yes (embossBump) | Yes (cookieRough)     | 0.34 / 0.05           |
+| 23  | mat_butter_cookie          | chocoCookie (512x512 Canvas2D)                  | Yes (wafer)  | Yes (embossBump) | Yes (cookieRough)     | 0.76 / 0.00           |
+| 24  | mat_salami                 | chocoCookie (512x512 Canvas2D)                  | Yes (grain)  | Yes (embossBump) | Yes (cookieRough)     | 0.44 / 0.02           |
+| 25  | mat_cherry_tomato          | fruitBerry (512x512 Canvas2D)                   | Yes (gloss)  | Yes (acheneBump) | Yes (berryRough)      | 0.18 / 0.04           |
+| 26  | mat_basil_leaf             | fruitBerry (512x512 Canvas2D)                   | Yes (leaf)   | Yes (acheneBump) | Yes (berryRough)      | 0.46 / 0.01           |
+| 27  | mat_mushroom               | spongePastry (512x512 Canvas2D)                 | Yes (pore)   | Yes (poreBump)   | Yes (crumbRough)      | 0.72 / 0.00           |
+| 28  | mat_shrimp                 | fruitBerry (512x512 Canvas2D)                   | Yes (shell)  | Yes (acheneBump) | Yes (berryRough)      | 0.32 / 0.03           |
+| 29  | mat_melon                  | fruitBerry (512x512 Canvas2D)                   | Yes (netting)| Yes (acheneBump) | Yes (berryRough)      | 0.28 / 0.02           |
+| 30  | mat_cherry_gloss           | glassSyrup (512x512 Canvas2D)                   | Yes (gloss)  | Yes (fluteBump)  | Yes (glassRough)      | 0.12 / 0.06           |
+| 31  | mat_banana                 | whippedCream (512x512 Canvas2D)                 | Yes (pulp)   | Yes (ridgeBump)  | Yes (creamRough)      | 0.58 / 0.00           |
+| 32  | mat_macaron_rose           | chocoCookie (512x512 Canvas2D)                  | Yes (shell)  | Yes (embossBump) | Yes (cookieRough)     | 0.48 / 0.02           |
+| 33  | mat_macaron_pistachio      | chocoCookie (512x512 Canvas2D)                  | Yes (shell)  | Yes (embossBump) | Yes (cookieRough)     | 0.48 / 0.02           |
+| 34  | mat_icecream_berry         | whippedCream (512x512 Canvas2D)                 | Yes (scoop)  | Yes (ridgeBump)  | Yes (creamRough)      | 0.62 / 0.00           |
+| 35  | mat_icecream_vanilla       | whippedCream (512x512 Canvas2D)                 | Yes (scoop)  | Yes (ridgeBump)  | Yes (creamRough)      | 0.62 / 0.00           |
+| 36  | mat_friend_skin            | porcelain (512x512 Canvas2D)                    | Yes (smooth) | Yes (rimRelief)  | Yes (glazeRough)      | 0.64 / 0.00           |
+| 37  | mat_friend_cheek           | porcelain (512x512 Canvas2D)                    | Yes (smooth) | Yes (rimRelief)  | Yes (glazeRough)      | 0.60 / 0.00           |
+| 38  | mat_friend_apron           | linenCloth (1024x1024 Canvas2D)                 | Yes (linen)  | Yes (linenWeave) | Yes (linenRough)      | 0.82 / 0.00           |
+| 39  | mat_friend_beret           | linenCloth (1024x1024 Canvas2D)                 | Yes (felt)   | Yes (linenWeave) | Yes (linenRough)      | 0.84 / 0.00           |
+| 40  | mat_friend_hair            | oakWood (1024x1024 Canvas2D)                    | Yes (strand) | Yes (oakHeight)  | Yes (oakRough)        | 0.68 / 0.02           |
+| 41  | mat_friend_eye             | porcelain (512x512 Canvas2D)                    | Yes (gloss)  | Yes (rimRelief)  | Yes (glazeRough)      | 0.14 / 0.08           |
+| 42  | mat_hint_ring              | glassSyrup (512x512 Canvas2D)                   | Yes (ripple) | Yes (fluteBump)  | Yes (glassRough)      | 0.18 / 0.25           |
+| 43  | mat_rad_player_saucer      | porcelain + 3-Stage Radiosity Bake (512x512)    | Yes (baked)  | Yes (rimRelief)  | Yes (glazeRough)      | 0.18 / 0.05           |
+| 44  | mat_rad_debris_tray        | porcelain + 3-Stage Radiosity Bake (512x512)    | Yes (baked)  | Yes (rimRelief)  | Yes (glazeRough)      | 0.38 / 0.02           |
+| 45  | mat_rad_s1_plate           | porcelain + 3-Stage Radiosity Bake (1024x1024)  | Yes (baked)  | Yes (rimRelief)  | Yes (glazeRough)      | 0.18 / 0.05           |
+| 46  | mat_rad_s1_cream           | whippedCream + 3-Stage Radiosity Bake (1024x1024)| Yes (baked) | Yes (ridgeBump)  | Yes (creamRough)      | 0.52 / 0.01           |
+| 47  | mat_rad_s2_mozzarella      | whippedCream + 3-Stage Radiosity Bake (1024x1024)| Yes (baked) | Yes (ridgeBump)  | Yes (creamRough)      | 0.36 / 0.02           |
+| 48  | mat_rad_s3_saucer          | porcelain + 3-Stage Radiosity Bake (512x512)    | Yes (baked)  | Yes (rimRelief)  | Yes (glazeRough)      | 0.18 / 0.05           |
+| 49  | mat_rad_s3_cream           | whippedCream + 3-Stage Radiosity Bake (512x512) | Yes (baked)  | Yes (ridgeBump)  | Yes (creamRough)      | 0.50 / 0.01           |
+| 50  | mat_rad_s4_center          | whippedCream + 3-Stage Radiosity Bake (512x512) | Yes (baked)  | Yes (ridgeBump)  | Yes (creamRough)      | 0.46 / 0.01           |
+| 51  | mat_rad_s4_leftA           | spongePastry + 3-Stage Radiosity Bake (512x512) | Yes (baked)  | Yes (poreBump)   | Yes (crumbRough)      | 0.46 / 0.01           |
+| 52  | mat_rad_s4_leftB           | whippedCream + 3-Stage Radiosity Bake (512x512) | Yes (baked)  | Yes (ridgeBump)  | Yes (creamRough)      | 0.46 / 0.01           |
+| 53  | mat_rad_s4_rightA          | whippedCream + 3-Stage Radiosity Bake (512x512) | Yes (baked)  | Yes (ridgeBump)  | Yes (creamRough)      | 0.46 / 0.01           |
+| 54  | mat_rad_s4_rightB          | spongePastry + 3-Stage Radiosity Bake (512x512) | Yes (baked)  | Yes (poreBump)   | Yes (crumbRough)      | 0.46 / 0.01           |
+| 55  | mat_rad_s4_showLow         | whippedCream + 3-Stage Radiosity Bake (512x512) | Yes (baked)  | Yes (ridgeBump)  | Yes (creamRough)      | 0.46 / 0.01           |
+| 56  | mat_rad_s4_showHigh        | whippedCream + 3-Stage Radiosity Bake (512x512) | Yes (baked)  | Yes (ridgeBump)  | Yes (creamRough)      | 0.46 / 0.01           |
+| 57  | mat_sky_dome (Atmospheric) | skyGradient (512x512 Canvas2D BackSide Dome)    | Yes (skyGrad)| N/A (Unlit Sky)  | N/A (Unlit Sky)       | Unlit Sky Gradient    |
+| 58  | mat_contact_ao (AO Decal)  | contactShadowAO (256x256 Dark Blue-Violet AO)   | Yes (aoGrad) | N/A (AO Decal)   | N/A (AO Decal)        | Radial Contact Shadow |
+
+====================================================================================================
+【インタラクティブ状態遷移検証表（3件の具体的入力値・発火条件式・到達状態ID・発生する構造変化）】
+（実行時に `window.__verifyInteractiveStates()` を呼び出すことで同一条件式を自動アサーション検証可能）
+
+1. 最小値／皿外無支柱入力ケース（目標不成立状態・自動補正なし）
+   - 具体的入力値: `{ gestureKind: 'BRIDGE_STROKE_END', anchoredCount: 0, offDishRatio: 0.75, sampleCount: 6, connectedClusterCount: 0, totalStageToppings: 10 }`（またはトッピング未接続座標での空振りタップ `connectedClusterCount: 0`）
+   - 発火条件式: `(gestureKind === 'BRIDGE_STROKE_END' && anchoredCount === 0 && offDishRatio >= 0.45 && sampleCount >= 3) || (gestureKind === 'LIFT_TAP' && connectedClusterCount === 0)`
+   - 到達状態ID: `'STATE_OVERHANG_WHIFF_FAIL'`
+   - 発生する構造変化: 皿縁に崩落したクリーム／チーズ塊メッシュ（`slumpedRimMessGroup.visible = true`）が出現し、銀フォークが皿縁で横倒し状態（`forkEntity.mode = 'TIPPED_WHIFF'`）に傾き、友だちが首をかしげる困惑ポーズ（`POSE_PUZZLED`）へ遷移。持ち上げ数0個・次段階進行不可（`canAdvanceStage = false, canLiftTopping = false`）のまま自動補正せず停止（倒れたフォークのタップまたはやり直しボタン操作のみ受付）。
+
+2. 範囲中央値／部分連結での一口消費ケース（目標不成立状態・自動補正なし）
+   - 具体的入力値: `{ gestureKind: 'LIFT_TAP', connectedClusterCount: 5, totalStageToppings: 10 }`（Stage 1で10個中5個のみ連結、または未連結1個のみをタップして持ち上げ）
+   - 発火条件式: `gestureKind === 'LIFT_TAP' && 1 <= connectedClusterCount && connectedClusterCount < totalStageToppings`
+   - 到達状態ID: `'STATE_PARTIAL_BITE_DOME_LOCKED'`
+   - 発生する構造変化: 連結された5個のみがフォークで手元皿へ運ばれ、残り5個が皿に残存。「一口だけ」の権利（`bitesRemaining = 0`）を使い切ったため、3Dガラスドーム（`clocheEntity.group.visible = true`）が上方から降下して残りのトッピングを物理的に封印し、友だちが皿をガードして指を振るポーズ（`POSE_GUARDING_DISH`）へ遷移。橋描き足し・持ち上げ・次段階ベルが全てロックされ、皿やり直し操作のみ実行可能な状態で自動補正せず停止。
+
+3. 最大値／全トッピング一括連結ケース（目標成立状態）
+   - 具体的入力値: `{ gestureKind: 'LIFT_TAP', connectedClusterCount: 10, totalStageToppings: 10 }`（Stage 1: 10/10、Stage 2: 16/16、Stage 3: 24/24、Stage 4: 44/44 を細い橋で全連結してタップ）
+   - 発火条件式: `gestureKind === 'LIFT_TAP' && connectedClusterCount === totalStageToppings && totalStageToppings > 0`
+   - 到達状態ID: `'STATE_FULL_HEIST_CLEAR'`
+   - 発生する構造変化: 全トッピングと橋が総重量に応じた懸垂線（カテナリー）たわみを伴いながらフォーク1本の「一口」で一斉浮上し、手元皿の「盗んだトッピングの山（`stolenSaucerWrap`）」に永続堆積、使用済みの橋はちぎれて脇の銀トレーの「崩れた橋の山（`debrisTrayWrap`）」へ崩落堆積、空になった皿には3段階ラジオシティ色移り跡が永続残存。友だちが両手を頬に当て顎が外れる驚愕ポーズ（`POSE_SHOCKED_JAWDROP`）へ遷移し、食卓上に次ステージ進行用の3D金の呼び鈴（`bellEntity.group.visible = true, canAdvanceStage = true`）が出現。
+====================================================================================================
+-->
