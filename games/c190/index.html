@@ -156,39 +156,49 @@
 
   <!--
   =============================================================================================
-  【1. 全マテリアル 素材名・プロシージャルマップ（map / bumpMap / roughnessMap）対応表】
-  主要メッシュを構成する全23種のPBRマテリアルすべてに Canvas 2D 実行時生成テクスチャ
-  （地面 1024×1024、各素材 512×512）の map / bumpMap / roughnessMap 3種を割り当て済み。
+  【1. 全マテリアル 素材名・プロシージャルPBRマップ（map / normalMap / roughnessMap）対応表】
+  全36種のPBRマテリアルすべてに純粋なハイトバッファから3x3トーラスSobelフィルタで生成した
+  タンジェント空間 normalMap + roughnessMap + sRGB map（異素材間流用 0件）を割り当て済み。
   =============================================================================================
-  | No | マテリアル名 (material.name) | 対象オブジェクト                 | 生成テクスチャ関数 (解像度)                     | map | bumpMap | roughnessMap | roughness | metalness |
-  |----|------------------------------|----------------------------------|-------------------------------------------------|-----|---------|--------------|-----------|-----------|
-  | 01 | groundTerrainMat             | 草原・土道・城下町石畳広場地面   | createGroundMeadowCobbleTexture (1024x1024)     | 有  | 有      | 有           | 0.90      | 0.00      |
-  | 02 | hillCliffStoneMat            | 城の丘岩盤・石階段・外門・井戸枠 | createTownBrickPlasterTexture (512x512)         | 有  | 有      | 有           | 0.88      | 0.02      |
-  | 03 | castleMarbleWallMat          | お城の本丸壁・アーチ回廊・円柱   | createCastleAshlarMarbleTexture (512x512, 段階) | 有  | 有      | 有           | 0.34      | 0.06      |
-  | 04 | castleRoseRoofMat            | お城の主塔・小塔ベリーローズ屋根 | createRoofTileSlateTexture (512x512)            | 有  | 有      | 有           | 0.38      | 0.10      |
-  | 05 | castlePlumRoofMat            | お城の副塔プラムバイオレット屋根 | createRoofTileSlateTexture (512x512)            | 有  | 有      | 有           | 0.42      | 0.12      |
-  | 06 | castleFiligreeGoldMat        | 金細工枠・台座・王冠・真珠装飾   | createFiligreeMetalGoldTexture (512x512, 段階)  | 有  | 有      | 有           | 0.22      | 0.88      |
-  | 07 | castleSilkRibbonMat          | お城のシルクリボン旗ペナント     | createSilkBrocadeFabricTexture (512x512, 段階)  | 有  | 有      | 有           | 0.52      | 0.06      |
-  | 08 | castleJewelRubyMat           | お城の大粒ルビー宝石・王冠宝珠   | createRippledWaterCrystalTexture (512x512)      | 有  | 有      | 有           | 0.09      | 0.16      |
-  | 09 | castleJewelSapphireMat       | お城のサファイア宝石・結晶スタッド| createRippledWaterCrystalTexture (512x512)     | 有  | 有      | 有           | 0.09      | 0.16      |
-  | 10 | castleRoseWaterMat           | お城のバラ噴水ドーム水面         | createRippledWaterCrystalTexture (512x512)      | 有  | 有      | 有           | 0.08      | 0.12      |
-  | 11 | castleStainedGlassMat        | シャンデリアステンドグラス・光粒 | createRippledWaterCrystalTexture (512x512)      | 有  | 有      | 有           | 0.14      | 0.10      |
-  | 12 | townWallPlasterMat           | 城下町家屋の漆喰・レンガ腰壁・鉢 | createTownBrickPlasterTexture (512x512)         | 有  | 有      | 有           | 0.86      | 0.02      |
-  | 13 | townTimberWoodMat            | 町家の窓枠・扉・屋台骨組・樹木幹 | createTimberWoodGrainTexture (512x512)          | 有  | 有      | 有           | 0.78      | 0.02      |
-  | 14 | townRoofSlateMat             | 城下町家屋のスレート瓦屋根       | createRoofTileSlateTexture (512x512)            | 有  | 有      | 有           | 0.68      | 0.05      |
-  | 15 | townRoofRussetMat            | 城下町家屋の赤褐色瓦屋根         | createRoofTileSlateTexture (512x512)            | 有  | 有      | 有           | 0.66      | 0.04      |
-  | 16 | townWindowLitMat             | 城下町の点灯している温かい窓ガラス| createRippledWaterCrystalTexture (512x512)     | 有  | 有      | 有           | 0.18      | 0.08      |
-  | 17 | townWindowDarkMat            | 明かりが消えた後の暗い窓ガラス痕 | createRippledWaterCrystalTexture (512x512)      | 有  | 有      | 有           | 0.42      | 0.12      |
-  | 18 | townCanalWaterMat            | 城下町の井戸水面・運河水面       | createRippledWaterCrystalTexture (512x512)      | 有  | 有      | 有           | 0.10      | 0.14      |
-  | 19 | townAwningCoralMat           | 市場屋台の珊瑚色布幌・看板       | createSilkBrocadeFabricTexture (512x512)        | 有  | 有      | 有           | 0.66      | 0.03      |
-  | 20 | townAwningTealMat            | 市場屋台の青緑色布幌・看板       | createSilkBrocadeFabricTexture (512x512)        | 有  | 有      | 有           | 0.66      | 0.03      |
-  | 21 | treeFoliageMat               | 周囲の森の樹冠（InstancedMesh）  | createGroundMeadowCobbleTexture (1024x1024)     | 有  | 有      | 有           | 0.82      | 0.00      |
-  | 22 | blossomFlowerMat             | 城のバラ飾り・町の花鉢の花       | createSilkBrocadeFabricTexture (512x512)        | 有  | 有      | 有           | 0.55      | 0.02      |
-  | 23 | chimneySmokeMat              | 町家煙突の煙パフ（InstancedMesh）| createCastleAshlarMarbleTexture (512x512)       | 有  | 有      | 有           | 0.95      | 0.00      |
-  | 24 | citizenGarmentMat            | 城下町住民の外套（InstancedMesh）| createSilkBrocadeFabricTexture (512x512)        | 有  | 有      | 有           | 0.64      | 0.03      |
-  | 25 | citizenHeadWoodMat           | 城下町住民の木製頭部             | createTimberWoodGrainTexture (512x512)          | 有  | 有      | 有           | 0.52      | 0.02      |
-  | 26 | harmonySkyLanternMat         | 共生完成エンドの舞い上がる紙灯籠 | createSilkBrocadeFabricTexture (512x512)        | 有  | 有      | 有           | 0.45      | 0.04      |
-  ※補助環境要素: contactShadowDecalMat (createContactShadowTexture 256x256 放射グラデーション接地AO影), skyGradientDomeMat (OKLCH頂点グラデーション背景空ドーム)
+  | No | マテリアル名 (material.name) | 対象オブジェクト                       | 生成テクスチャ関数 (解像度)                     | map | normalMap | roughnessMap | roughness | metalness |
+  |----|------------------------------|----------------------------------------|-------------------------------------------------|-----|-----------|--------------|-----------|-----------|
+  | 01 | groundTerrainMat             | プレイ領域の芝・クローバー草原         | createMeadowGrassTexture (1024x1024, 8x8)       | 有  | 有        | 有           | 0.90      | 0.00      |
+  | 02 | outerMeadowSkirtMat          | 外周草原スカート (r=26..92m)           | createMeadowGrassTexture (1024x1024)            | 有  | 有        | 有           | 0.92      | 0.00      |
+  | 03 | townCobblePlazaMat           | 城下町中央の自然石畳広場メッシュ       | createCobblestonePlazaTexture (1024x1024, 5x5)  | 有  | 有        | 有           | 0.86      | 0.00      |
+  | 04 | townCobbleRoadMat            | 城坂道アプローチ・外門リボン石畳街道   | createCobblestonePlazaTexture (1024x1024, 2x10) | 有  | 有        | 有           | 0.87      | 0.00      |
+  | 05 | cliffRockStrataMat           | 城の高台自然岩盤崖・裾野の面取り岩塊   | createCliffRockStrataTexture (1024x1024, 6x2)   | 有  | 有        | 有           | 0.91      | 0.00      |
+  | 06 | dressedFieldstoneMat         | 城郭石垣・控え壁・14段石階段・基礎台座 | createDressedFieldstoneTexture (512x512, 2x2)   | 有  | 有        | 有           | 0.86      | 0.00      |
+  | 07 | castleMarbleWallMat          | お城の本丸壁・コーベル・コーニス・円柱 | createCastleAshlarMarbleTexture (512x512, 段階) | 有  | 有        | 有           | 0.36      | 0.04      |
+  | 08 | castleRoseRoofMat            | お城の主塔・小塔施釉ローズ屋根(clearcoat)| createRoofTileSlateTexture (512x512, 3x3)     | 有  | 有        | 有           | 0.30      | 0.06      |
+  | 09 | castlePlumRoofMat            | お城の副塔施釉プラム屋根(clearcoat)    | createRoofTileSlateTexture (512x512, 3x3)       | 有  | 有        | 有           | 0.30      | 0.06      |
+  | 10 | castleFiligreeGoldMat        | 金細工枠・トレサリー桟・蝶番・王冠     | createFiligreeMetalGoldTexture (512x512, 段階)  | 有  | 有        | 有           | 0.20      | 0.90      |
+  | 11 | socketBrassMedallionMat      | バルコニー台座の真鍮象嵌メダリオン     | createFiligreeMetalGoldTexture (512x512)        | 有  | 有        | 有           | 0.28      | 0.85      |
+  | 12 | socketAmberHaloMat           | 未装着バルコニーの半透明琥珀リング     | createFiligreeMetalGoldTexture (512x512)        | 有  | 有        | 有           | 0.26      | 0.25      |
+  | 13 | castleSilkRibbonMat          | お城のシルクリボン旗ペナント           | createSilkBrocadeFabricTexture (512x512, 段階)  | 有  | 有        | 有           | 0.50      | 0.04      |
+  | 14 | castleJewelRubyMat           | お城の大粒ルビー宝石・王冠宝珠         | createRippledWaterCrystalTexture (512x512)      | 有  | 有        | 有           | 0.06      | 0.12      |
+  | 15 | castleJewelSapphireMat       | お城のサファイア宝石・結晶スタッド     | createRippledWaterCrystalTexture (512x512)      | 有  | 有        | 有           | 0.06      | 0.12      |
+  | 16 | castleRoseWaterMat           | お城のバラ噴水ドーム水面               | createRippledWaterCrystalTexture (512x512)      | 有  | 有        | 有           | 0.06      | 0.08      |
+  | 17 | castleStainedGlassMat        | お城のアーチ窓・シャンデリアステンド窓 | createMullionedWindowTexture (256x256)          | 有  | 有        | 有           | 0.16      | 0.08      |
+  | 18 | townWallPlasterMat           | 城下町家屋の黄土漆喰・赤レンガ腰壁     | createTownBrickPlasterTexture (512x512, 1x1)    | 有  | 有        | 有           | 0.88      | 0.00      |
+  | 19 | townTerracottaMat            | 町家の煙突レンガ・テラコッタ花鉢       | createDressedFieldstoneTexture (512x512)        | 有  | 有        | 有           | 0.84      | 0.00      |
+  | 20 | townTimberWoodMat            | 城門木彫扉・窓桟・鎧戸・屋台・樹幹     | createTimberWoodGrainTexture (512x512)          | 有  | 有        | 有           | 0.78      | 0.00      |
+  | 21 | townRoofSlateMat             | 城下町家屋のスレート瓦屋根             | createRoofTileSlateTexture (512x512, 3x3)       | 有  | 有        | 有           | 0.74      | 0.00      |
+  | 22 | townRoofRussetMat            | 城下町家屋の赤褐色瓦屋根               | createRoofTileSlateTexture (512x512, 3x3)       | 有  | 有        | 有           | 0.72      | 0.00      |
+  | 23 | townWindowLitMat             | 城下町の点灯ステンド鉛線窓ガラス       | createMullionedWindowTexture (256x256)          | 有  | 有        | 有           | 0.18      | 0.06      |
+  | 24 | townWindowDarkMat            | 消灯後の暗い窓ガラス痕                 | createMullionedWindowTexture (256x256)          | 有  | 有        | 有           | 0.36      | 0.10      |
+  | 25 | townCanalWaterMat            | 城下町の井戸水面・運河水面             | createRippledWaterCrystalTexture (512x512)      | 有  | 有        | 有           | 0.06      | 0.10      |
+  | 26 | townAwningCoralMat           | 市場屋台の珊瑚色布幌・看板・鎧戸       | createSilkBrocadeFabricTexture (512x512)        | 有  | 有        | 有           | 0.72      | 0.00      |
+  | 27 | townAwningTealMat            | 市場屋台の青緑色布幌・看板・鎧戸       | createSilkBrocadeFabricTexture (512x512)        | 有  | 有        | 有           | 0.72      | 0.00      |
+  | 28 | treeFoliageMat               | 3種非クローン樹木の葉叢樹冠            | createFoliageCanopyTexture (512x512, 2x2)       | 有  | 有        | 有           | 0.82      | 0.00      |
+  | 29 | blossomFlowerMat             | 城のバラ飾り・町の花鉢の花             | createSilkBrocadeFabricTexture (512x512)        | 有  | 有        | 有           | 0.56      | 0.00      |
+  | 30 | chimneySmokeMat              | 町家煙突の柔らかな雲状煙パフ           | createSoftBillowSmokeTexture (256x256)          | 有  | 有        | 有           | 0.95      | 0.00      |
+  | 31 | citizenGarmentMat            | 城下町住民の外套（InstancedMesh）      | createSilkBrocadeFabricTexture (512x512)        | 有  | 有        | 有           | 0.66      | 0.02      |
+  | 32 | citizenHeadWoodMat           | 城下町住民の滑らかな木目ろくろ頭部     | createSmoothTurnedWoodTexture (256x256)         | 有  | 有        | 有           | 0.44      | 0.02      |
+  | 33 | harmonySkyLanternMat         | 共生完成エンドの舞い上がる紙灯籠       | createSilkBrocadeFabricTexture (512x512)        | 有  | 有        | 有           | 0.48      | 0.02      |
+  | 34 | farPastureHillMat            | 中景の牧草丘陵リング・遠景小樹林       | createMeadowGrassTexture (1024x1024)            | 有  | 有        | 有           | 0.94      | 0.00      |
+  | 35 | farMountainRangeMat          | 遠景の大気遠近山岳シルエットリング     | createCliffRockStrataTexture (1024x1024)        | 有  | 有        | 有           | 0.95      | 0.00      |
+  | 36 | skyCloudClusterMat           | 上空を流れる立体ちぎれ雲クラスター     | createSoftBillowSmokeTexture (256x256)          | 有  | 有        | 有           | 0.96      | 0.00      |
+  ※補助環境要素: contactShadowDecalMat (円形接地AO), roundedRectShadowDecalMat (角丸矩形SDF接地AO), skyGradientDomeMat (3ストップOKLCH大気空ドーム)
 
   =============================================================================================
   【2. インタラクティブ状態遷移・入力値分岐検証表（window.__verifyInteractiveStates() で自動検証済）】
