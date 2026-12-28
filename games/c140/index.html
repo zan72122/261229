@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Yuoke Bath Beads 3D</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Wordless SVG-only audio toggle -->
+    <button id="mute-btn" type="button">
+      <svg viewBox="0 0 24 24">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <g class="sound-waves">
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </g>
+        <g class="sound-slash">
+          <line x1="22" y1="9" x2="16" y2="15"></line>
+          <line x1="16" y1="9" x2="22" y2="15"></line>
+        </g>
+      </svg>
+    </button>
+
+    <!-- Wordless visual touch-drag & press cue (auto-fades on first touch) -->
+    <div id="gesture-hint">
+      <svg viewBox="0 0 84 84">
+        <circle class="hint-ring" cx="42" cy="46" r="24" fill="none" stroke="rgba(255,245,225,0.78)" stroke-width="2.6" stroke-dasharray="6 5"></circle>
+        <g class="hint-hand">
+          <circle cx="42" cy="42" r="11" fill="rgba(255,248,232,0.92)" stroke="rgba(45,32,20,0.45)" stroke-width="2"></circle>
+          <path d="M26 42 L17 42 M20 38 L16 42 L20 46" fill="none" stroke="rgba(255,248,232,0.88)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M58 42 L67 42 M64 38 L68 42 L64 46" fill="none" stroke="rgba(255,248,232,0.88)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M42 56 L42 66 M38 62 L42 67 L46 62" fill="none" stroke="rgba(255,216,145,0.95)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/color_env.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/water_volume.js"></script>
+  <script src="js/models.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
