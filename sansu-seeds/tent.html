@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>テントと き</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; margin:0; overflow:hidden; }
+  body {
+    --bar:clamp(52px,7.8vh,82px);
+    display:grid;
+    grid-template-rows:var(--bar) minmax(0,1fr);
+    background:#a7dc67;
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif;
+    -webkit-user-select:none; user-select:none;
+    -webkit-touch-callout:none; touch-action:manipulation;
+  }
+  header {
+    display:flex; justify-content:center; align-items:center;
+    position:relative; z-index:1;
+    background:linear-gradient(#27b497,#10a28b);
+    border-bottom:3px solid #108d7d;
+    box-shadow:0 2px #ffffff66,0 5px 8px #16858425;
+  }
+  h1 {
+    display:flex; align-items:center; gap:.52em; margin:0;
+    font-size:min(calc(var(--bar)*.48),6vw); line-height:1;
+    font-weight:900; letter-spacing:.055em; -webkit-text-stroke:.025em;
+    color:white; text-shadow:0 3px #0a796f;
+  }
+  h1 svg { width:1.02em; height:.96em; }
+  h1 svg:last-child { transform:scaleX(-1); }
+  #progress {
+    position:absolute; left:max(3vw,env(safe-area-inset-left));
+    width:min(26vw,calc(var(--bar)*2.9)); height:auto;
+  }
+  main {
+    position:relative; overflow:hidden;
+    background:linear-gradient(#7ed9ff,#b7eeff 27%,#f9ffdd 55%,#c7ef78 65%,#99dc66);
+  }
+  #stage { display:block; width:100%; height:100%; overflow:visible; }
+  .art, .tree, .cell > :not(.hit) { pointer-events:none; }
+  .cell, #again { cursor:pointer; outline:none; }
+  .cell .hit { fill:transparent; }
+  .cell:active .hit { fill:#fffab559; }
+  .cell:focus-visible .hit { stroke:#1c7f75; stroke-width:4; stroke-dasharray:9 6; }
+  #again:focus-visible .rim { stroke:#0a8579; }
+  .cell:not(.occupied) .piece, #prize, .finished #game, #winBorder { display:none; }
+  .finished #prize, .won #winBorder { display:inline; }
+  .won .cell { pointer-events:none; cursor:default; }
+  .problem {
+    --canvas:url(#redCanvas); --side:#ea4353; --seam:#b52d47;
+    --edging:#ffd3be; --fold:#ff6964; --inside:#81283d;
+  }
+  .motion { transform-box:fill-box; transform-origin:center; }
+  .occupied .pop { animation:plant .28s ease-out; }
+  .warn .wobble { animation:shake .48s ease-in-out; }
+  .newDot { animation:pop .25s ease-out; }
+  .won .piece, .won .crown { animation:hop .68s ease-in-out var(--wait); }
+  .won #winBorder { animation:shine .6s ease-in-out alternate 2; }
+  .medal { animation:pop .58s ease-out var(--wait,0s) both; }
+  .spark { animation:burst var(--time) cubic-bezier(.12,.6,.38,1) var(--wait) both; }
+  #again .key { transition:transform .12s ease-out; }
+  #again:active .key { transform:translateY(6px); }
+  @keyframes plant {
+    0% { transform:scale(.32) rotate(-8deg); }
+    60% { transform:scale(1.08) rotate(2deg); }
+    100% { transform:scale(1); }
+  }
+  @keyframes shake {
+    0%,100% { transform:translateX(0) rotate(0); }
+    20%,60% { transform:translateX(-3px) rotate(-5deg); }
+    40%,80% { transform:translateX(3px) rotate(5deg); }
+  }
+  @keyframes hop {
+    0%,100% { transform:scale(1); }
+    20% { transform:translateY(3px) scale(1.04,.93); }
+    55% { transform:translateY(-9px) scale(1.075) rotate(5deg); }
+    80% { transform:translateY(2px) scale(1.02,.98); }
+  }
+  @keyframes shine { from { opacity:.12; } to { opacity:1; } }
+  @keyframes pop {
+    0% { transform:scale(.65); }
+    63% { transform:scale(1.065); }
+    100% { transform:scale(1); }
+  }
+  @keyframes burst {
+    0% { transform:scale(0); }
+    32% { transform:translate(var(--mx),var(--my)) rotate(50deg) scale(1.1); }
+    100% { transform:translate(var(--dx),var(--dy)) rotate(166deg) scale(0); }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .motion { animation:none !important; transition:none !important; }
+    .spark { display:none; }
+  }
+</style>
+</head>
+<body id="tent">
+<header>
+  <svg id="progress" viewBox="0 0 174 30" role="img"></svg>
+  <h1>
+    <svg viewBox="0 0 32 30" aria-hidden="true"><use href="#leaves"/></svg>
+    テントと き
+    <svg viewBox="0 0 32 30" aria-hidden="true"><use href="#leaves"/></svg>
+  </h1>
+</header>
+<main>
+<svg id="stage" viewBox="0 0 1000 720" aria-labelledby="gameTitle">
+  <title id="gameTitle">テントと き</title>
+  <defs>
+    <g id="leaves">
+      <path d="M26 19Q14 19 12 4Q27 2 26 19" fill="#fff075"/>
+      <path d="M22 23Q14 30 1 19Q13 10 22 23" fill="#c5f987"/>
+    </g>
+    <linearGradient id="gold" x1=".3" x2=".6" y2="1">
+      <stop stop-color="#fff794"/><stop offset=".53" stop-color="#ffde44"/><stop offset="1" stop-color="#ffb727"/>
+    </linearGradient>
+    <linearGradient id="cloud" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".65" stop-color="#fffef7"/><stop offset="1" stop-color="#e4f7fb"/>
+    </linearGradient>
+    <linearGradient id="mountain" x2=".3" y2="1">
+      <stop stop-color="#72c9d7"/><stop offset="1" stop-color="#98e5cf"/>
+    </linearGradient>
+    <linearGradient id="hills" x2="0" y2="1">
+      <stop stop-color="#a2df7d"/><stop offset="1" stop-color="#6dc78a"/>
+    </linearGradient>
+    <linearGradient id="field" x2=".12" y2=".96">
+      <stop stop-color="#dcf58b"/><stop offset=".5" stop-color="#b9e974"/><stop offset="1" stop-color="#85d060"/>
+    </linearGradient>
+    <linearGradient id="stream" x2=".2" y2="1">
+      <stop stop-color="#8ce5ed"/><stop offset="1" stop-color="#4ac8df"/>
+    </linearGradient>
+    <linearGradient id="bush" x2=".1" y2="1">
+      <stop stop-color="#98dd53"/><stop offset="1" stop-color="#47b76b"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#fffeca"/><stop offset=".52" stop-color="#fff8a5" stop-opacity=".87"/>
+      <stop offset="1" stop-color="#fffebe" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wood" x2=".08" y2="1">
+      <stop stop-color="#ffdd91"/><stop offset=".32" stop-color="#ffcb77"/><stop offset="1" stop-color="#f3b263"/>
+    </linearGradient>
+    <linearGradient id="sign" x2="0" y2="1">
+      <stop stop-color="#fffef3"/><stop offset="1" stop-color="#fff2cc"/>
+    </linearGradient>
+    <linearGradient id="grassA" x2=".2" y2="1">
+      <stop stop-color="var(--a1)"/><stop offset="1" stop-color="var(--a2)"/>
+    </linearGradient>
+    <linearGradient id="grassB" x2=".2" y2="1">
+      <stop stop-color="var(--b1)"/><stop offset="1" stop-color="var(--b2)"/>
+    </linearGradient>
+    <linearGradient id="foliage" x1=".42" x2=".58" y2="1">
+      <stop stop-color="var(--top)"/><stop offset=".5" stop-color="var(--mid)"/><stop offset="1" stop-color="var(--low)"/>
+    </linearGradient>
+    <linearGradient id="trunk" x2="1" y2="0">
+      <stop stop-color="#d08842"/><stop offset=".38" stop-color="#d99048"/><stop offset="1" stop-color="#ae5d2e"/>
+    </linearGradient>
+    <linearGradient id="orangeCanvas" x1=".4" x2=".64" y2="1">
+      <stop stop-color="#fff18a"/><stop offset=".45" stop-color="#ffc446"/><stop offset="1" stop-color="#ff902c"/>
+    </linearGradient>
+    <linearGradient id="redCanvas" x2=".24" y2="1">
+      <stop stop-color="#ffb7aa"/><stop offset=".6" stop-color="#ff796f"/><stop offset="1" stop-color="#ff5262"/>
+    </linearGradient>
+    <linearGradient id="button" x2="0" y2="1">
+      <stop stop-color="#ffab3a"/><stop offset="1" stop-color="#ff782d"/>
+    </linearGradient>
+    <filter id="shadow" x="-.2" y="-.2" width="1.4" height="1.4">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+
+    <g id="eye">
+      <ellipse rx="3.9" ry="6.25" fill="#252329"/>
+      <circle cx="-1.05" cy="-2.6" r="1.62" fill="#fff"/>
+    </g>
+    <g id="face">
+      <ellipse cx="-22" cy="9.3" rx="6.6" ry="4.35" fill="#ff9a9e"/>
+      <ellipse cx="22" cy="9.3" rx="6.6" ry="4.35" fill="#ff9a9e"/>
+      <use href="#eye" x="-14.4"/><use href="#eye" x="14.4"/>
+      <path d="M-5.5 8Q0 16 5.5 8" stroke="#3d2d22" stroke-width="3.15" stroke-linecap="round" fill="none"/>
+    </g>
+    <path id="tuft" d="M-11-4Q-6-4-3 0Q-5-12-1-10Q1-10 2-1Q9-9 11-6L6 3Q4 5-5 4Z"/>
+    <path id="top" d="M29 29C31 16 44 7 59 7C75 7 87 16 90 29
+      C102 31 111 42 111 56C111 72 100 84 83 84
+      Q76 84 71 81Q60 89 47 82C25 89 9 74 9 56C9 43 17 33 29 29Z"/>
+    <g id="treeArt" stroke-linejoin="round" stroke-linecap="round">
+      <ellipse cx="60" cy="106" rx="36" ry="7.4" fill="#398343" opacity=".25"/>
+      <path d="M50 69Q53 94 46 103Q43 108 53 107L60 106L70 107Q78 108 74 102Q68 93 70 69Z"
+        stroke="#89491f" stroke-width="3.5" fill="url(#trunk)"/>
+      <path d="M51 90L69 92V81L51 80Z" fill="#954c26" opacity=".6"/>
+      <path d="M55 93L54 101" stroke="#ffbb68" stroke-width="3"/>
+      <use href="#top" fill="url(#foliage)"/>
+      <path d="M10 51C12 67 30 77 47 72Q58 80 72 71C93 78 107 60 106 41
+        C119 66 98 92 71 81Q60 89 47 82C24 89 6 73 10 51" fill="var(--edge)" opacity=".32"/>
+      <path d="M14 52Q17 35 33 33C41 6 74 4 88 29Q67-1 39 18L28 30Q13 34 14 52"
+        fill="#ecffac" opacity=".72"/>
+      <use href="#top" fill="none" stroke="var(--edge)" stroke-width="3.8"/>
+      <path d="M40 28Q45 19 56 18M21 49Q22 45 26 43" fill="none" stroke="#f1ffbe" stroke-width="5.4"/>
+      <circle cx="64.5" cy="18.8" r="2.6" fill="#f4ffce"/>
+      <path d="M79 37Q76 28 70 30Q66 34 79 37M82 40Q89 34 92 39Q92 44 82 40" fill="#ecffa0" opacity=".57"/>
+      <use href="#face" x="60" y="50.5"/>
+      <use href="#tuft" fill="var(--low)" transform="translate(83 103) scale(.72)"/>
+    </g>
+    <g id="tentArt" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="60" cy="104" rx="52" ry="7.4" fill="#723f18" opacity=".2"/>
+      <path d="M46 35V10" stroke="#905432" stroke-width="3.8"/>
+      <path d="M47 10Q56 5 66 11L74 14Q76 16 72 17L62 20Q55 25 47 22Z"
+        fill="#ff6350" stroke="#c8402a" stroke-width="2.6"/>
+      <path d="M51 13Q55 11 60 12" stroke="#ffb795" stroke-width="2.6" fill="none"/>
+      <path d="M46 31L76 33Q81 33 84 40Q96 71 113 92Q116 96 110 98L85 103L44 90Z"
+        fill="var(--side,#f67a2f)" stroke="var(--seam,#ba521d)" stroke-width="3.7"/>
+      <path d="M57 36L77 37Q81 38 82 43L64 43Z" fill="var(--edging,#ffcb65)"/>
+      <path d="M75 44Q82 65 100 92L85 95Z" fill="var(--seam,#c4451b)" opacity=".41"/>
+      <path d="M40 35Q46 24 53 35Q70 71 89 97Q92 103 83 103H12Q3 103 8 96Q26 68 40 35Z"
+        fill="var(--canvas,url(#orangeCanvas))" stroke="var(--seam,#ba521d)" stroke-width="3.7"/>
+      <path d="M17 94Q30 74 45 40M50 43Q64 72 80 95" stroke="var(--edging,#ffe583)"
+        stroke-width="4.3" fill="none"/>
+      <path d="M25 102Q40 82 45 63Q47 57 50 64Q57 85 70 102Z"
+        fill="var(--inside,#783d2a)" stroke="var(--seam,#ad4b1f)" stroke-width="3.1"/>
+      <path d="M47 65L47 101H29Q43 81 47 65" fill="var(--seam,#b85b28)"/>
+      <path d="M48 62Q45 84 29 97L22 89Q36 83 48 62M48 62Q54 84 67 97L74 89Q60 83 48 62"
+        fill="var(--fold,#ff8423)" stroke="var(--seam,#ba521d)" stroke-width="2.4"/>
+      <path d="M43 41L37 53M33 60L32 62" stroke="#fffee4" stroke-width="4.6" fill="none"/>
+      <path d="M14 102H82" stroke="var(--seam,#ac491c)" stroke-width="3.3"/>
+    </g>
+
+    <!-- 草原の遠景と手前の草花 -->
+    <path id="puff" fill="url(#cloud)" d="M-75 12C-86 11-83 0-68-2C-64-18-48-28-30-21
+      C-19-58 34-53 39-14C53-22 68-14 69-3C90-3 89 12 75 12Z"/>
+    <g id="peak">
+      <path fill="url(#mountain)" d="M-172 172L-13 6Q0-8 13 6L166 172Z"/>
+      <path fill="#51b4ce" opacity=".45" d="M13 6L166 172H14L42 92L10 57L-8 82Z"/>
+      <path fill="#f5ffff" d="M-55 50L-13 6Q0-8 13 6L56 53L30 43Q26 41 24 44L12 55
+        Q8 59 5 55L-9 40Q-12 37-15 39L-32 48L-36 44Z"/>
+    </g>
+    <g id="pine" stroke-linejoin="round">
+      <path d="M-7-61H7L9-1Q0 2-9-1Z" fill="#a16f43"/>
+      <path d="M-7-36Q-63-26-51-44L-29-80Q-49-73-39-90L-18-125Q-33-121-24-136L-6-169Q0-181 6-169
+        L26-133Q33-121 19-125L41-87Q47-76 30-80L52-43Q62-26 8-36Z" fill="currentColor"/>
+      <path d="M-41-82L-18-125Q-33-121-24-136L-6-169Q0-181 6-169L26-133Q33-121 19-125
+        L40-88Q-3-73-41-82" fill="#b7f177" opacity=".27"/>
+      <path d="M-26-126L-6-169Q0-181 6-169L26-133Q32-121 16-124Q-13-111-26-126"
+        fill="#d1f589" opacity=".4"/>
+    </g>
+    <g id="shrub">
+      <path d="M-68 0Q-76-30-45-32C-45-57-18-68 0-54C19-69 49-57 48-32Q79-31 72 0Q0 11-68 0Z" fill="url(#bush)"/>
+      <path d="M-54-10Q-54-20-44-21M-31-34Q-29-43-21-43M4-28Q7-40 16-39" fill="none"
+        stroke="#ccf670" stroke-width="7" stroke-linecap="round" opacity=".77"/>
+    </g>
+    <g id="flower">
+      <path d="M1 2L-1 31" stroke="#52ae43" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M-1 31Q-16 31-18 18Q-5 17-1 31M0 27Q2 13 16 14Q14 27 0 27" fill="#65b745"/>
+      <path d="M-5-8C-6-23 7-23 6-8C17-16 23-3 11 1C24 7 15 18 6 9C7 23-8 23-6 9
+        C-16 18-24 6-11 1C-25-5-16-16-5-8" fill="currentColor"/>
+      <circle r="7.5" fill="#ffb52a"/><circle cy="-1.2" r="6.2" fill="#ffdb46"/>
+      <ellipse cx="-2" cy="-3.5" rx="2.5" ry="1.5" fill="#fffa9d"/>
+    </g>
+    <g id="mushroom" stroke-linejoin="round" stroke-width="2.5">
+      <ellipse cy="1" rx="23" ry="4.5" fill="#579d38" opacity=".4"/>
+      <path d="M-6-27Q-8-18-12-6Q-14 4 1 2Q15 2 12-6L6-27Z" fill="#fff2ce" stroke="#c19152"/>
+      <path d="M-25-22C-28-30-17-48 0-48C17-48 28-29 25-22Q24-16 0-17T-25-22Z"
+        fill="#ff7152" stroke="#d34b30"/>
+      <g fill="#fff9db"><circle cx="-12" cy="-32" r="5.2"/><circle cx="4" cy="-39" r="4"/><circle cx="14" cy="-28" r="4.6"/></g>
+    </g>
+    <path id="glint" d="M0-17Q2-2 13 0Q2 2 0 17Q-2 2-13 0Q-2-2 0-17Z"/>
+    <path id="star" d="M-9-43Q0-59 9-43L19-24L42-20Q60-17 47-3L32 12L35 35Q38 54 21 46
+      L0 36L-21 46Q-38 54-35 35L-32 12L-47-3Q-60-17-42-20L-19-24Z"/>
+    <g id="goldStar" stroke-linejoin="round" stroke-linecap="round">
+      <use href="#star" y="3.2" fill="#ffae28" stroke="#eb8b21" stroke-width="6.2"/>
+      <use href="#star" fill="url(#gold)" stroke="#fff599" stroke-width="3"/>
+      <path d="M-11-29L-5-40Q-3-44 0-44M-40-11L-29-13" fill="none" stroke="#fffef1" stroke-width="5.2"/>
+    </g>
+    <g id="peg">
+      <circle cy="1.5" r="6.3" fill="#ffe698"/>
+      <circle r="6" fill="#cb793e" stroke="#ad622e" stroke-width="1.6"/>
+      <path d="M-2-2L1-3" stroke="#ffbc6b" stroke-width="2.3" stroke-linecap="round"/>
+    </g>
+    <path id="grain" d="M0 1Q27-2 50 1T103 1M125 0L145 0M31 7Q85 3 101 7" fill="none"
+      stroke="#c67837" opacity=".32" stroke-width="2.5" stroke-linecap="round"/>
+    <clipPath id="square"><rect x="194" y="48" width="612" height="612" rx="20"/></clipPath>
+  </defs>
+  <g class="art" aria-hidden="true">
+    <g transform="translate(70 93)">
+      <circle r="112" fill="url(#glow)" opacity=".64"/>
+      <path d="M0-67V-56M0 56V67M-67 0H-56M56 0H67M-47-47L-40-40M40 40L47 47M-47 47L-40 40M40-40L47-47"
+        stroke="#fff47a" stroke-width="9" stroke-linecap="round"/>
+      <circle r="41" fill="url(#gold)" stroke="#fff798" stroke-width="4"/>
+      <path d="M-30-10Q-26-24-11-29" stroke="#fffcd2" stroke-width="6.4" fill="none" stroke-linecap="round"/>
+    </g>
+    <use href="#puff" transform="translate(-7 157) scale(1.28)"/>
+    <use href="#puff" transform="translate(185 121) scale(.74)"/>
+    <use href="#puff" transform="translate(989 213) scale(1.17)"/>
+    <use href="#puff" transform="translate(829 226) scale(.69)"/>
+    <use href="#puff" transform="translate(26 257) scale(.78)"/>
+    <g stroke="#439eb9" stroke-linecap="round" fill="none" stroke-width="3.7">
+      <path d="M84 203Q93 199 101 209Q103 197 115 194M130 180Q135 178 142 184Q144 175 150 175"/>
+    </g>
+    <use href="#peak" transform="translate(916 252) scale(1.06)"/>
+    <use href="#peak" transform="translate(1035 275)"/>
+    <use href="#peak" transform="translate(107 246) scale(1.12)"/>
+    <use href="#peak" transform="translate(-28 293) scale(.77)"/>
+    <path fill="url(#hills)" d="M-1600 349H-95Q-19 308 111 375Q186 312 301 352H731Q849 293 930 367Q1034 307 1163 343H2600V599H-1600Z"/>
+    <g color="#56b899">
+      <use href="#pine" transform="translate(134 393) scale(.31)"/>
+      <use href="#pine" transform="translate(156 389) scale(.39)"/>
+      <use href="#pine" transform="translate(855 392) scale(.31)"/>
+      <use href="#pine" transform="translate(876 395) scale(.24)"/>
+      <use href="#pine" transform="translate(974 386) scale(.34)"/>
+    </g>
+    <path fill="url(#field)" d="M-1600 385H-80Q83 356 216 428Q542 311 909 390Q999 351 1176 381H2600V1600H-1600Z"/>
+    <path d="M928 388C811 422 1090 413 923 481C873 502 1122 502 1245 567L1034 602
+      C811 547 777 508 893 469C1063 411 791 418 928 388" fill="url(#stream)" stroke="#fffbc4" stroke-width="4"/>
+    <path d="M930 446H947M873 501H896M940 516H952M980 537H1017M900 424H907" fill="none"
+      stroke="#d1ffff" stroke-width="4" stroke-linecap="round"/>
+    <use href="#glint" transform="translate(916 494) scale(.58)" fill="white"/>
+    <use href="#pine" transform="translate(1038 504) scale(1.25)" color="#279d7d"/>
+    <use href="#pine" transform="translate(980 478) scale(.67)" color="#3dba81"/>
+    <use href="#pine" transform="translate(91 480) scale(.73)" color="#32af7a"/>
+    <use href="#pine" transform="translate(18 506) scale(1.12)" color="#239c76"/>
+    <use href="#shrub" transform="translate(12 511) scale(1.03)"/>
+    <use href="#shrub" transform="translate(113 520) scale(.68)"/>
+    <use href="#shrub" transform="translate(1021 497) scale(.85)"/>
+    <path fill="url(#field)" d="M-1600 540L-143 520Q0 464 238 579C529 660 778 464 967 594Q1077 487 1254 543H2600V1600H-1600Z"/>
+    <g fill="#78bf41">
+      <use href="#tuft" transform="translate(102 544) scale(.8)"/>
+      <use href="#tuft" transform="translate(143 594)"/>
+      <use href="#tuft" transform="translate(27 613) scale(.74)"/>
+      <use href="#tuft" transform="translate(869 585) scale(.75)"/>
+      <use href="#tuft" transform="translate(948 621)"/>
+      <use href="#tuft" transform="translate(860 451) scale(.58)"/>
+    </g>
+    <use href="#flower" color="white" transform="translate(25 536) scale(.78) rotate(-13)"/>
+    <use href="#flower" color="#fff683" transform="translate(66 560) scale(.48) rotate(15)"/>
+    <use href="#flower" color="white" transform="translate(912 572) scale(.62) rotate(12)"/>
+    <use href="#flower" color="#fff482" transform="translate(987 591) scale(.65) rotate(-10)"/>
+    <use href="#shrub" transform="translate(-48 710) scale(1.85)"/>
+    <use href="#shrub" transform="translate(1024 714) scale(1.8)"/>
+    <path fill="#74c751" d="M-1600 679H-71Q-16 651 82 673C240 705 299 647 489 679Q681 718 920 671Q1006 638 1190 676H2600V1600H-1600Z"/>
+    <use href="#mushroom" transform="translate(58 679) rotate(-10) scale(1.17)"/>
+    <use href="#mushroom" transform="translate(99 689) rotate(12) scale(.7)"/>
+    <use href="#flower" color="#fffef1" transform="translate(148 658) rotate(10) scale(.85)"/>
+    <use href="#flower" color="#ffaba8" transform="translate(877 671) rotate(-16) scale(.79)"/>
+    <use href="#flower" color="#fffef1" transform="translate(926 640) rotate(10) scale(1.16)"/>
+    <use href="#flower" color="#fff497" transform="translate(978 668) rotate(16) scale(.8)"/>
+    <g fill="#50ad45">
+      <use href="#tuft" transform="translate(22 689) scale(1.33)"/>
+      <use href="#tuft" transform="translate(120 691) scale(.69)"/>
+      <use href="#tuft" transform="translate(945 698) scale(1.27)"/>
+      <use href="#tuft" transform="translate(851 700) scale(.87)"/>
+    </g>
+  </g>
+
+  <g id="game">
+    <g id="board" role="group">
+      <g class="art" aria-hidden="true">
+        <rect x="170" y="45" width="660" height="656" rx="48" fill="#3b6e34" opacity=".34" filter="url(#shadow)"/>
+        <rect x="171" y="37" width="658" height="658" rx="42" fill="#c47a3e" stroke="#99552e" stroke-width="4"/>
+        <rect x="171" y="25" width="658" height="658" rx="42" fill="url(#wood)" stroke="#a86031" stroke-width="4"/>
+        <rect x="176" y="30" width="648" height="648" rx="37" fill="none" stroke="#ffebac" stroke-width="4" opacity=".88"/>
+        <use href="#grain" x="236" y="36"/>
+        <use href="#grain" x="549" y="36"/>
+        <use href="#grain" transform="translate(187 119) rotate(90)"/>
+        <use href="#grain" transform="translate(186 410) rotate(90)"/>
+        <use href="#grain" transform="translate(818 271) rotate(-90)"/>
+        <use href="#grain" transform="translate(818 597) rotate(-90)"/>
+        <use href="#grain" x="325" y="668"/>
+        <use href="#grain" x="602" y="668"/>
+        <use href="#peg" x="193" y="47"/><use href="#peg" x="807" y="47"/>
+        <use href="#peg" x="193" y="661"/><use href="#peg" x="807" y="661"/>
+        <rect x="192" y="46" width="616" height="616" rx="22" fill="#905329" stroke="#ffebaa" stroke-width="2"/>
+        <g clip-path="url(#square)">
+          <rect x="194" y="48" width="612" height="612" fill="url(#grassA)"/>
+          <g id="tiles"></g>
+          <rect x="194" y="48" width="612" height="612" rx="20" fill="none" stroke="#487d2e" stroke-width="7" opacity=".28"/>
+          <rect id="winBorder" class="motion" x="194" y="48" width="612" height="612" rx="20" fill="none" stroke="#fffa94" stroke-width="16"/>
+        </g>
+      </g>
+      <g id="cells"></g>
+    </g>
+    <g id="counter" class="art" transform="translate(845 30)" role="img">
+      <path d="M30-36V12M120-36V12" stroke="#ae6832" stroke-width="9"/>
+      <path d="M29-36V12M119-36V12" stroke="#ffd884" stroke-width="4"/>
+      <rect id="signBack" y="6" width="150" height="130" rx="24" fill="#db9047" stroke="#ad6939" stroke-width="3.5"/>
+      <rect id="signFront" width="150" height="130" rx="24" fill="url(#sign)" stroke="#bd753a" stroke-width="3.5"/>
+      <path d="M13 65H137" fill="none" stroke="#f0ce8c" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 7"/>
+      <use href="#peg" transform="translate(30 4) scale(.72)"/>
+      <use href="#peg" transform="translate(120 4) scale(.72)"/>
+      <use href="#treeArt" transform="translate(4 7) scale(.45)"/>
+      <use href="#tentArt" transform="translate(6 72) scale(.425)"/>
+      <g id="treeDots"></g>
+      <g id="tentDots"></g>
+    </g>
+  </g>
+  <g id="prize">
+    <g class="art" aria-hidden="true">
+      <circle cx="500" cy="293" r="383" fill="url(#glow)"/>
+      <g id="rays"></g>
+      <g transform="translate(295 315) rotate(-18) scale(1.39)">
+        <g class="motion medal" style="--wait:.15s"><use href="#goldStar"/></g>
+      </g>
+      <g transform="translate(705 315) rotate(18) scale(1.39)">
+        <g class="motion medal" style="--wait:.15s"><use href="#goldStar"/></g>
+      </g>
+      <g transform="translate(500 257) scale(2.85)">
+        <g class="motion medal"><use href="#goldStar"/><use href="#face" y="3"/></g>
+      </g>
+      <g fill="#fffef3">
+        <use href="#glint" transform="translate(331 156) scale(1.35)"/>
+        <use href="#glint" transform="translate(664 154) scale(.95)"/>
+        <use href="#glint" transform="translate(275 215) scale(.84)"/>
+        <use href="#glint" transform="translate(583 99) scale(.78)"/>
+        <use href="#glint" transform="translate(499 433) scale(.92)"/>
+        <use href="#glint" transform="translate(751 234) scale(1.3)"/>
+      </g>
+    </g>
+    <g id="again" tabindex="0" role="button" aria-label="もういちど">
+      <rect x="344" y="507" width="312" height="91" rx="45.5" fill="#c15f20" stroke="white" stroke-width="6"/>
+      <g class="motion key">
+        <rect class="rim" x="344" y="498" width="312" height="89" rx="44.5" fill="url(#button)" stroke="white" stroke-width="6"/>
+        <path d="M430 542A16.5 16.5 0 1 1 414 527H420M412 519L421 527L412 535"
+          fill="none" stroke="white" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="532" y="555" text-anchor="middle" fill="white" stroke="white" font-size="32" font-weight="900" letter-spacing="1">もういちど</text>
+      </g>
+    </g>
+  </g>
+  <g id="fireworks" class="art" aria-hidden="true"></g>
+</svg>
+</main>
+<script>
+'use strict';
+// 座標はすべて [行, 列]、左上が [0, 0]。example は成立確認用の解例。
+const rounds = [
+  { size:4, trees:[[0,1],[2,3],[3,0]],
+    example:[[0,0],[1,3],[3,1]],
+    colors:['#d0f48a','#c3ec7d','#aee875','#9ede6d','#a8ec57','#65d052','#32ad5b','#188345'] },
+  { size:4, trees:[[0,2],[2,0],[3,3]],
+    example:[[0,3],[1,0],[3,2]],
+    colors:['#c8f48d','#bbed85','#a7eb8f','#95e182','#81ec91','#3dd581','#24b68a','#0e8768'] },
+  { size:5, trees:[[0,2],[1,0],[2,4],[4,1],[4,4]],
+    example:[[0,1],[2,0],[1,4],[4,2],[3,4]],
+    colors:['#d6f68d','#c9ee82','#b0e979','#a2de68','#c2ed51','#88d440','#46b345','#22813c'] },
+  { size:5, trees:[[4,2],[3,0],[2,4],[0,1],[0,4]],
+    example:[[4,1],[2,0],[3,4],[0,2],[1,4]],
+    colors:['#c6f697','#b9f091','#9fe591','#94dc83','#95ed78','#4ecf72','#22ad78','#14855e'] },
+  { size:6, trees:[[0,0],[0,4],[2,2],[3,5],[5,0],[5,3]],
+    example:[[1,0],[0,3],[2,3],[2,5],[5,1],[4,3]],
+    colors:['#d6f789','#c8ed79','#b7eb74','#a8de66','#b3ec53','#6ed34d','#32b861','#158556'] },
+  { size:6, trees:[[0,5],[0,1],[2,3],[3,0],[5,5],[5,2]],
+    example:[[1,5],[0,2],[2,2],[2,0],[5,4],[4,2]],
+    colors:['#caf690','#beef82','#a2e985','#94df77','#86eb82','#3bce83','#20b18a','#098364'] }
+];
+
+const $ = id => document.getElementById(id);
+const stage = $('stage'), cells = $('cells');
+function svg(tag, attrs, parent) {
+  const el = document.createElementNS(stage.namespaceURI,tag);
+  for (const [name,value] of Object.entries(attrs)) el.setAttribute(name,value);
+  parent.append(el);
+  return el;
+}
+const use = (name,attrs,parent) => svg('use',{href:'#'+name,...attrs},parent);
+const at = (x,y) => 'translate('+x+' '+y+')';
+
+function progress(index) {
+  const bar=$('progress');
+  bar.replaceChildren();
+  bar.setAttribute('aria-label',index===rounds.length ? 'ぜんぶ できた' : (index+1)+'もんめ');
+  rounds.forEach((_,i)=>{
+    const current=i===index;
+    const dot=svg('g',{transform:at(14+i*29,15)},bar);
+    svg('circle',{cy:1.8,r:current?11.3:7.7,fill:'#057965',opacity:i<=index ? .74 : .27},dot);
+    svg('circle',{r:current?10.6:7.5,fill:current?'url(#gold)':'white',
+      stroke:current?'#fff6a1':'none','stroke-width':2,opacity:i<=index?1:.45},dot);
+    if (current) svg('ellipse',{cx:-2,cy:-5,rx:3.5,ry:2.4,fill:'white',transform:'rotate(-23)'},dot);
+  });
+}
+
+function showCount(total,count,added) {
+  $('counter').setAttribute('aria-label','き '+total+'、テント '+count);
+  const rows=Math.ceil(Math.max(total,count)/3);
+  const height=130+Math.max(0,rows-2)*23;
+  $('signBack').setAttribute('height',height);
+  $('signFront').setAttribute('height',height);
+  function dots(parent,amount,slots,y,color,edge) {
+    parent.replaceChildren();
+    for (let i=0;i<slots;i++) {
+      const dot=svg('g',{transform:at(73+i%3*27,y+Math.floor(i/3)*23)},parent);
+      if (i>=amount) {
+        svg('circle',{r:8.2,fill:'#fffdf3',stroke:'#e3cda4','stroke-width':2.3},dot);
+      } else {
+        const pop=parent===$('tentDots') && added && i===amount-1;
+        const ball=svg('g',{class:pop?'motion newDot':''},dot);
+        svg('circle',{r:8.8,fill:color,stroke:edge,'stroke-width':1.7},ball);
+        svg('ellipse',{cx:-2.3,cy:-3.4,rx:3.2,ry:2.1,fill:'white',opacity:.82,transform:'rotate(-17)'},ball);
+      }
+    }
+  }
+  const firstY=total===3?35:24;
+  dots($('treeDots'),total,total,firstY,'#60cd68','#299b52');
+  dots($('tentDots'),count,Math.max(total,count),total===3 && rows===1?98:86,'#ffab37','#e57a28');
+}
+
+const nextTo = ([r,c],[y,x]) => Math.abs(r-y)+Math.abs(c-x)===1;
+const touching = ([r,c],[y,x]) => Math.max(Math.abs(r-y),Math.abs(c-x))<=1;
+
+// どの木にも、どのテントにも、上下左右に相手があればよい。
+function judge(trees,tents) {
+  const bad=new Set();
+  for (const tent of tents) {
+    if (!trees.some(tree=>nextTo(tree,tent)) ||
+        tents.some(other=>other!==tent && touching(tent,other))) bad.add(tent);
+  }
+  const solved=tents.length===trees.length && bad.size===0 &&
+    trees.every(tree=>tents.some(tent=>nextTo(tree,tent)));
+  return {bad,solved};
+}
+
+function activate(el,fn) {
+  el.addEventListener('click',fn);
+  el.addEventListener('keydown',e=>{
+    if (e.key==='Enter'||e.key===' ') {
+      e.preventDefault();
+      if (!e.repeat) fn();
+    }
+  });
+}
+
+let roundIndex=0, locked=false;
+const placed=new Map();
+
+function toggle(el,pos) {
+  if (locked) return;
+  const adding=!placed.has(el);
+  if (adding) placed.set(el,pos);
+  else placed.delete(el);
+  el.classList.toggle('occupied',adding);
+  el.setAttribute('aria-pressed',String(adding));
+  const {trees}=rounds[roundIndex];
+  const {bad,solved}=judge(trees,[...placed.values()]);
+  el.classList.remove('problem','warn');
+  const shake=[];
+  for (const [cell,tent] of placed) {
+    cell.classList.toggle('problem',bad.has(tent));
+    if (!bad.has(tent)) cell.classList.remove('warn');
+    if (adding && bad.has(tent) && touching(pos,tent)) {
+      cell.classList.remove('warn');
+      shake.push(cell);
+    }
+  }
+  if (shake.length) {
+    // 続けて置いたときも、接している両方が揺れる。
+    void cells.getBoundingClientRect();
+    shake.forEach(cell=>cell.classList.add('warn'));
+  }
+  showCount(trees.length,placed.size,adding);
+  if (solved) {
+    locked=true;
+    $('board').classList.add('won');
+    burst(500,354,26,430,980);
+    setTimeout(()=>{
+      if (roundIndex+1===rounds.length) celebrate();
+      else play(roundIndex+1);
+    },1160);
+  }
+}
+
+function drawBoard({size,trees,colors}) {
+  const side=612/size;
+  const tiles=$('tiles');
+  tiles.replaceChildren();
+  cells.replaceChildren();
+  ['a1','a2','b1','b2','top','mid','low','edge'].forEach((name,i)=>{
+    stage.style.setProperty('--'+name,colors[i]);
+  });
+  for (let r=0;r<size;r++) {
+    for (let c=0;c<size;c++) {
+      const x=194+c*side, y=48+r*side;
+      const tree=trees.some(([a,b])=>a===r && b===c);
+      const light=(r+c)%2===0;
+      svg('rect',{x,y,width:side,height:side,fill:light?'url(#grassA)':'url(#grassB)'},tiles);
+      svg('path',{d:'M'+x+' '+(y+side)+'v-'+side+'h'+side,
+        fill:'none',stroke:'#65af48','stroke-width':2,opacity:.45},tiles);
+      const patch=svg('g',{transform:at(x,y)+' scale('+side/120+')'},tiles);
+      const corner=(r*3+c*3+2*r*c)%4;
+      const tx=corner%2?99:21, ty=corner>1?101:22;
+      if (!tree) use('tuft',{transform:at(tx,ty)+' scale(.83)',fill:'#5ab34c',opacity:.33},patch);
+      svg('ellipse',{cx:120-tx,cy:120-ty,rx:3,ry:2.1,fill:'#f2ffae',opacity:.72},patch);
+      svg('ellipse',{cx:127-tx,cy:116-ty,rx:1.8,ry:1.6,fill:'#f2ffae',opacity:.72},patch);
+
+      const cell=svg('g',{class:tree?'tree':'cell',transform:at(x,y),
+        'aria-label':(r+1)+'ぎょう '+(c+1)+'れつ'+(tree?' き':' テント'),
+        role:tree?'img':'button'},cells);
+      cell.style.setProperty('--wait',(r+c)*28+'ms');
+      const art=svg('g',{transform:'scale('+side/120+')','aria-hidden':'true'},cell);
+      if (tree) {
+        use('treeArt',{class:'motion crown'},art);
+      } else {
+        cell.setAttribute('tabindex','0');
+        cell.setAttribute('aria-pressed','false');
+        const piece=svg('g',{class:'motion piece'},art);
+        const pop=svg('g',{class:'motion pop'},piece);
+        const wobble=svg('g',{class:'motion wobble'},pop);
+        use('tentArt',{},wobble);
+        svg('rect',{class:'hit',width:side,height:side},cell);
+        activate(cell,()=>toggle(cell,[r,c]));
+      }
+    }
+  }
+}
+
+function play(index) {
+  const keyboard=document.activeElement.matches(':focus-visible');
+  roundIndex=index;
+  locked=false;
+  placed.clear();
+  stage.classList.remove('finished');
+  $('board').classList.remove('won');
+  $('board').setAttribute('aria-label',(index+1)+'もんめ');
+  $('fireworks').replaceChildren();
+  progress(index);
+  drawBoard(rounds[index]);
+  showCount(rounds[index].trees.length,0,false);
+  if (keyboard) cells.querySelector('.cell').focus({preventScroll:true});
+}
+
+function burst(x,y,total,distance,ms) {
+  const group=svg('g',{transform:at(x,y)},$('fireworks'));
+  for (let i=0;i<total;i++) {
+    const angle=i*2*Math.PI/total;
+    const radius=distance*(.65+Math.random()*.43);
+    const dx=radius*Math.cos(angle), dy=radius*Math.sin(angle);
+    const spark=svg('g',{class:'motion spark'},group);
+    const vars={dx:dx+'px',dy:dy+'px',mx:dx*.73+'px',my:(dy*.73-36)+'px',
+      time:ms*(.8+Math.random()*.2)+'ms',wait:Math.random()*95+'ms'};
+    for (const [key,value] of Object.entries(vars)) spark.style.setProperty('--'+key,value);
+    if (i%2) use('goldStar',{transform:'scale('+(.16+Math.random()*.27)+')'},spark);
+    else use('glint',{fill:i%4?'#fffdf4':'#fff661',transform:'scale('+(.6+Math.random()*.78)+')'},spark);
+  }
+  setTimeout(()=>group.remove(),ms+110);
+}
+
+function celebrate() {
+  const keyboard=document.activeElement.matches(':focus-visible');
+  stage.classList.add('finished');
+  progress(rounds.length);
+  burst(500,276,52,547,1730);
+  if (keyboard) $('again').focus({preventScroll:true});
+}
+
+for (let i=0;i<20;i++) {
+  svg('path',{d:'M-8-104L-13-229Q0-267 13-229L8-104Z',fill:'#fffde6',
+    opacity:.58,transform:at(500,267)+' rotate('+i*18+')'},$('rays'));
+}
+activate($('again'),()=>play(0));
+play(0);
+</script>
+</body>
+</html>
