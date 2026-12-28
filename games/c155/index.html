@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Aka-Konnyaku 3D</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="webgl-canvas"></canvas>
+    <div id="hud-icons">
+      <button id="btn-reset" class="icon-btn" type="button" aria-label="reset">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 12a9 9 0 1 0 3-6.7" />
+          <polyline points="3 4 3 9 8 9" />
+        </svg>
+      </button>
+      <button id="btn-mute" class="icon-btn" type="button" aria-label="audio">
+        <svg viewBox="0 0 24 24">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path class="wave-path" d="M15.5 8.5a5 5 0 0 1 0 7" />
+          <path class="wave-path" d="M18.8 5.8a9 9 0 0 1 0 12.4" />
+          <line class="mute-slash" x1="3" y1="3" x2="21" y2="21" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+  <script src="js/color_oklch.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/marching_cubes.js"></script>
+  <script src="js/konnyaku_field.js"></script>
+  <script src="js/scene_props.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
