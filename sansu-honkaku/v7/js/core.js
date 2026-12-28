@@ -307,12 +307,15 @@ const BGM_DATA={
  's4':'assets/bgm/s4.mp3',
  's5':'assets/bgm/s5.mp3',
  's6':'assets/bgm/s6.mp3',
- 'jingle':'assets/bgm/jingle.mp3'
+ 'jingle':'assets/bgm/jingle.mp3',
+ 'top':'assets/bgm/top.mp3',
+ 'top_sub':'assets/bgm/top_sub.mp3'
 };
 const BGM_XF=2, BGM_TRACKS={
  s1:{length:47.2,volume:28},s2:{length:51.6667,volume:18},
  s3a:{length:66.6,volume:22},s3b:{length:92.5,volume:20},
- s4:{length:70.7368,volume:18},s5:{length:21.6,volume:26},s6:{length:61.3,volume:22}
+ s4:{length:70.7368,volume:18},s5:{length:21.6,volume:26},s6:{length:61.3,volume:22},
+ top:{length:11.292,volume:22},top_sub:{length:10.574,volume:20}
 };
 const bgmBuffers=new Map(),bgmSources=new Set(),bgmDucks=new Set();
 let bgmFilter,bgmBus,bgmInput,jingleInput,bgmCurrent=null,bgmPending=null,bgmResume=false;
@@ -467,7 +470,8 @@ function bgmPreparePart(s,complete){
 }
 function bgmScene(){
  switch(page){
-  case 'scene':case 'home':case 'room':return 's1';
+  case 'scene':return sceneDest==='forest'||sceneDest==='mountain'?'top_sub':'top';
+  case 'home':case 'room':return 's1';
   case 'play':return bgmPlayKey();
   case 'part':return bgmPartKey;
   case 'award':case 'break':return 's5';
@@ -822,8 +826,10 @@ function caption(y,text,size,fill){
 // デモと同じく足元を固定し、歩幅に合わせて背景を送る。
 const scenePlaces=['castle','sea','forest','mountain','space'];
 const sceneTravel=1044; // 8コマ×4周。隣り合う背景は端の136だけを重ねる。
+let sceneDest=null; // 到着地（場所2）。トップ画面BGMの曲分けに使う。
 function sceneArt(){
  const from=pick(scenePlaces),to=pick(scenePlaces.filter(place=>place!==from));
+ sceneDest=to;
  const color=pick(['pink','blue']),walk=color==='pink'?'walk_r':'walk_blue';
  const image=(file,x,y,w,h,attr='')=>
   `<image href="assets/scene/${file}" x="${x}" y="${y}" width="${w}" height="${h}" ${attr}/>`;
@@ -1855,8 +1861,12 @@ function boot(typeList){
 
  world.addEventListener('contextmenu',e=>e.preventDefault());
  world.addEventListener('pointerdown',e=>{
-  if(locked||drag||!e.isPrimary||e.button!==0)return;
-  e.preventDefault();unlock();
+  if(!e.isPrimary||e.button!==0)return;
+  // シーン再生中（locked）でも音だけは解錠する。トップ画面のBGMを
+  // 最初のタップから鳴らすため（carbon_layout.md の入り方仕様）。
+  unlock();
+  if(locked||drag)return;
+  e.preventDefault();
   const node=e.target.closest('[data-act],[data-piece]');if(!node)return;
   clearTimeout(timers.stable);
   const from=coord(e),act=node.dataset.act;
