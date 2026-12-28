@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ほしを おく</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { width:100%; height:100%; margin:0; overflow:hidden; }
+  body {
+    --bar:clamp(52px,7.8vh,82px);
+    display:grid; grid-template-rows:var(--bar) minmax(0,1fr);
+    background:#aabfff;
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
+    -webkit-user-select:none; user-select:none;
+    -webkit-touch-callout:none; touch-action:manipulation;
+  }
+  header {
+    z-index:1; position:relative; display:flex; justify-content:center; align-items:center;
+    background:linear-gradient(#8375e5,#7165d8);
+    border-bottom:3px solid #6259c4;
+    box-shadow:0 2px 0 #ffffff55, 0 4px 10px #5047ad24;
+  }
+  h1 {
+    display:flex; align-items:center; gap:.5em; color:white; margin:0;
+    font-size:min(calc(var(--bar)*.48),6vw); line-height:1;
+    letter-spacing:.055em; font-weight:900; -webkit-text-stroke:.025em;
+    text-shadow:0 3px #5747b6;
+  }
+  h1 svg { width:.84em; height:1em; }
+  h1 svg:last-child { transform:scaleX(-1); }
+  #progress {
+    position:absolute; left:max(3vw,env(safe-area-inset-left));
+    width:min(26vw,calc(var(--bar)*2.9)); height:auto;
+  }
+  main {
+    position:relative; overflow:hidden;
+    background:linear-gradient(#8b9aef 0%,#9ebafa 28%,#b5defe 62%,#e9dfff 91%);
+  }
+  #sky { display:block; width:100%; height:100%; overflow:visible; }
+  #scenery, .decoration { pointer-events:none; }
+  #board, #prize { display:none; }
+  #board.active, #prize.active { display:inline; }
+  .cell, #again { outline:none; cursor:pointer; }
+  .cell .hit { fill:transparent; }
+  .cell:focus-visible .hit { stroke:#6050bc; stroke-dasharray:9 6; stroke-width:4; }
+  #again:focus-visible .rim { stroke:#4843ad; stroke-width:7; }
+  .cell:active .hit { fill:#ffffff3b; }
+  .motion {
+    transform-box:fill-box; transform-origin:center;
+  }
+  .cell .piece, .cell.occupied .slot, .red, .alarm .gold,
+  .lit .off, .lamp:not(.lit) .on, .outline { display:none; }
+  .cell.occupied .piece, .alarm .red, .outline.lit { display:inline; }
+  .occupied .pop { animation:place .32s ease-out both; }
+  .shake .wobble { animation:shake .46s ease-in-out; }
+  .lit .on { animation:light .4s ease-out both; }
+  .winning .piece { animation:hop .69s ease-in-out var(--delay) both; }
+  .winning .cell { pointer-events:none; cursor:default; }
+  .reveal { animation:appear .35s ease-out; }
+  .spray { animation:burst var(--time) cubic-bezier(.08,.55,.32,1) var(--delay) both; }
+  .prizeStar { animation:place .62s ease-out both; }
+  #again .key { transition:transform .12s ease-out; }
+  #again:active .key { transform:translateY(6px); }
+  @keyframes place {
+    0% { transform:scale(.1) rotate(-15deg); }
+    55% { transform:scale(1.12) rotate(4deg); }
+    80% { transform:scale(.96) rotate(-2deg); }
+    100% { transform:scale(1); }
+  }
+  @keyframes shake {
+    0%,100% { transform:translateX(0) rotate(0); }
+    22%,65% { transform:translateX(-4px) rotate(-8deg); }
+    42%,83% { transform:translateX(4px) rotate(8deg); }
+  }
+  @keyframes light {
+    0% { transform:scale(.7); }
+    45% { transform:scale(1.35); }
+    100% { transform:scale(1); }
+  }
+  @keyframes hop {
+    0%,100% { transform:scale(1); }
+    22% { transform:translateY(4px) scale(1.05,.88); }
+    54% { transform:translateY(-12px) scale(1.15) rotate(7deg); }
+    81% { transform:translateY(2px) scale(.99); }
+  }
+  @keyframes appear {
+    from { transform:scale(.92); }
+    70% { transform:scale(1.015); }
+    to { transform:scale(1); }
+  }
+  @keyframes burst {
+    0% { transform:scale(0); }
+    36% { transform:translate(var(--mx),var(--my)) rotate(65deg) scale(1.15); }
+    100% { transform:translate(var(--dx),var(--dy)) rotate(180deg) scale(0); }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .motion { animation:none !important; transition:none !important; }
+    .spray { display:none; }
+  }
+</style>
+</head>
+<body id="hoshi">
+<header>
+  <svg id="progress" viewBox="0 0 174 30" role="img"></svg>
+  <h1>
+    <svg viewBox="0 0 26 30" aria-hidden="true"><use href="#glints"/></svg>
+    ほしを おく
+    <svg viewBox="0 0 26 30" aria-hidden="true"><use href="#glints"/></svg>
+  </h1>
+</header>
+<main>
+<svg id="sky" viewBox="0 0 1000 720" aria-labelledby="name">
+  <title id="name">ほしを おく</title>
+  <defs>
+    <linearGradient id="icing" x2="0" y2="1">
+      <stop stop-color="#fffeff"/><stop offset="1" stop-color="#f3f5ff"/>
+    </linearGradient>
+    <linearGradient id="frame" x2="0" y2="1">
+      <stop stop-color="#d0d9ff"/><stop offset="1" stop-color="#a9adf2"/>
+    </linearGradient>
+    <linearGradient id="cloud" x2=".13" y2="1">
+      <stop stop-color="#fffefc"/><stop offset=".53" stop-color="#f6f6ff"/><stop offset="1" stop-color="#dedfff"/>
+    </linearGradient>
+    <linearGradient id="cloudPink" x2="0" y2="1">
+      <stop stop-color="#fffaff"/><stop offset="1" stop-color="#ffe2f3"/>
+    </linearGradient>
+    <linearGradient id="moon" x1=".2" x2=".55" y2="1">
+      <stop stop-color="#fffdbc"/><stop offset=".55" stop-color="#ffef82"/><stop offset="1" stop-color="#ffd05d"/>
+    </linearGradient>
+    <linearGradient id="gold" x1=".3" x2=".55" y2="1">
+      <stop stop-color="#fff78a"/><stop offset=".5" stop-color="#ffe656"/><stop offset="1" stop-color="#ffc32c"/>
+    </linearGradient>
+    <linearGradient id="red" x1=".3" x2=".5" y2="1">
+      <stop stop-color="#ffbcb2"/><stop offset=".5" stop-color="#ff8885"/><stop offset="1" stop-color="#ff696b"/>
+    </linearGradient>
+    <linearGradient id="silver" x2="0" y2="1">
+      <stop stop-color="#c0c9e8"/><stop offset="1" stop-color="#dfe6ff"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#fff9a4"/><stop offset=".48" stop-color="#fff08c" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#fffce2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="button" x2="0" y2="1">
+      <stop stop-color="#9b8aff"/><stop offset="1" stop-color="#7461e2"/>
+    </linearGradient>
+    <filter id="shadow" x="-.25" y="-.25" width="1.5" height="1.6">
+      <feGaussianBlur stdDeviation="11"/>
+    </filter>
+    <path id="twinkle" d="M0-15Q1.8-2.5 11 0Q1.8 2.5 0 15Q-1.8 2.5-11 0Q-1.8-2.5 0-15"/>
+    <g id="glints">
+      <use href="#twinkle" transform="translate(9 12) scale(.79)" fill="#ffe569"/>
+      <use href="#twinkle" transform="translate(20 23) scale(.4)" fill="#fffbd0"/>
+    </g>
+
+    <!-- 先を丸めた星の型 -->
+    <path id="star" d="M-9-42 Q0-59 9-42 L18-25 Q19-22 23-22 L42-19
+      Q60-16 47-2 L33 12 Q31 14 32 18 L35 37 Q38 55 21 47 L4 38
+      Q0 36-4 38 L-21 47 Q-38 55-35 37 L-32 18 Q-31 14-33 12
+      L-47-2 Q-60-16-42-19 L-23-22 Q-19-22-18-25Z"/>
+    <g id="starGold">
+      <use href="#star" y="3.5" fill="#ffaf27" stroke="#e89025" stroke-width="6"/>
+      <use href="#star" fill="url(#gold)" stroke="#fff7a0" stroke-width="2.8"/>
+      <path d="M-11-29L-5-40Q-3-44 0-44 M-40-11L-29-13" fill="none"
+        stroke="white" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+    </g>
+    <g id="starRed">
+      <use href="#star" y="3.5" fill="#ff5659" stroke="#d94357" stroke-width="6"/>
+      <use href="#star" fill="url(#red)" stroke="#ffd1bc" stroke-width="2.8"/>
+      <path d="M-11-29L-5-40Q-3-44 0-44" fill="none"
+        stroke="white" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+    </g>
+    <g id="eye">
+      <ellipse rx="4.1" ry="6.5" fill="#332335"/>
+      <circle cx="-1" cy="-2.7" r="1.7" fill="white"/>
+    </g>
+    <g id="face">
+      <ellipse cx="-22" cy="12" rx="6.9" ry="4.6" fill="#ff92a0"/>
+      <ellipse cx="22" cy="12" rx="6.9" ry="4.6" fill="#ff92a0"/>
+      <use href="#eye" x="-14" y="2"/><use href="#eye" x="14" y="2"/>
+      <path d="M-6 11Q0 20 6 11" fill="none" stroke="#542729" stroke-linecap="round" stroke-width="3.4"/>
+    </g>
+    <g id="cloudlet">
+      <path d="M-66 14C-80 14-83 4-72-1Q-66-4-57-4
+        C-56-22-35-29-21-18C-9-52 42-42 40-9Q59-18 66-1
+        C85 0 88 14 71 14Z" fill="url(#cloud)"/>
+    </g>
+    <path id="arc" fill="none" d="M-6 0Q85-105 256-105T640-67"/>
+  </defs>
+  <g id="scenery" aria-hidden="true">
+    <g id="stardust"></g>
+    <g transform="translate(78 137) rotate(-14)">
+      <circle r="118" fill="url(#glow)" opacity=".35"/>
+      <path d="M13-56C-10-11 11 22 53 23Q64 23 58 33
+        A64 64 0 1 1 7-65Q18-65 13-56Z" fill="#7c83dd" opacity=".3" transform="translate(0 6)"/>
+      <path d="M13-56C-10-11 11 22 53 23Q64 23 58 33
+        A64 64 0 1 1 7-65Q18-65 13-56Z" fill="url(#moon)" stroke="#f8b548" stroke-width="3.5"/>
+      <path d="M-51-18Q-44-45-13-54M-52-6L-52-3" fill="none"
+        stroke="#fffde4" stroke-width="6" stroke-linecap="round"/>
+      <path d="M-37 33Q3 72 48 33Q10 78-37 33" fill="#fff597"/>
+      <use href="#starGold" transform="translate(41 -22) rotate(27) scale(.29)"/>
+    </g>
+    <use href="#cloudlet" transform="translate(3 232) scale(1.23)" opacity=".87"/>
+    <use href="#cloudlet" transform="translate(142 385) scale(.82)" opacity=".55"/>
+    <g transform="translate(912 182) rotate(-4)">
+      <g stroke-linecap="round" stroke-width="15" opacity=".9">
+        <use href="#arc" stroke="#ffadc9" y="-16"/>
+        <use href="#arc" stroke="#ffe8a6" y="-3"/>
+        <use href="#arc" stroke="#92efec" y="10"/>
+        <use href="#arc" stroke="#d7c2ff" y="23"/>
+      </g>
+      <circle r="100" fill="url(#glow)" opacity=".42"/>
+      <use href="#star" transform="translate(0 8) rotate(-14) scale(.97)" fill="#777bd1" opacity=".3"/>
+      <use href="#starGold" transform="rotate(-14) scale(.97)"/>
+    </g>
+    <use href="#cloudlet" transform="translate(968 337) scale(1.04)" opacity=".85"/>
+    <g fill="white">
+      <use href="#twinkle" transform="translate(131 58) scale(.67)"/>
+      <use href="#twinkle" transform="translate(37 300) scale(.65)"/>
+      <use href="#twinkle" transform="translate(123 274) scale(1.15)" fill="#fff9b3"/>
+      <use href="#twinkle" transform="translate(64 425) scale(1.2)"/>
+      <use href="#twinkle" transform="translate(893 72) scale(1.03)"/>
+      <use href="#twinkle" transform="translate(967 245) scale(.65)"/>
+      <use href="#twinkle" transform="translate(884 289) scale(.96)" fill="#fff9b3"/>
+      <use href="#twinkle" transform="translate(975 435) scale(1.16)"/>
+      <use href="#twinkle" transform="translate(858 395) scale(.6)"/>
+    </g>
+    <path fill="#e6eeff" d="M-1200 400H-119Q-41 403 0 487Q57 454 94 530Q138 456 231 500
+      Q290 431 369 481Q410 454 452 476Q521 417 592 478Q689 410 738 491Q775 479 800 500
+      Q861 451 926 498Q953 455 1013 469Q1070 373 1200 400H2200V1600H-1200Z"/>
+    <path fill="url(#cloud)" stroke="#fff" stroke-width="5" d="M-1200 514H-226
+      C-195 457-60 459-47 534C-4 491 95 513 102 595Q163 547 222 621
+      Q244 548 331 570Q359 488 439 503Q501 427 572 505Q656 472 690 560Q760 535 792 621
+      Q810 534 902 564C922 495 986 491 1023 514Q1060 427 1189 501H2200V810H-1200Z"/>
+    <path fill="url(#cloudPink)" d="M-1200 601H-120Q-64 559 8 618Q62 592 107 652
+      Q191 610 240 697Q321 662 391 700Q488 658 558 700Q622 659 711 690
+      Q783 619 863 655Q908 589 969 628Q1006 559 1100 608H2200V788H-1200Z"/>
+    <path fill="url(#cloud)" d="M-1200 645H-103Q-70 586 8 656Q58 631 93 691Q131 675 169 705
+      Q241 682 325 732H670Q742 700 802 717Q869 662 920 697Q940 642 993 653
+      Q1070 575 1155 650H2200V820H-1200Z"/>
+    <use href="#starGold" transform="translate(79 545) rotate(15) scale(.32)"/>
+    <use href="#starGold" transform="translate(926 521) rotate(-18) scale(.36)"/>
+    <use href="#twinkle" transform="translate(119 502) scale(.73)" fill="white"/>
+    <use href="#twinkle" transform="translate(884 477) scale(.78)" fill="white"/>
+  </g>
+  <g id="board" role="group">
+    <g class="decoration" aria-hidden="true">
+      <rect x="175" y="48" width="650" height="650" rx="48" fill="#6360b8" opacity=".32" filter="url(#shadow)"/>
+      <rect x="176" y="40" width="648" height="648" rx="44" fill="url(#frame)" stroke="#7277c8" stroke-width="4"/>
+      <rect x="176" y="30" width="648" height="648" rx="44" fill="url(#icing)" stroke="#8389d7" stroke-width="4"/>
+      <rect x="181" y="35" width="638" height="638" rx="39" fill="none" stroke="white" stroke-width="5"/>
+      <use href="#starGold" transform="translate(201 55) rotate(-10) scale(.235)"/>
+    </g>
+    <g id="regions" class="decoration" aria-hidden="true"></g>
+    <g id="lights" class="decoration" aria-hidden="true"></g>
+    <g id="cells"></g>
+  </g>
+  <g id="prize">
+    <g class="decoration" aria-hidden="true">
+      <circle cx="500" cy="297" r="353" fill="url(#glow)"/>
+      <g id="rays"></g>
+      <g transform="translate(290 331) rotate(-18) scale(1.41)">
+        <g class="motion prizeStar"><use href="#starGold"/></g>
+      </g>
+      <g transform="translate(710 331) rotate(18) scale(1.41)">
+        <g class="motion prizeStar"><use href="#starGold"/></g>
+      </g>
+      <g transform="translate(500 266) scale(2.85)">
+        <g class="motion prizeStar"><use href="#starGold"/><use href="#face"/></g>
+      </g>
+      <g fill="#ffffeb">
+        <use href="#twinkle" transform="translate(348 147) scale(1.6)"/>
+        <use href="#twinkle" transform="translate(682 192) scale(1.2)"/>
+        <use href="#twinkle" transform="translate(311 221) scale(.8)"/>
+        <use href="#twinkle" transform="translate(603 94) scale(.93)"/>
+        <use href="#twinkle" transform="translate(505 445) scale(.85)"/>
+      </g>
+    </g>
+    <g id="again" tabindex="0" role="button" aria-label="もういちど">
+      <rect x="343" y="509" width="314" height="91" rx="45.5" fill="#5e51bb" stroke="#fff" stroke-width="6"/>
+      <g class="key motion">
+        <rect class="rim" x="343" y="500" width="314" height="89" rx="44.5" fill="url(#button)" stroke="#fff" stroke-width="6"/>
+        <path d="M430 542A16.5 16.5 0 1 1 414 528H420M412 520L421 528L412 536"
+          fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="532" y="557" fill="#fff" stroke="#fff" font-size="32" font-weight="900" text-anchor="middle" letter-spacing="1">もういちど</text>
+      </g>
+    </g>
+  </g>
+  <g id="fireworks" class="decoration" aria-hidden="true"></g>
+</svg>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const svg = (tag, attrs, parent) => {
+  const el = document.createElementNS($('sky').namespaceURI, tag);
+  for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+  if (parent) parent.append(el);
+  return el;
+};
+const use = (id, attrs, parent) => svg('use', {href:'#' + id, ...attrs}, parent);
+const group = (parent, cls, transform) => svg('g', {class:cls, transform}, parent);
+const at = (x,y) => 'translate(' + x + ' ' + y + ')';
+
+// 配色は A から順に指定。解例の座標は 0 始まりの [行, 列]。
+const rounds = [
+  { grid:['AABB','CAAB','CCDB','CDDD'],
+    colors:['rose','blue','mint','apricot'],
+    example:[[0,1],[1,3],[2,0],[3,2]] },
+  { grid:['BBAA','BAAC','BDCC','DDDC'],
+    colors:['lilac','melon','coral','aqua'],
+    example:[[0,2],[1,0],[2,3],[3,1]] },
+  { grid:['AABBC','AABBC','ADBCC','DDDEC','DEEEE'],
+    colors:['apricot','lilac','mint','blue','rose'],
+    example:[[0,0],[1,2],[2,4],[3,1],[4,3]] },
+  { grid:['CBBAA','CBBAA','CCBDA','CEDDD','EEEED'],
+    colors:['aqua','rose','melon','corn','lilac'],
+    example:[[0,4],[1,2],[2,0],[3,3],[4,1]] },
+  { grid:['AAABBC','AABBBC','ADDBCC','DDEECC','DDEEFF','FFEEFF'],
+    colors:['blue','apricot','lilac','rose','mint','corn'],
+    example:[[0,1],[1,3],[2,5],[3,0],[4,2],[5,4]] },
+  { grid:['FFEEFF','DDEEFF','DDEECC','ADDBCC','AABBBC','AAABBC'],
+    colors:['mint','lilac','apricot','corn','rose','blue'],
+    example:[[5,1],[4,3],[3,5],[2,0],[1,2],[0,4]] }
+];
+const palette = {
+  rose:    ['#ffc2d9','#ffa8c7','#e181a1'],
+  blue:    ['#a7dfff','#91c9ff','#649fdf'],
+  mint:    ['#aff2d4','#8ce6be','#5bba9e'],
+  apricot: ['#ffdaa1','#ffbf91','#e69c65'],
+  lilac:   ['#e0c5ff','#c7acfc','#a38adb'],
+  melon:   ['#daf5a1','#b8e785','#92bf68'],
+  coral:   ['#ffcab8','#ffa394','#e4827d'],
+  aqua:    ['#a8f1f4','#85dfe9','#5eb6c4'],
+  corn:    ['#fff4a8','#ffe180','#dcbb58']
+};
+
+for (const [key,[top,bottom]] of Object.entries(palette)) {
+  const grad = svg('linearGradient', {id:key, x2:'.15', y2:'1'}, document.querySelector('defs'));
+  svg('stop', {'stop-color':top}, grad);
+  svg('stop', {offset:1, 'stop-color':bottom}, grad);
+}
+
+function decorateSky() {
+  for (let i=0; i<86; i++) {
+    const x = (i * 277 + 13) % 1440 - 220;
+    const y = (i * 151 + 29) % 520;
+    if ((x>165 && x<835) || Math.hypot(x-912,y-182)<65) continue;
+    svg('circle', {cx:x, cy:y, r:[1.7,3.6,2.4,2][i%4],
+      fill:'white', opacity:.48+(i%5)*.1}, $('stardust'));
+  }
+  for (let i=0; i<20; i++) {
+    svg('path', {d:'M-8 -95L-12 -241Q0 -275 12 -241L8 -95Z',
+      fill:'#fffee7', opacity:'.47', transform:at(500,282)+' rotate('+18*i+')'}, $('rays'));
+  }
+}
+
+function progress(index) {
+  const dots = $('progress');
+  dots.replaceChildren();
+  dots.setAttribute('aria-label',index===rounds.length ? 'ぜんぶ できた' : 'ぜんぶで6もん、'+(index+1)+'もんめ');
+  rounds.forEach((_,i) => {
+    const current = index===i, done = i<index;
+    const dot = group(dots,'dot',at(14 + i*29,15));
+    svg('circle',{cy:1.7, r:current?11.3:7.6,fill:'#5048a6',opacity:current||done ? .68 : .33},dot);
+    svg('circle',{r:current?10.6:7.5,fill:current?'url(#gold)':'white',
+      opacity:current||done?1:.4,stroke:current?'#fff4aa':'none','stroke-width':2},dot);
+    if (current) svg('ellipse',{cx:-3.4,cy:-4,rx:3.4,ry:2.3,fill:'#ffffeb',transform:'rotate(-23)'},dot);
+  });
+}
+
+// 1マスずつ境界を時計回りに集め、切り離された部分も同じ色として描く。
+const X=218, Y=72, SIDE=588;
+const directions = [[1,0],[0,1],[-1,0],[0,-1]];
+function contours(grid, letter, size) {
+  const edges = new Map(), paths = [];
+  const key = (x,y) => y*(grid.length+1)+x;
+  const add = (x,y,d) => edges.set(key(x,y), {x,y,d});
+  grid.forEach((row,r) => {
+    for (let c=0; c<row.length; c++) {
+      if (row[c]!==letter) continue;
+      if (grid[r-1]?.[c]!==letter) add(c,r,0);
+      if (row[c+1]!==letter) add(c+1,r,1);
+      if (grid[r+1]?.[c]!==letter) add(c+1,r+1,2);
+      if (row[c-1]!==letter) add(c,r+1,3);
+    }
+  });
+  while (edges.size) {
+    const start = edges.keys().next().value;
+    const corners = [];
+    let pos = start;
+    do {
+      const {x,y,d} = edges.get(pos);
+      edges.delete(pos);
+      const [u,v] = directions[d];
+      pos = key(x+u,y+v);
+      corners.push({x:X+x*size,y:Y+y*size,u,v});
+    } while (pos!==start);
+    let d = '';
+    const gap = 5.5;
+    corners.forEach(({x,y,u,v},i) => {
+      const prev = corners[(i+corners.length-1)%corners.length];
+      const turn = prev.u*v-prev.v*u;
+      if (!turn) return;
+      const radius = Math.min(19,size*.14) + (turn<0 ? 2*gap : 0);
+      const a = x-(prev.v+v)*gap, b = y+(prev.u+u)*gap;
+      d += (d?'L':'M')+(a-prev.u*radius)+' '+(b-prev.v*radius);
+      d += 'Q'+a+' '+b+' '+(a+u*radius)+' '+(b+v*radius);
+    });
+    paths.push({d:d+'Z',x:corners[0].x,y:corners[0].y});
+  }
+  return paths;
+}
+
+function makeLight(kind,index,x,y) {
+  const small = kind==='zone';
+  const g = group($('lights'),'lamp',at(x,y)+(small?' scale(.83)':''));
+  g.dataset.kind=kind;
+  g.dataset.index=index;
+  if (small) svg('circle',{r:12,fill:'#fff',opacity:.96},g);
+  const off=group(g,'off','');
+  svg('circle',{cy:1,r:10.5,fill:'white'},off);
+  svg('circle',{r:10,fill:'url(#silver)',stroke:'#acb8df','stroke-width':1.7},off);
+  svg('ellipse',{cx:-2.5,cy:-3,rx:3.7,ry:2.2,fill:'white',opacity:.62},off);
+  const on=group(g,'motion on','');
+  svg('circle',{r:26,fill:'url(#glow)'},on);
+  svg('circle',{r:10.6,fill:'url(#gold)',stroke:'#f69e2a','stroke-width':2.2},on);
+  use('twinkle',{fill:'white',transform:'scale(.58)'},on);
+}
+
+function drawGrid({grid,colors},size) {
+  const regions=$('regions');
+  regions.replaceChildren();
+  $('lights').replaceChildren();
+  colors.forEach((color,i)=>{
+    const letter = String.fromCharCode(65+i);
+    const edge = palette[color][2];
+    const parts = contours(grid,letter,size);
+    const d = parts.map(p=>p.d).join('');
+    const clip = svg('clipPath',{id:'clip'+i},regions);
+    svg('path',{d},clip);
+    svg('path',{d,fill:edge,stroke:edge,'stroke-width':2.5},regions);
+    const inside=svg('g',{'clip-path':'url(#clip'+i+')'},regions);
+    svg('path',{d,transform:'translate(0 -4)',fill:'url(#'+color+')'},inside);
+    svg('path',{d,fill:'none',stroke:'white','stroke-width':8,opacity:.38},inside);
+    let seams='';
+    grid.forEach((row,r)=>{
+      for(let c=0;c<row.length;c++) {
+        if (row[c]!==letter) continue;
+        const x=X+c*size,y=Y+r*size;
+        if (row[c-1]===letter) seams+='M'+x+' '+y+'v'+size;
+        if (grid[r-1]?.[c]===letter) seams+='M'+x+' '+y+'h'+size;
+      }
+    });
+    svg('path',{d:seams,stroke:'#fff','stroke-width':2.2,opacity:.45,transform:'translate(1.2 1.3)'},inside);
+    svg('path',{d:seams,stroke:edge,'stroke-width':2.2,opacity:.8},inside);
+    svg('path',{d,class:'outline',fill:'none',stroke:'#fff49a','stroke-width':8},inside);
+    for (const part of parts) makeLight('zone',i,part.x+23,part.y+23);
+    makeLight('row',i,199,Y+(i+.5)*size);
+    makeLight('col',i,X+(i+.5)*size,53);
+  });
+}
+
+// 解例と異なる配置も、4条件がすべて成立すれば正解。
+function judge(grid, placed) {
+  const n=grid.length;
+  const count={row:Array(n).fill(0), col:Array(n).fill(0), zone:Array(n).fill(0)};
+  const touching = new Set();
+  for (const k of placed) {
+    const r=Math.floor(k/n), c=k%n;
+    count.row[r]++;
+    count.col[c]++;
+    count.zone[grid[r].charCodeAt(c)-65]++;
+    for (const other of placed) {
+      if (other>=k) continue;
+      if (Math.abs(r-Math.floor(other/n))<=1 && Math.abs(c-other%n)<=1) {
+        touching.add(k);
+        touching.add(other);
+      }
+    }
+  }
+  const solved=touching.size===0 && Object.values(count).every(axis=>axis.every(v=>v===1));
+  return {count,touching,solved};
+}
+
+let roundIndex=0, locked=false;
+const placed=new Set();
+const board=$('board');
+const cells=$('cells');
+
+function activate(el,fn) {
+  el.addEventListener('click',fn);
+  el.addEventListener('keydown',e=>{
+    if (e.key==='Enter'||e.key===' ') {
+      e.preventDefault();
+      if (!e.repeat) fn();
+    }
+  });
+}
+
+function makeCell(grid,r,c,size,color) {
+  const k=r*grid.length+c, cx=X+(c+.5)*size, cy=Y+(r+.5)*size;
+  const el=group(cells,'cell',at(cx,cy));
+  el.setAttribute('role','button');
+  el.setAttribute('tabindex','0');
+  el.setAttribute('aria-label',(r+1)+'ぎょう '+(c+1)+'れつ');
+  el.setAttribute('aria-pressed','false');
+  el.style.setProperty('--delay', r*48+'ms');
+  const slot=group(el,'slot decoration','scale('+size*.0026+')');
+  use('star',{y:4,fill:'#fff',opacity:.44},slot);
+  use('star',{fill:palette[color][2],opacity:.73},slot);
+  const layer=group(el,'decoration','scale('+size*.0062+')');
+  const piece=group(layer,'piece motion','');
+  const pop=group(piece,'pop motion','');
+  const wobble=group(pop,'wobble motion','');
+  use('star',{y:7,fill:'#654069',opacity:.2},wobble);
+  use('star',{y:1,fill:'white',stroke:'white','stroke-width':11},wobble);
+  use('starGold',{class:'gold'},wobble);
+  use('starRed',{class:'red'},wobble);
+  use('face',{},wobble);
+  svg('rect',{class:'hit',x:-size/2, y:-size/2, width:size, height:size},el);
+  activate(el,()=>tap(k));
+}
+
+function tap(k) {
+  if (locked) return;
+  const {grid}=rounds[roundIndex], n=grid.length;
+  const adding=!placed.has(k);
+  if (adding) placed.add(k);
+  else placed.delete(k);
+  const {count,touching,solved}=judge(grid,placed);
+  const row=Math.floor(k/n), col=k%n;
+  const duplicate=count.row[row]>1 || count.col[col]>1 || count.zone[grid[row].charCodeAt(col)-65]>1;
+  const shake=[];
+  for (let i=0;i<cells.children.length;i++) {
+    const cell=cells.children[i];
+    const r=Math.floor(i/n), c=i%n;
+    cell.classList.toggle('occupied',placed.has(i));
+    cell.classList.toggle('alarm',touching.has(i));
+    cell.setAttribute('aria-pressed',String(placed.has(i)));
+    cell.classList.remove('shake');
+    const nearTap=Math.abs(row-r)<=1 && Math.abs(col-c)<=1;
+    if (adding && ((i===k && duplicate) || (nearTap && touching.has(i)))) shake.push(cell);
+  }
+  if (shake.length) {
+    // 連続タップでも、接した両方の星のアニメーションを最初から再生する。
+    void cells.getBoundingClientRect();
+    shake.forEach(cell=>cell.classList.add('shake'));
+  }
+  for (const lamp of $('lights').children) {
+    const {kind,index}=lamp.dataset;
+    lamp.classList.toggle('lit',count[kind][index]===1);
+  }
+  document.querySelectorAll('.outline').forEach((path,i)=>{
+    path.classList.toggle('lit',count.zone[i]===1);
+  });
+  if (solved) {
+    locked=true;
+    board.classList.add('winning');
+    burst(500,360,24,450,1020);
+    setTimeout(()=>{
+      if (roundIndex+1===rounds.length) celebrate();
+      else play(roundIndex+1);
+    },1170);
+  }
+}
+
+function play(index) {
+  const keyboard=cells.contains(document.activeElement)||document.activeElement===$('again');
+  roundIndex=index;
+  placed.clear();
+  locked=false;
+  $('prize').classList.remove('active');
+  $('fireworks').replaceChildren();
+  board.setAttribute('class','active');
+  board.setAttribute('aria-label',(index+1)+'もんめ');
+  progress(index);
+  const level=rounds[index], n=level.grid.length, size=SIDE/n;
+  drawGrid(level,size);
+  cells.replaceChildren();
+  level.grid.forEach((row,r)=>{
+    for (let c=0;c<n;c++) makeCell(level.grid,r,c,size,level.colors[row.charCodeAt(c)-65]);
+  });
+  if (keyboard) cells.firstElementChild.focus({preventScroll:true});
+  if (index>0) board.classList.add('motion','reveal');
+}
+
+board.addEventListener('animationend',e=>{
+  if (e.animationName==='appear') board.classList.remove('reveal');
+});
+
+function burst(x,y,total,radius,ms) {
+  const spray=group($('fireworks'),'',at(x,y));
+  for (let i=0;i<total;i++) {
+    const theta=i*2*Math.PI/total, dist=radius*(.66+Math.random()*.42);
+    const dx=Math.cos(theta)*dist, dy=Math.sin(theta)*dist;
+    const particle=group(spray,'motion spray','');
+    const props={dx:dx+'px',dy:dy+'px',mx:dx*.75+'px',my:(dy*.75-32)+'px',
+      time:(.77+Math.random()*.23)*ms+'ms',delay:Math.random()*100+'ms'};
+    for (const [key,value] of Object.entries(props)) particle.style.setProperty('--'+key,value);
+    if (i%2===0) use('starGold',{transform:'scale('+(.19+Math.random()*.25)+')'},particle);
+    else use('twinkle',{fill:i%3?'white':'#fff694',transform:'scale('+(.7+Math.random()*.7)+')'},particle);
+  }
+  setTimeout(()=>spray.remove(),ms+150);
+}
+
+function celebrate() {
+  const keyboard=cells.contains(document.activeElement);
+  progress(rounds.length);
+  board.removeAttribute('class');
+  $('prize').classList.add('active');
+  burst(500,285,46,530,1760);
+  if (keyboard) $('again').focus({preventScroll:true});
+}
+activate($('again'),()=>play(0));
+decorateSky();
+play(0);
+</script>
+</body>
+</html>
