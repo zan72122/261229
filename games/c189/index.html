@@ -75,149 +75,69 @@
 </html>
 <!--
 ============================================================================
- * 【3D品質仕様5 完了条件：全マテリアルの素材名と使用マップ（map / bumpMap / roughnessMap）対応表】
+ * 【3D品質仕様：全マテリアルの素材名と使用マップ（map / normalMap / roughnessMap）対応表】
  * ----------------------------------------------------------------------------
- * 主要表面PBRマテリアル（全23種・すべて実行時Canvas2Dプロシージャル生成 512x512〜1024x1024）：
- *  1. mat_stage_floor_varnished_wood     | ニス塗り木目舞台床(1024x1024) | map: stageWood.map     | bumpMap: stageWood.bumpMap     | roughnessMap: stageWood.roughnessMap
- *  2. mat_turntable_deck_wood            | 回転舞台木目デッキ(1024x1024) | map: turntableWood.map | bumpMap: turntableWood.bumpMap | roughnessMap: turntableWood.roughnessMap
- *  3. mat_stage_apron_dark_wood          | エプロン縁・台車濃色木材       | map: stageWood.map     | bumpMap: stageWood.bumpMap     | roughnessMap: stageWood.roughnessMap
- *  4. mat_velvet_stage_curtain           | 舞台ベルベット幕(+法線マップ) | map: velvetCurtain.map | bumpMap: velvetCurtain.bumpMap | roughnessMap: velvetCurtain.roughnessMap (+ normalMap: velvetCurtain.normalMap)
- *  5. mat_prince_velvet_cape             | 王子のベルベットマント(+法線) | map: velvetCurtain.map | bumpMap: velvetCurtain.bumpMap | roughnessMap: velvetCurtain.roughnessMap (+ normalMap: velvetCurtain.normalMap)
- *  6. mat_tree_trunk_cardboard           | 木の役の段ボール樹皮着ぐるみ  | map: cardboardBark.map | bumpMap: cardboardBark.bumpMap | roughnessMap: cardboardBark.roughnessMap
- *  7. mat_our_child_trunk_cardboard      | 我が子の段ボール樹皮着ぐるみ  | map: cardboardBark.map | bumpMap: cardboardBark.bumpMap | roughnessMap: cardboardBark.roughnessMap
- *  8. mat_turntable_divider_panel        | 回転舞台の中央衝立ボード      | map: cardboardBark.map | bumpMap: cardboardBark.bumpMap | roughnessMap: cardboardBark.roughnessMap
- *  9. mat_tree_felt_foliage              | クラスメイト木の羊毛フェルト葉| map: woolFelt.map      | bumpMap: woolFelt.bumpMap      | roughnessMap: woolFelt.roughnessMap
- * 10. mat_our_child_felt_foliage         | 我が子の木の羊毛フェルト葉    | map: woolFelt.map      | bumpMap: woolFelt.bumpMap      | roughnessMap: woolFelt.roughnessMap
- * 11. mat_instanced_prop_bushes_felt     | Instancedフェルト葉・茂み     | map: woolFelt.map      | bumpMap: woolFelt.bumpMap      | roughnessMap: woolFelt.roughnessMap
- * 12. mat_our_child_flower_petal_felt    | 我が子＆カメラの5弁花びらフェルト | map: woolFelt.map  | bumpMap: woolFelt.bumpMap      | roughnessMap: woolFelt.roughnessMap
- * 13. mat_our_child_flower_center_felt   | 花飾りの花芯イエローフェルト  | map: woolFelt.map      | bumpMap: woolFelt.bumpMap      | roughnessMap: woolFelt.roughnessMap
- * 14. mat_brushed_brass_hardware         | 真鍮リム・吊りバトン・金具    | map: brushedMetal.map  | bumpMap: brushedMetal.bumpMap  | roughnessMap: brushedMetal.roughnessMap
- * 15. mat_prince_gold_foil_crown         | 王子の金箔クラフト王冠・ベルト| map: brushedMetal.map  | bumpMap: brushedMetal.bumpMap  | roughnessMap: brushedMetal.roughnessMap
- * 16. mat_dark_steel_rigging_tripod      | スチール灯体・三脚・カメラ筐体| map: brushedMetal.map  | bumpMap: brushedMetal.bumpMap  | roughnessMap: brushedMetal.roughnessMap
- * 17. mat_singing_music_notes_brass      | 独唱の立体音符メッシュ        | map: brushedMetal.map  | bumpMap: brushedMetal.bumpMap  | roughnessMap: brushedMetal.roughnessMap
- * 18. mat_auditorium_brick_wall          | 講堂プロセニアムレンガ石積壁  | map: brickWall.map     | bumpMap: brickWall.bumpMap     | roughnessMap: brickWall.roughnessMap
- * 19. mat_child_skin_craft_bisque        | 子ども・王子の張り子風肌質感  | map: craftCloth.map    | bumpMap: craftCloth.bumpMap    | roughnessMap: craftCloth.roughnessMap
- * 20. mat_child_rosy_cheek               | ほっぺの布クラフト質感        | map: craftCloth.map    | bumpMap: craftCloth.bumpMap    | roughnessMap: craftCloth.roughnessMap
- * 21. mat_prince_1_sapphire_tunic        | 第1王子のサファイア衣装布     | map: craftCloth.map    | bumpMap: craftCloth.bumpMap    | roughnessMap: craftCloth.roughnessMap
- * 22. mat_prince_2_emerald_tunic         | 第2王子のエメラルド衣装布     | map: craftCloth.map    | bumpMap: craftCloth.bumpMap    | roughnessMap: craftCloth.roughnessMap
- * 23. mat_prince_3_magenta_tunic         | 第3王子のマゼンタ衣装布       | map: craftCloth.map    | bumpMap: craftCloth.bumpMap    | roughnessMap: craftCloth.roughnessMap
- * 24. mat_audience_seat_upholstery       | 講堂客席の織り布張りシート    | map: craftCloth.map    | bumpMap: craftCloth.bumpMap    | roughnessMap: craftCloth.roughnessMap
- * 25. mat_audience_parent_cloth          | 客席保護者シルエット衣服      | map: craftCloth.map    | bumpMap: craftCloth.bumpMap    | roughnessMap: craftCloth.roughnessMap
- * 26. mat_kuroko_teacher_garment         | 黒子先生の黒装束布地          | map: craftCloth.map    | bumpMap: craftCloth.bumpMap    | roughnessMap: craftCloth.roughnessMap
- * 27. mat_character_eye_enamel           | 瞳のエナメル光学グロス        | map: waterLensGlass.map| bumpMap: waterLensGlass.bumpMap| roughnessMap: waterLensGlass.roughnessMap
- * 28. mat_camera_optical_lens_glass      | 公式カメラ望遠光学レンズガラス| map: waterLensGlass.map| bumpMap: waterLensGlass.bumpMap| roughnessMap: waterLensGlass.roughnessMap
- * 29. mat_stage_brook_water_prop         | エプロン手前の小川水面トレイ  | map: waterLensGlass.map| bumpMap: waterLensGlass.bumpMap| roughnessMap: waterLensGlass.roughnessMap
- * 30. mat_camera_red_tally_led           | カメラ録画赤ランプ球          | map: waterLensGlass.map| bumpMap: waterLensGlass.bumpMap| roughnessMap: waterLensGlass.roughnessMap
+ * 主要表面PBRマテリアル（すべて実行時Canvas2Dプロシージャル生成 512x512〜1024x1024・Sobel接空間normalMap＋目標値直出力roughnessMap統一）：
+ *  1. mat_stage_floor_varnished_wood        | ニス塗り木目舞台床(1024, 千鳥目地+大域擦れ変調) | map/normalMap/roughnessMap: stageWood (実効roughness 0.36..0.52)
+ *  2. mat_turntable_deck_wood               | 回転舞台放射寄木調デッキ(1024, フラッシュ盆)     | map/normalMap/roughnessMap: turntableWood (実効roughness 0.40..0.56)
+ *  3. mat_stage_apron_dark_wood             | エプロン前縁・台車濃色ステインオーク(512)        | map/normalMap/roughnessMap: darkApronWood (実効roughness 0.54..0.68)
+ *  4. mat_turntable_divider_panel           | 中央書き割り大道具・手描き古城石造アーチ鏡板(1024)| map/normalMap/roughnessMap: sceneryArchWood (実効roughness 0.68..0.84)
+ *  5. mat_scenery_back_lauan_wood           | 書き割り木枠・裏面ラワン桟・三角控え脚・拍子木   | map/normalMap/roughnessMap: rawLauanWood (実効roughness 0.70..0.85)
+ *  6. mat_velvet_stage_curtain              | 重力ドレープ舞台ベルベット幕(+異方性起毛シェーダ)| map/normalMap/roughnessMap: velvetCurtain (実効roughness 0.74..0.92)
+ *  7. mat_prince_velvet_cape                | 王子のベルベットマント(+異方性起毛シェーダ)      | map/normalMap/roughnessMap: velvetCurtain
+ *  8. mat_tree_trunk_cardboard / _ochre / _russet | 木の役の段ボール樹皮着ぐるみ3色バリエーション | map/normalMap/roughnessMap: cardboardBark (実効roughness 0.78..0.92)
+ *  9. mat_our_child_trunk_cardboard         | 我が子のハニークラフト段ボール樹皮着ぐるみ       | map/normalMap/roughnessMap: cardboardBark
+ * 10. mat_cardboard_cutout_interior         | 顔出し穴の内向き段ボール円筒スリーブ影           | map/normalMap/roughnessMap: cardboardBark
+ * 11. mat_prop_stump_bark_wood              | 根張り切り株8基の樹皮＆年輪上面頂点カラー木材    | map/normalMap/roughnessMap: cardboardBark
+ * 12. mat_tree_felt_foliage (+bright/shadow/moss/olive) | クラスメイト木の5色羊毛フェルト葉(+起毛リム散乱) | map/normalMap/roughnessMap: woolFelt (実効roughness 0.84..0.96)
+ * 13. mat_our_child_felt_foliage            | 我が子の木の羊毛フェルト葉(+起毛リム散乱)        | map/normalMap/roughnessMap: woolFelt
+ * 14. mat_instanced_prop_bushes_felt / mat_instanced_leaf_clusters_felt | 多層フェルト茂み20基・3枚組フェルト葉クラスタ180基 | map/normalMap/roughnessMap: woolFelt
+ * 15. mat_our_child_flower_petal_felt / _center_felt / mat_craft_ornament_red_felt / _blue_felt | 5弁花エンブレム・粒花芯・手作りフェルト小道具 | map/normalMap/roughnessMap: woolFelt
+ * 16. mat_brushed_brass_hardware            | 真鍮見切りリム・吊りバトン・クラムシェルフットライト16基 | map/normalMap/roughnessMap: brushedMetal (実効roughness 0.38..0.52)
+ * 17. mat_dark_steel_rigging_tripod         | 黒染めスチール灯体・袖照明タワー・三脚・カメラ筐体 | map/normalMap/roughnessMap: brushedMetal (実効roughness 0.38..0.52)
+ * 18. mat_prince_gold_foil_crown / mat_curtain_gold_bullion_fringe / mat_singing_music_notes_brass | 百合王冠・立体金フリンジ・吊り三日月と星・8分音符 | map/normalMap/roughnessMap: goldFoilCraft (実効roughness 0.24..0.36)
+ * 19. mat_auditorium_brick_wall / mat_brook_border_pebble_stone | 講堂プロセニアムレンガ壁・小川縁の丸石18個 | map/normalMap/roughnessMap: brickWall (実効roughness 0.74..0.92)
+ * 20. mat_upstage_ground_row_pine / _mountain | 舞台奥2層シルエット書き割り（針葉樹林・夜山並み） | map/normalMap/roughnessMap: rawLauanWood
+ * 21. mat_child_skin_craft_bisque / mat_child_rosy_cheek / mat_character_lip_rose / _mouth_cavity / mat_stage_spike_tape_* | 肌専用ビスク(+SSSラップ拡散)・頬・唇・口腔・バミリテープ | map/normalMap/roughnessMap: skinBisque (実効roughness 0.52..0.64)
+ * 22. mat_child_hair_soft_black / _dark_umber / _chestnut / _golden_brown | 子ども4前髪＆王子3ウィッグの自然髪4色 | map/normalMap/roughnessMap: woolFelt
+ * 23. mat_prince_1_sapphire_tunic / _2_emerald_tunic / _3_magenta_tunic / mat_prince_ruffle_glove_cloth / _cream_tights_cloth | 王子綾織りチュニック・フリル襟・白手袋・タイツ・上履き | map/normalMap/roughnessMap: craftCloth (実効roughness 0.68..0.84)
+ * 24. mat_prince_leather_boots / mat_dolly_caster_rubber | 王子の折り返し革ブーツ・台車4輪ゴムキャスター | map/normalMap/roughnessMap: darkApronWood
+ * 25. mat_audience_seat_upholstery / mat_audience_parent_cloth / mat_kuroko_teacher_garment / mat_scenery_sandbag_burlap / mat_stage_wing_black_masking | 客席椅子・保護者5色服・黒子装束・重し砂袋・袖奥黒マスク幕 | map/normalMap/roughnessMap: craftCloth
+ * 26. mat_character_eye_sclera / _eye_enamel / mat_camera_optical_lens_glass / mat_crown_cabochon_* / mat_camera_red_tally_led / mat_apron_footlight_filament | 瞳・光学レンズ・王冠宝石3色・タリーLED・フットライト電球 | map/normalMap/roughnessMap: opticalLensCoat (実効roughness 0.06..0.12)
+ * 27. mat_stage_brook_water_prop            | 舞台手前の小川セロファン・水彩波紋水面(512)      | map/normalMap/roughnessMap: waterStreamFilm (実効roughness 0.16..0.28)
  *
- * 照明・影・背景用特殊エフェクトマテリアル（非PBR加算デカール／シャドウ／空ドーム）：
- * - fx_baked_spotlight_pool_warm/cool/color : map = spotlightPoolTex (AdditiveBlending 床ベイク3色光だまり)
- * - fx_glossy_floor_reflection_warm/cool/color : map = spotlightPoolTex (AdditiveBlending 視線連動床面反射伸び)
- * - fx_volumetric_beam_warm/cool/color : 加算ボリューム光コーン (bump/roughness不要)
- * - fx_contact_ao_radial_shadow : map = contactShadowTex (接地部放射グラデーション接触影AO)
- * - fx_soft_multishadow_dir1/dir2/dir3 : map = multiShadowTex (3方向光源ぶんの柔らかい多重影)
- * - fx_sky_horizon_cyclorama : map = skyGradTex (空グラデーション背景ホリゾント)
- * - fx_touch_affordance_halo : 初回タッチ前のガイド光輪 (AdditiveBlending)
+ * 照明・影・背景用特殊エフェクトマテリアル：
+ * - fx_baked_spotlight_pool_warm/cool/color : map = spotlightPoolTex (cos^3*expガウス減衰＋色収差ニュアンス床光だまり y=0.014m+)
+ * - fx_glossy_floor_reflection_warm/cool/color : map = spotlightPoolTex (半艶ニス床の控えめな視線連動反射 y=0.018m+)
+ * - fx_volumetric_beam_warm/cool/color : FrontSide カスタムShaderMaterial (フレネル輪郭減衰＋距離減衰＋床交差フェード＋煙ゆらぎ)
+ * - fx_spotlight_dust_motes : map = dustMoteTex (3色光束内を浮遊する劇場ダストモート 96粒)
+ * - fx_contact_ao_radial_shadow / _dolly_rect_shadow / _tight_foot_shadow : 2階層接触AO影（床・台車上面・ブーツ直下・書き割り底面・茂み28基）
+ * - fx_soft_multishadow_dir1/dir2/dir3 : map = multiShadowTex (3方向光源ぶんの柔らかい多重影 y=0.010m+)
+ * - fx_sky_horizon_cyclorama : map = skyGradTex (夜空〜宵茜グラデーション＋布縦継ぎ目＋下部ホリゾント照射 z=-6.8m, r=26m)
+ * - fx_touch_affordance_halo : map = pinSpotHaloTex (初回タッチ前の床面投影ソフトピンスポット光輪デカール y=0.015m)
  * ============================================================================
  *
- * 【インタラクティブ実装の完了条件4：具体的入力値・発火条件式・到達状態ID・発生する構造変化の検証対応表】
+ * 【インタラクティブ実装：具体的入力値・発火条件式・到達状態ID・発生する構造変化の検証対応表】
  * （window.__verifyInteractiveStates() 実行により決定論的にアサート検証可能）
  *
  * 1. [最小値／無操作]
  *    - 具体的入力値: { targetKind: 'none', ndcX: 0.0, dragDelta: 0.0, dragVelocity: 0.0 } (26秒経過)
  *    - 発火条件式: soloSongProgress >= 1.0 && ourProgress < 0.32 && accumulatedBackstagePrinceIds.length === 0
  *    - 到達状態ID: FAILURE_SOLO_UNINTERRUPTED （自動補正なしの目標不成立状態）
- *    - 発生する構造変化: 王子が中央正面でお辞儀(status='BOWING_FINALE')、前幕が閉幕(curtains.status='CLOSED_CURTAIN_CALL')して後列の我が子を遮蔽(trees[0].status='HIDDEN_BEHIND_CURTAIN')、舞台操作ロック(canManipulateStage=false, canReplay=true)
  *
  * 2. [範囲中央の穏やかな中央舞台ずらし]
  *    - 具体的入力値: { targetKind: 'tree'|'turntable'|'curtain', ndcX: 0.05, dragDelta: 0.22, dragVelocity: 0.75 }
  *    - 発火条件式: stage === 3 && accumulatedBackstagePrinceIds.length >= 3 && ourChild.z >= 2.68 && Math.abs(ourChild.x) <= 1.18 && ourChildVisibility >= 0.52
  *    - 到達状態ID: ENDING_STAR_FOREST_GAP （目標成立状態A）
- *    - 発生する構造変化: 段階1→2→3へエスカレートし3人の王子全員が裏へ蓄積(accumulatedBackstagePrinceIds.length===3)、森全体が最前列へ到達し我が子が公式カメラ正面を独占(starFramed=true)、第3王子が我が子の隣の木の隙間から顔を出して独唱(status='PEEKING_THROUGH_GAP')
  *
  * 3. [最大速度域の過負荷引っ張り]
  *    - 具体的入力値: { targetKind: 'curtain', ndcX: -0.20, dragDelta: 0.45, dragVelocity: 3.20 }
  *    - 発火条件式: dragVelocity >= 1.85 -> batten.mechanicalStress >= 1.0 -> curtains.status === 'DROPPED_ASKEW' && turntable.status === 'CASTER_JAMMED'
  *    - 到達状態ID: FAILURE_RIGGING_OVERLOAD （自動補正なしの過負荷破綻状態）
- *    - 発生する構造変化: 上部吊りバトンが斜めに傾き幕が落下、回転舞台がジャム停止、袖から黒子先生が飛び出し(kurokoTeacher.visible=true)、3色スポット消灯＆客電点灯(spotlightsOn=false, houseLightsOn=true)、公式カメラ録画ランプ消灯＆液晶フード閉鎖(recording=false, hoodOpen=false)
  *
  * 4. [逆・外側端の袖幕偏重操作]
  *    - 具体的入力値: { targetKind: 'curtain', ndcX: 0.88, dragDelta: 0.20, dragVelocity: 0.70 }
  *    - 発火条件式: Math.abs(ndcX) > 0.62 && targetKind === 'curtain' -> centerBlockers >= 4 -> ourChild.status === 'BLOCKED_SECOND_ROW'
  *    - 到達状態ID: ENDING_CROWDED_RIVAL_FOREST （別構成の到達状態B）
- *    - 発生する構造変化: 他の保護者の木々が最前列中央スロットを先に埋め尽くし、我が子は2列目でジャンプしながら埋もれ(status='BLOCKED_SECOND_ROW', starFramed=false)、ライバル木々の隙間から王子が歌う別構図フィナーレへ遷移
- * ============================================================================
--->
-<!--
-============================================================================
- * 【3D品質仕様5 完了条件：全マテリアルの素材名と使用マップ（map / bumpMap / roughnessMap）対応表】
- * ----------------------------------------------------------------------------
- * 主要表面PBRマテリアル（全23種・すべて実行時Canvas2Dプロシージャル生成 512x512〜1024x1024）：
- *  1. mat_stage_floor_varnished_wood     | ニス塗り木目舞台床(1024x1024) | map: stageWood.map     | bumpMap: stageWood.bumpMap     | roughnessMap: stageWood.roughnessMap
- *  2. mat_turntable_deck_wood            | 回転舞台木目デッキ(1024x1024) | map: turntableWood.map | bumpMap: turntableWood.bumpMap | roughnessMap: turntableWood.roughnessMap
- *  3. mat_stage_apron_dark_wood          | エプロン縁・台車濃色木材       | map: stageWood.map     | bumpMap: stageWood.bumpMap     | roughnessMap: stageWood.roughnessMap
- *  4. mat_velvet_stage_curtain           | 舞台ベルベット幕(+法線マップ) | map: velvetCurtain.map | bumpMap: velvetCurtain.bumpMap | roughnessMap: velvetCurtain.roughnessMap (+ normalMap: velvetCurtain.normalMap)
- *  5. mat_prince_velvet_cape             | 王子のベルベットマント(+法線) | map: velvetCurtain.map | bumpMap: velvetCurtain.bumpMap | roughnessMap: velvetCurtain.roughnessMap (+ normalMap: velvetCurtain.normalMap)
- *  6. mat_tree_trunk_cardboard           | 木の役の段ボール樹皮着ぐるみ  | map: cardboardBark.map | bumpMap: cardboardBark.bumpMap | roughnessMap: cardboardBark.roughnessMap
- *  7. mat_our_child_trunk_cardboard      | 我が子の段ボール樹皮着ぐるみ  | map: cardboardBark.map | bumpMap: cardboardBark.bumpMap | roughnessMap: cardboardBark.roughnessMap
- *  8. mat_turntable_divider_panel        | 回転舞台の中央衝立ボード      | map: cardboardBark.map | bumpMap: cardboardBark.bumpMap | roughnessMap: cardboardBark.roughnessMap
- *  9. mat_tree_felt_foliage              | クラスメイト木の羊毛フェルト葉| map: woolFelt.map      | bumpMap: woolFelt.bumpMap      | roughnessMap: woolFelt.roughnessMap
- * 10. mat_our_child_felt_foliage         | 我が子の木の羊毛フェルト葉    | map: woolFelt.map      | bumpMap: woolFelt.bumpMap      | roughnessMap: woolFelt.roughnessMap
- * 11. mat_instanced_prop_bushes_felt     | Instancedフェルト葉・茂み     | map: woolFelt.map      | bumpMap: woolFelt.bumpMap      | roughnessMap: woolFelt.roughnessMap
- * 12. mat_our_child_flower_petal_felt    | 我が子＆カメラの5弁花びらフェルト | map: woolFelt.map  | bumpMap: woolFelt.bumpMap      | roughnessMap: woolFelt.roughnessMap
- * 13. mat_our_child_flower_center_felt   | 花飾りの花芯イエローフェルト  | map: woolFelt.map      | bumpMap: woolFelt.bumpMap      | roughnessMap: woolFelt.roughnessMap
- * 14. mat_brushed_brass_hardware         | 真鍮リム・吊りバトン・金具    | map: brushedMetal.map  | bumpMap: brushedMetal.bumpMap  | roughnessMap: brushedMetal.roughnessMap
- * 15. mat_prince_gold_foil_crown         | 王子の金箔クラフト王冠・ベルト| map: brushedMetal.map  | bumpMap: brushedMetal.bumpMap  | roughnessMap: brushedMetal.roughnessMap
- * 16. mat_dark_steel_rigging_tripod      | スチール灯体・三脚・カメラ筐体| map: brushedMetal.map  | bumpMap: brushedMetal.bumpMap  | roughnessMap: brushedMetal.roughnessMap
- * 17. mat_singing_music_notes_brass      | 独唱の立体音符メッシュ        | map: brushedMetal.map  | bumpMap: brushedMetal.bumpMap  | roughnessMap: brushedMetal.roughnessMap
- * 18. mat_auditorium_brick_wall          | 講堂プロセニアムレンガ石積壁  | map: brickWall.map     | bumpMap: brickWall.bumpMap     | roughnessMap: brickWall.roughnessMap
- * 19. mat_child_skin_craft_bisque        | 子ども・王子の張り子風肌質感  | map: craftCloth.map    | bumpMap: craftCloth.bumpMap    | roughnessMap: craftCloth.roughnessMap
- * 20. mat_child_rosy_cheek               | ほっぺの布クラフト質感        | map: craftCloth.map    | bumpMap: craftCloth.bumpMap    | roughnessMap: craftCloth.roughnessMap
- * 21. mat_prince_1_sapphire_tunic        | 第1王子のサファイア衣装布     | map: craftCloth.map    | bumpMap: craftCloth.bumpMap    | roughnessMap: craftCloth.roughnessMap
- * 22. mat_prince_2_emerald_tunic         | 第2王子のエメラルド衣装布     | map: craftCloth.map    | bumpMap: craftCloth.bumpMap    | roughnessMap: craftCloth.roughnessMap
- * 23. mat_prince_3_magenta_tunic         | 第3王子のマゼンタ衣装布       | map: craftCloth.map    | bumpMap: craftCloth.bumpMap    | roughnessMap: craftCloth.roughnessMap
- * 24. mat_audience_seat_upholstery       | 講堂客席の織り布張りシート    | map: craftCloth.map    | bumpMap: craftCloth.bumpMap    | roughnessMap: craftCloth.roughnessMap
- * 25. mat_audience_parent_cloth          | 客席保護者シルエット衣服      | map: craftCloth.map    | bumpMap: craftCloth.bumpMap    | roughnessMap: craftCloth.roughnessMap
- * 26. mat_kuroko_teacher_garment         | 黒子先生の黒装束布地          | map: craftCloth.map    | bumpMap: craftCloth.bumpMap    | roughnessMap: craftCloth.roughnessMap
- * 27. mat_character_eye_enamel           | 瞳のエナメル光学グロス        | map: waterLensGlass.map| bumpMap: waterLensGlass.bumpMap| roughnessMap: waterLensGlass.roughnessMap
- * 28. mat_camera_optical_lens_glass      | 公式カメラ望遠光学レンズガラス| map: waterLensGlass.map| bumpMap: waterLensGlass.bumpMap| roughnessMap: waterLensGlass.roughnessMap
- * 29. mat_stage_brook_water_prop         | エプロン手前の小川水面トレイ  | map: waterLensGlass.map| bumpMap: waterLensGlass.bumpMap| roughnessMap: waterLensGlass.roughnessMap
- * 30. mat_camera_red_tally_led           | カメラ録画赤ランプ球          | map: waterLensGlass.map| bumpMap: waterLensGlass.bumpMap| roughnessMap: waterLensGlass.roughnessMap
- *
- * 照明・影・背景用特殊エフェクトマテリアル（非PBR加算デカール／シャドウ／空ドーム）：
- * - fx_baked_spotlight_pool_warm/cool/color : map = spotlightPoolTex (AdditiveBlending 床ベイク3色光だまり)
- * - fx_glossy_floor_reflection_warm/cool/color : map = spotlightPoolTex (AdditiveBlending 視線連動床面反射伸び)
- * - fx_volumetric_beam_warm/cool/color : 加算ボリューム光コーン (bump/roughness不要)
- * - fx_contact_ao_radial_shadow : map = contactShadowTex (接地部放射グラデーション接触影AO)
- * - fx_soft_multishadow_dir1/dir2/dir3 : map = multiShadowTex (3方向光源ぶんの柔らかい多重影)
- * - fx_sky_horizon_cyclorama : map = skyGradTex (空グラデーション背景ホリゾント)
- * - fx_touch_affordance_halo : 初回タッチ前のガイド光輪 (AdditiveBlending)
- * ============================================================================
- *
- * 【インタラクティブ実装の完了条件4：具体的入力値・発火条件式・到達状態ID・発生する構造変化の検証対応表】
- * （window.__verifyInteractiveStates() 実行により決定論的にアサート検証可能）
- *
- * 1. [最小値／無操作]
- *    - 具体的入力値: { targetKind: 'none', ndcX: 0.0, dragDelta: 0.0, dragVelocity: 0.0 } (26秒経過)
- *    - 発火条件式: soloSongProgress >= 1.0 && ourProgress < 0.32 && accumulatedBackstagePrinceIds.length === 0
- *    - 到達状態ID: FAILURE_SOLO_UNINTERRUPTED （自動補正なしの目標不成立状態）
- *    - 発生する構造変化: 王子が中央正面でお辞儀(status='BOWING_FINALE')、前幕が閉幕(curtains.status='CLOSED_CURTAIN_CALL')して後列の我が子を遮蔽(trees[0].status='HIDDEN_BEHIND_CURTAIN')、舞台操作ロック(canManipulateStage=false, canReplay=true)
- *
- * 2. [範囲中央の穏やかな中央舞台ずらし]
- *    - 具体的入力値: { targetKind: 'tree'|'turntable'|'curtain', ndcX: 0.05, dragDelta: 0.22, dragVelocity: 0.75 }
- *    - 発火条件式: stage === 3 && accumulatedBackstagePrinceIds.length >= 3 && ourChild.z >= 2.68 && Math.abs(ourChild.x) <= 1.18 && ourChildVisibility >= 0.52
- *    - 到達状態ID: ENDING_STAR_FOREST_GAP （目標成立状態A）
- *    - 発生する構造変化: 段階1→2→3へエスカレートし3人の王子全員が裏へ蓄積(accumulatedBackstagePrinceIds.length===3)、森全体が最前列へ到達し我が子が公式カメラ正面を独占(starFramed=true)、第3王子が我が子の隣の木の隙間から顔を出して独唱(status='PEEKING_THROUGH_GAP')
- *
- * 3. [最大速度域の過負荷引っ張り]
- *    - 具体的入力値: { targetKind: 'curtain', ndcX: -0.20, dragDelta: 0.45, dragVelocity: 3.20 }
- *    - 発火条件式: dragVelocity >= 1.85 -> batten.mechanicalStress >= 1.0 -> curtains.status === 'DROPPED_ASKEW' && turntable.status === 'CASTER_JAMMED'
- *    - 到達状態ID: FAILURE_RIGGING_OVERLOAD （自動補正なしの過負荷破綻状態）
- *    - 発生する構造変化: 上部吊りバトンが斜めに傾き幕が落下、回転舞台がジャム停止、袖から黒子先生が飛び出し(kurokoTeacher.visible=true)、3色スポット消灯＆客電点灯(spotlightsOn=false, houseLightsOn=true)、公式カメラ録画ランプ消灯＆液晶フード閉鎖(recording=false, hoodOpen=false)
- *
- * 4. [逆・外側端の袖幕偏重操作]
- *    - 具体的入力値: { targetKind: 'curtain', ndcX: 0.88, dragDelta: 0.20, dragVelocity: 0.70 }
- *    - 発火条件式: Math.abs(ndcX) > 0.62 && targetKind === 'curtain' -> centerBlockers >= 4 -> ourChild.status === 'BLOCKED_SECOND_ROW'
- *    - 到達状態ID: ENDING_CROWDED_RIVAL_FOREST （別構成の到達状態B）
- *    - 発生する構造変化: 他の保護者の木々が最前列中央スロットを先に埋め尽くし、我が子は2列目でジャンプしながら埋もれ(status='BLOCKED_SECOND_ROW', starFramed=false)、ライバル木々の隙間から王子が歌う別構図フィナーレへ遷移
  * ============================================================================
 -->
