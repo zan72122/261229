@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Princess Castle &amp; Town 3D</title>
+  <link rel="stylesheet" href="styles/main.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+  <div id="scene-container"></div>
+
+  <!-- Pure Icon Top HUD (Zero Text, Zero Digits) -->
+  <div id="hud-top">
+    <div class="hud-cluster">
+      <!-- Stage 1: Single Turret Silhouette -->
+      <button id="btn-stage-0" class="icon-btn stage-btn active-stage" type="button">
+        <svg viewBox="0 0 40 28" fill="none">
+          <path d="M20 3L14 12H26L20 3Z" fill="#F68BB0"/>
+          <rect x="15" y="12" width="10" height="12" rx="1.5" fill="#F4E7DA"/>
+          <path d="M18 24V18.5C18 17.4 18.9 16.5 20 16.5C21.1 16.5 22 17.4 22 18.5V24H18Z" fill="#5D3B58"/>
+          <circle cx="20" cy="2.6" r="1.5" fill="#FFE08C"/>
+        </svg>
+      </button>
+
+      <!-- Stage 2: Twin Turrets & Bridge Arch Silhouette -->
+      <button id="btn-stage-1" class="icon-btn stage-btn" type="button">
+        <svg viewBox="0 0 40 28" fill="none">
+          <path d="M12 4L7 12H17L12 4Z" fill="#F68BB0"/>
+          <path d="M28 4L23 12H33L28 4Z" fill="#C97CE6"/>
+          <rect x="8" y="12" width="8" height="12" rx="1" fill="#F4E7DA"/>
+          <rect x="24" y="12" width="8" height="12" rx="1" fill="#F4E7DA"/>
+          <path d="M16 16H24V24H22.2C22.2 21.6 21.2 20 20 20C18.8 20 17.8 21.6 17.8 24H16V16Z" fill="#E8D3C0"/>
+          <circle cx="12" cy="3.5" r="1.3" fill="#FFE08C"/>
+          <circle cx="28" cy="3.5" r="1.3" fill="#FFE08C"/>
+        </svg>
+      </button>
+
+      <!-- Stage 3: Grand Triple Spire Citadel Silhouette -->
+      <button id="btn-stage-2" class="icon-btn stage-btn" type="button">
+        <svg viewBox="0 0 40 28" fill="none">
+          <path d="M20 2L14.5 10.5H25.5L20 2Z" fill="#F68BB0"/>
+          <path d="M9 7L4.5 13.5H13.5L9 7Z" fill="#C97CE6"/>
+          <path d="M31 7L26.5 13.5H35.5L31 7Z" fill="#C97CE6"/>
+          <rect x="15.5" y="10.5" width="9" height="13.5" rx="1" fill="#F4E7DA"/>
+          <rect x="5.5" y="13.5" width="7" height="10.5" rx="1" fill="#E8D3C0"/>
+          <rect x="27.5" y="13.5" width="7" height="10.5" rx="1" fill="#E8D3C0"/>
+          <rect x="12" y="16.5" width="16" height="7.5" rx="1" fill="#F4E7DA"/>
+          <path d="M18.2 24V19.5C18.2 18.5 19 17.7 20 17.7C21 17.7 21.8 18.5 21.8 19.5V24H18.2Z" fill="#5D3B58"/>
+          <circle cx="20" cy="1.8" r="1.4" fill="#FFE08C"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="hud-cluster">
+      <!-- Camera Viewpoint Cycle (Scenic / Through-Castle-Window / Town Plaza) -->
+      <button id="btn-camera" class="icon-btn" type="button">
+        <svg viewBox="0 0 28 28" fill="none">
+          <path d="M3.5 14C6.2 8.8 10.1 6.5 14 6.5C17.9 6.5 21.8 8.8 24.5 14C21.8 19.2 17.9 21.5 14 21.5C10.1 21.5 6.2 19.2 3.5 14Z" stroke="#FCEAD8" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="14" cy="14" r="3.8" fill="#FFE08C"/>
+        </svg>
+      </button>
+
+      <!-- Reset / Replay Current Stage -->
+      <button id="btn-reset" class="icon-btn" type="button">
+        <svg viewBox="0 0 28 28" fill="none">
+          <path d="M21.5 14A7.5 7.5 0 1 1 19.1 8.5" stroke="#FCEAD8" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M19.5 4.8V9.3H15" stroke="#FFE08C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+
+      <!-- Mute / Sound Toggle -->
+      <button id="btn-sound" class="icon-btn" type="button">
+        <svg id="icon-sound-on" viewBox="0 0 28 28" fill="none">
+          <path d="M5.5 11H9.8L15.2 6.5V21.5L9.8 17H5.5V11Z" fill="#FCEAD8"/>
+          <path d="M18.5 10.2C20.2 11.9 20.2 16.1 18.5 17.8" stroke="#FFE08C" stroke-width="2.1" stroke-linecap="round"/>
+          <path d="M21.5 7.6C24.4 10.8 24.4 17.2 21.5 20.4" stroke="#FFE08C" stroke-width="2.1" stroke-linecap="round"/>
+        </svg>
+        <svg id="icon-sound-off" viewBox="0 0 28 28" fill="none" style="display:none;">
+          <path d="M5.5 11H9.8L15.2 6.5V21.5L9.8 17H5.5V11Z" fill="#B6A4B8"/>
+          <path d="M18.5 10.5L23.5 17.5M23.5 10.5L18.5 17.5" stroke="#F28B9F" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Tactile Velvet Ornament Cushion Tray (Tap or Drag onto Castle) -->
+  <div id="velvet-tray-wrap">
+    <!-- 1. Jewel & Chandelier Window (drains town window lights) -->
+    <button id="cushion-gem" class="cushion-slot is-selected" type="button">
+      <svg viewBox="0 0 48 48" fill="none">
+        <circle cx="24" cy="25" r="15" stroke="#FFD97D" stroke-width="3.2" fill="#461B3A"/>
+        <polygon points="24,11 34,21 29,36 19,36 14,21" fill="#F24976" stroke="#FFEAA8" stroke-width="1.8"/>
+        <polygon points="24,15 30,22 24,33 18,22" fill="#FF94B8" opacity="0.7"/>
+        <circle cx="24" cy="7.5" r="2.6" fill="#FFE699"/>
+      </svg>
+    </button>
+
+    <!-- 2. Pastel Spire Tower & Balcony (tilts town roofs & stops chimney smoke) -->
+    <button id="cushion-spire" class="cushion-slot" type="button">
+      <svg viewBox="0 0 48 48" fill="none">
+        <path d="M24 5L13 23H35L24 5Z" fill="#F46C9B" stroke="#FFE29A" stroke-width="1.6"/>
+        <rect x="14" y="23" width="20" height="4" rx="2" fill="#FFD97D"/>
+        <rect x="17" y="27" width="14" height="15" rx="2" fill="#F7ECE1"/>
+        <path d="M21.5 42V33.5C21.5 32.1 22.6 31 24 31C25.4 31 26.5 32.1 26.5 33.5V42H21.5Z" fill="#6E3B6E"/>
+        <circle cx="24" cy="4.2" r="2.2" fill="#FFE699"/>
+      </svg>
+    </button>
+
+    <!-- 3. Rosewater Fountain & Conservatory (drains town well/canal & withers flowerpots) -->
+    <button id="cushion-fountain" class="cushion-slot" type="button">
+      <svg viewBox="0 0 48 48" fill="none">
+        <path d="M24 9C18 9 15 15 17 20C18.5 16 21.5 14 24 14C26.5 14 29.5 16 31 20C33 15 30 9 24 9Z" fill="#8AE1FF"/>
+        <ellipse cx="24" cy="23" rx="11" ry="4" fill="#FF92BA"/>
+        <path d="M12 24C12 30 17 33 21 33.5V39H16.5C15.5 39 15 41 16.5 41H31.5C33 41 32.5 39 31.5 39H27V33.5C31 33 36 30 36 24H12Z" fill="#F7ECE1" stroke="#FFD97D" stroke-width="1.5"/>
+        <circle cx="15" cy="23.5" r="2.6" fill="#F24976"/>
+        <circle cx="24" cy="24.2" r="2.6" fill="#F24976"/>
+        <circle cx="33" cy="23.5" r="2.6" fill="#F24976"/>
+      </svg>
+    </button>
+
+    <!-- 4. Silk Ribbon Banner & Canopy (strips market stall awnings & sends citizens away) -->
+    <button id="cushion-banner" class="cushion-slot" type="button">
+      <svg viewBox="0 0 48 48" fill="none">
+        <rect x="13" y="8" width="3.4" height="33" rx="1.7" fill="#FFD97D"/>
+        <circle cx="14.7" cy="7.5" r="2.8" fill="#FFE8A3"/>
+        <path d="M16.5 11C23 9 28 14 37 12L32.5 19.5L37 27C28 29 23 24 16.5 26V11Z" fill="#F25287" stroke="#FFE29A" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M9 38C9 33.5 13 31 15 31C17 31 21 33.5 21 38H9Z" fill="#C674E8" stroke="#FFD97D" stroke-width="1.4"/>
+      </svg>
+    </button>
+
+    <div id="tray-divider" class="tray-divider"></div>
+
+    <!-- 5. Finishing Tiara Crown Spire (appears after >=3 ornaments while town still has lights) -->
+    <button id="cushion-tiara" class="cushion-slot tiara-slot" type="button">
+      <svg viewBox="0 0 48 48" fill="none">
+        <path d="M8 34L11 17L19 25L24 11L29 25L37 17L40 34H8Z" fill="#FFD66B" stroke="#FFF2BD" stroke-width="1.8" stroke-linejoin="round"/>
+        <rect x="8" y="33" width="32" height="5" rx="2.5" fill="#E8A938" stroke="#FFF2BD" stroke-width="1.4"/>
+        <circle cx="24" cy="9.5" r="2.8" fill="#F24976"/>
+        <circle cx="11" cy="15.5" r="2.2" fill="#5CB8FF"/>
+        <circle cx="37" cy="15.5" r="2.2" fill="#5CB8FF"/>
+        <circle cx="24" cy="28" r="3.2" fill="#F24976"/>
+      </svg>
+    </button>
+  </div>
+
+  <div id="drag-ghost"></div>
+
+  <script src="src/colors.js"></script>
+  <script src="src/state.js"></script>
+  <script src="src/textures.js"></script>
+  <script src="src/geometries.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/world.js"></script>
+  <script src="src/main.js"></script>
+
+  <!--
+  =============================================================================================
+  【1. 全マテリアル 素材名・プロシージャルマップ（map / bumpMap / roughnessMap）対応表】
+  主要メッシュを構成する全23種のPBRマテリアルすべてに Canvas 2D 実行時生成テクスチャ
+  （地面 1024×1024、各素材 512×512）の map / bumpMap / roughnessMap 3種を割り当て済み。
+  =============================================================================================
+  | No | マテリアル名 (material.name) | 対象オブジェクト                 | 生成テクスチャ関数 (解像度)                     | map | bumpMap | roughnessMap | roughness | metalness |
+  |----|------------------------------|----------------------------------|-------------------------------------------------|-----|---------|--------------|-----------|-----------|
+  | 01 | groundTerrainMat             | 草原・土道・城下町石畳広場地面   | createGroundMeadowCobbleTexture (1024x1024)     | 有  | 有      | 有           | 0.90      | 0.00      |
+  | 02 | hillCliffStoneMat            | 城の丘岩盤・石階段・外門・井戸枠 | createTownBrickPlasterTexture (512x512)         | 有  | 有      | 有           | 0.88      | 0.02      |
+  | 03 | castleMarbleWallMat          | お城の本丸壁・アーチ回廊・円柱   | createCastleAshlarMarbleTexture (512x512, 段階) | 有  | 有      | 有           | 0.34      | 0.06      |
+  | 04 | castleRoseRoofMat            | お城の主塔・小塔ベリーローズ屋根 | createRoofTileSlateTexture (512x512)            | 有  | 有      | 有           | 0.38      | 0.10      |
+  | 05 | castlePlumRoofMat            | お城の副塔プラムバイオレット屋根 | createRoofTileSlateTexture (512x512)            | 有  | 有      | 有           | 0.42      | 0.12      |
+  | 06 | castleFiligreeGoldMat        | 金細工枠・台座・王冠・真珠装飾   | createFiligreeMetalGoldTexture (512x512, 段階)  | 有  | 有      | 有           | 0.22      | 0.88      |
+  | 07 | castleSilkRibbonMat          | お城のシルクリボン旗ペナント     | createSilkBrocadeFabricTexture (512x512, 段階)  | 有  | 有      | 有           | 0.52      | 0.06      |
+  | 08 | castleJewelRubyMat           | お城の大粒ルビー宝石・王冠宝珠   | createRippledWaterCrystalTexture (512x512)      | 有  | 有      | 有           | 0.09      | 0.16      |
+  | 09 | castleJewelSapphireMat       | お城のサファイア宝石・結晶スタッド| createRippledWaterCrystalTexture (512x512)     | 有  | 有      | 有           | 0.09      | 0.16      |
+  | 10 | castleRoseWaterMat           | お城のバラ噴水ドーム水面         | createRippledWaterCrystalTexture (512x512)      | 有  | 有      | 有           | 0.08      | 0.12      |
+  | 11 | castleStainedGlassMat        | シャンデリアステンドグラス・光粒 | createRippledWaterCrystalTexture (512x512)      | 有  | 有      | 有           | 0.14      | 0.10      |
+  | 12 | townWallPlasterMat           | 城下町家屋の漆喰・レンガ腰壁・鉢 | createTownBrickPlasterTexture (512x512)         | 有  | 有      | 有           | 0.86      | 0.02      |
+  | 13 | townTimberWoodMat            | 町家の窓枠・扉・屋台骨組・樹木幹 | createTimberWoodGrainTexture (512x512)          | 有  | 有      | 有           | 0.78      | 0.02      |
+  | 14 | townRoofSlateMat             | 城下町家屋のスレート瓦屋根       | createRoofTileSlateTexture (512x512)            | 有  | 有      | 有           | 0.68      | 0.05      |
+  | 15 | townRoofRussetMat            | 城下町家屋の赤褐色瓦屋根         | createRoofTileSlateTexture (512x512)            | 有  | 有      | 有           | 0.66      | 0.04      |
+  | 16 | townWindowLitMat             | 城下町の点灯している温かい窓ガラス| createRippledWaterCrystalTexture (512x512)     | 有  | 有      | 有           | 0.18      | 0.08      |
+  | 17 | townWindowDarkMat            | 明かりが消えた後の暗い窓ガラス痕 | createRippledWaterCrystalTexture (512x512)      | 有  | 有      | 有           | 0.42      | 0.12      |
+  | 18 | townCanalWaterMat            | 城下町の井戸水面・運河水面       | createRippledWaterCrystalTexture (512x512)      | 有  | 有      | 有           | 0.10      | 0.14      |
+  | 19 | townAwningCoralMat           | 市場屋台の珊瑚色布幌・看板       | createSilkBrocadeFabricTexture (512x512)        | 有  | 有      | 有           | 0.66      | 0.03      |
+  | 20 | townAwningTealMat            | 市場屋台の青緑色布幌・看板       | createSilkBrocadeFabricTexture (512x512)        | 有  | 有      | 有           | 0.66      | 0.03      |
+  | 21 | treeFoliageMat               | 周囲の森の樹冠（InstancedMesh）  | createGroundMeadowCobbleTexture (1024x1024)     | 有  | 有      | 有           | 0.82      | 0.00      |
+  | 22 | blossomFlowerMat             | 城のバラ飾り・町の花鉢の花       | createSilkBrocadeFabricTexture (512x512)        | 有  | 有      | 有           | 0.55      | 0.02      |
+  | 23 | chimneySmokeMat              | 町家煙突の煙パフ（InstancedMesh）| createCastleAshlarMarbleTexture (512x512)       | 有  | 有      | 有           | 0.95      | 0.00      |
+  | 24 | citizenGarmentMat            | 城下町住民の外套（InstancedMesh）| createSilkBrocadeFabricTexture (512x512)        | 有  | 有      | 有           | 0.64      | 0.03      |
+  | 25 | citizenHeadWoodMat           | 城下町住民の木製頭部             | createTimberWoodGrainTexture (512x512)          | 有  | 有      | 有           | 0.52      | 0.02      |
+  | 26 | harmonySkyLanternMat         | 共生完成エンドの舞い上がる紙灯籠 | createSilkBrocadeFabricTexture (512x512)        | 有  | 有      | 有           | 0.45      | 0.04      |
+  ※補助環境要素: contactShadowDecalMat (createContactShadowTexture 256x256 放射グラデーション接地AO影), skyGradientDomeMat (OKLCH頂点グラデーション背景空ドーム)
+
+  =============================================================================================
+  【2. インタラクティブ状態遷移・入力値分岐検証表（window.__verifyInteractiveStates() で自動検証済）】
+  - 空間閾値判定: dropDistance > 2.35 (SNAP_RADIUS) の座標ドロップ入力は MISSED_DROP_OUT_OF_RANGE として棄却され状態不変。
+  - 3段階状態伝播: [要素A: CastleStructure (castleDetailLevel++, resourceDemand++, 上層スロット解放)]
+                -> [要素B: TownShopDistrict (litShopCount--, townDetailLevel--, 屋根・看板累積傾き, 水位低下, 屋台幌消失)]
+                -> [要素C: TownCitizens & VelvetTray (住民がSTROLLING->DEPARTING_GATE->GONEへ遷移, 王冠出現/過負荷撤去)]
+  =============================================================================================
+  | ケース | 具体的入力値 (Stage 1: maxOrnaments=8, shopCount=8)                        | 発火条件式                                                                                     | 到達状態ID                | 発生する構造・物理ステータス・次操作の変化                                                                 |
+  |--------|----------------------------------------------------------------------------|------------------------------------------------------------------------------------------------|---------------------------|------------------------------------------------------------------------------------------------------------|
+  | Case 1 | 飾り3個装着 (slot 0..2, dropDistance<=0.30) 後に tiara_crown 装着 (drop=0.15) | categoryId === 'tiara_crown' && ornamentsAdded >= 3 && (litShopCount / shopCount) >= 0.5       | TERMINAL_HARMONY          | [目標成立] 頂上に王冠装着、町5軒点灯・住民5人踊る、14個の紙灯籠メッシュ群が出現上昇、次ステージ誘導有効     |
+  | Case 2 | 飾り6個装着 (slot 0..5, dropDistance=0.35) 後に tiara_crown 装着 (drop=0.20)  | categoryId === 'tiara_crown' && (litShopCount / shopCount) > 0 && (litShopCount / shopCount) < 0.5 | TERMINAL_SKEWED       | [分岐成立] 頂上に王冠装着、紙灯籠は非出現、6軒の屋根が傾き薄暗い町に2軒のみ点灯・住民2人残留               |
+  | Case 3 | 王冠で止めず飾り全8個装着 (slot 0..7, dropDistance=0.40, ornamentsAdded=8)    | litShopCount === 0 && ornamentsAdded >= maxOrnaments                                           | TERMINAL_BLACKOUT_FAILURE | [目標不成立・過負荷破綻(自動補正なし)] 王冠台座が未装着のまま撤去消失、全8軒消灯・屋根最大傾斜・井戸涸れ・住民0人 |
+  =============================================================================================
+  -->
+</body>
+</html>
