@@ -1,12 +1,12 @@
 // src/oklch.js
-// OKLCH perceptual color utilities and procedural RoomEnvironment for PMREM reflections.
+// OKLCH perceptual color utilities with lightness- & hue-preserving binary-search gamut mapping
+// and procedural RoomEnvironment for PMREM reflections (Three.js r128 compatible).
 (function (global) {
   'use strict';
 
-  function oklchToRGB(L, C, hDeg) {
-    const h = (hDeg * Math.PI) / 180;
-    const a = C * Math.cos(h);
-    const b = C * Math.sin(h);
+  function oklchToLinearRGB(L, C, hRad) {
+    const a = C * Math.cos(hRad);
+    const b = C * Math.sin(hRad);
 
     const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
     const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
@@ -16,19 +16,53 @@
     const m = m_ * m_ * m_;
     const s = s_ * s_ * s_;
 
-    const rLin = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
-    const gLin = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
-    const bLin = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
-
-    const toSRGB = (v) => {
-      const c = Math.max(0, Math.min(1, v));
-      return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+    return {
+      r: +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      g: -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      b: -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s
     };
+  }
+
+  function inLinearGamut(lin) {
+    return (
+      lin.r >= 0.002 && lin.r <= 0.998 &&
+      lin.g >= 0.002 && lin.g <= 0.998 &&
+      lin.b >= 0.002 && lin.b <= 0.998
+    );
+  }
+
+  function linearToSRGBByte(v) {
+    const c = Math.max(0, Math.min(1, v));
+    const s = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+    return Math.round(s * 255);
+  }
+
+  // Lightness- & hue-preserving OKLCH -> sRGB conversion (10-iteration chroma binary search)
+  // Prevents naive channel clamping (e.g., G=0 neon-magenta shift on ripe red strawberries).
+  function oklchToRGB(L, C, hDeg) {
+    const lClamped = Math.max(0.0, Math.min(1.0, L));
+    const hRad = (hDeg * Math.PI) / 180;
+    let lin = oklchToLinearRGB(lClamped, C, hRad);
+
+    if (C > 0 && !inLinearGamut(lin)) {
+      let lo = 0;
+      let hi = C;
+      for (let iter = 0; iter < 10; iter++) {
+        const mid = (lo + hi) * 0.5;
+        const test = oklchToLinearRGB(lClamped, mid, hRad);
+        if (inLinearGamut(test)) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      lin = oklchToLinearRGB(lClamped, lo, hRad);
+    }
 
     return {
-      r: Math.round(toSRGB(rLin) * 255),
-      g: Math.round(toSRGB(gLin) * 255),
-      b: Math.round(toSRGB(bLin) * 255)
+      r: linearToSRGBByte(lin.r),
+      g: linearToSRGBByte(lin.g),
+      b: linearToSRGBByte(lin.b)
     };
   }
 
@@ -49,67 +83,86 @@
     return new THREE.Color(oklchHex(L, C, hDeg));
   }
 
-  // Balanced OKLCH palette: avoids washed-out flat pastels and avoids white clipping (max L <= 0.92)
+  // Stylized PBR OKLCH Palette:
+  // - All diffuse albedos strictly capped at L <= 0.86 to preserve specular highlight headroom without blowout.
+  // - Warm bone-china porcelain (eliminating blue h=255 cast) and juicy scarlet-vermilion strawberries (h=28..36).
   const PALETTE = {
     // Lighting & atmosphere
-    keyWarmLight: oklchHex(0.92, 0.072, 76),      // Warm golden pastry key light
-    fillCoolLight: oklchHex(0.79, 0.082, 246),    // Cool sky fill light
-    shadowBlueViolet: oklchHex(0.25, 0.105, 286), // Dark blue-violet shadow base
-    shadowAmbientSky: oklchHex(0.45, 0.092, 278), // Mid blue-violet hemisphere upper
-    fogWarmAtrium: oklchHex(0.74, 0.048, 62),     // Distant patisserie depth fog
+    keyWarmLight: oklchHex(0.93, 0.058, 78),      // Afternoon window sunlight
+    fillCoolLight: oklchHex(0.80, 0.065, 245),    // Soft sky bounce fill
+    rimWarmLight: oklchHex(0.94, 0.050, 74),     // Back-window rim highlight
+    shadowAmbientSky: oklchHex(0.58, 0.052, 248), // Hemisphere upper sky
+    shadowGroundBounce: oklchHex(0.26, 0.082, 284), // Hemisphere deep blue-violet bounce
+    shadowBlueViolet: oklchHex(0.22, 0.085, 284), // Rich dark shadow base
+    fogWarmAtrium: oklchHex(0.78, 0.042, 72),     // Atmospheric exterior depth fog
 
-    // Architectural & table surfaces
-    oakDark: oklchToRGB(0.42, 0.085, 58),
-    oakMid: oklchToRGB(0.54, 0.098, 62),
-    oakLight: oklchToRGB(0.65, 0.088, 68),
-    linenBase: oklchToRGB(0.87, 0.028, 78),
-    linenStripe: oklchToRGB(0.62, 0.125, 18),
-    porcelainBase: oklchToRGB(0.91, 0.014, 82),
-    porcelainRim: oklchToRGB(0.79, 0.032, 255),
-    wallPlaster: oklchToRGB(0.78, 0.055, 68),
-    wallBrick: oklchToRGB(0.50, 0.125, 36),
-    floorTerra: oklchToRGB(0.53, 0.112, 42),
-    floorLimestone: oklchToRGB(0.80, 0.035, 76),
+    // Architectural & table surfaces (L <= 0.85)
+    oakDark: oklchToRGB(0.36, 0.078, 56),
+    oakMid: oklchToRGB(0.49, 0.092, 60),
+    oakLight: oklchToRGB(0.61, 0.086, 66),
+    linenBase: oklchToRGB(0.84, 0.026, 80),
+    linenStripe: oklchToRGB(0.58, 0.118, 22),
+    porcelainBase: oklchToRGB(0.85, 0.018, 84),
+    porcelainRim: oklchToRGB(0.79, 0.024, 80),
+    porcelainGold: oklchToRGB(0.76, 0.095, 82),
+    wallPlaster: oklchToRGB(0.79, 0.042, 74),
+    wallBrick: oklchToRGB(0.47, 0.108, 38),
+    floorTerra: oklchToRGB(0.52, 0.106, 42),
+    floorLimestone: oklchToRGB(0.78, 0.034, 78),
+    canopyRed: oklchToRGB(0.49, 0.162, 27),
+    foliageDeep: oklchToRGB(0.42, 0.115, 144),
+    foliageMid: oklchToRGB(0.54, 0.136, 138),
+    foliageSun: oklchToRGB(0.66, 0.142, 128),
+    buildingStone: oklchToRGB(0.77, 0.044, 76),
+    buildingRoof: oklchToRGB(0.42, 0.042, 252),
 
-    // Culinary bases & bridges
-    whippedCream: oklchToRGB(0.91, 0.022, 86),
-    spongeGold: oklchToRGB(0.73, 0.132, 74),
-    spongeCrust: oklchToRGB(0.57, 0.138, 56),
-    pizzaDough: oklchToRGB(0.74, 0.115, 72),
-    tomatoSauce: oklchToRGB(0.49, 0.185, 29),
-    mozzarella: oklchToRGB(0.88, 0.068, 86),
-    custardBridge: oklchToRGB(0.84, 0.128, 84),
-    syrupAmber: oklchToRGB(0.64, 0.165, 55),
+    // Culinary bases & bridges (L <= 0.86)
+    whippedCream: oklchToRGB(0.86, 0.025, 88),
+    spongeGold: oklchToRGB(0.72, 0.128, 74),
+    spongeCrust: oklchToRGB(0.55, 0.128, 56),
+    pizzaDough: oklchToRGB(0.73, 0.112, 72),
+    tomatoSauce: oklchToRGB(0.48, 0.168, 30),
+    mozzarella: oklchToRGB(0.85, 0.056, 86),
+    custardBridge: oklchToRGB(0.82, 0.122, 84),
+    syrupAmber: oklchToRGB(0.62, 0.152, 55),
 
-    // Toppings (high-chroma midtones & deep darks)
-    strawberry: oklchToRGB(0.52, 0.215, 24),
-    strawberryLeaf: oklchToRGB(0.53, 0.148, 142),
-    chocolateDark: oklchToRGB(0.30, 0.068, 46),
-    cookieButter: oklchToRGB(0.70, 0.136, 72),
-    salamiRuby: oklchToRGB(0.45, 0.178, 22),
-    tomatoCherry: oklchToRGB(0.55, 0.212, 28),
-    basilEmerald: oklchToRGB(0.49, 0.152, 145),
-    mushroomCap: oklchToRGB(0.62, 0.065, 68),
-    shrimpCoral: oklchToRGB(0.68, 0.158, 36),
-    melonGreen: oklchToRGB(0.72, 0.162, 134),
-    cherryCrimson: oklchToRGB(0.46, 0.205, 18),
-    bananaCream: oklchToRGB(0.86, 0.112, 92),
-    macaronRose: oklchToRGB(0.68, 0.155, 355),
-    macaronPistachio: oklchToRGB(0.72, 0.125, 138),
-    iceCreamBerry: oklchToRGB(0.73, 0.132, 8),
-    iceCreamVanilla: oklchToRGB(0.89, 0.045, 86),
+    // Toppings (gamut-mapped juicy reds, rich dark cocoa, crisp golden wafer)
+    strawberry: oklchToRGB(0.50, 0.176, 31),
+    strawberryRuby: oklchToRGB(0.46, 0.172, 28),
+    strawberryScarlet: oklchToRGB(0.50, 0.178, 31),
+    strawberryVermilion: oklchToRGB(0.53, 0.175, 34),
+    strawberryCoral: oklchToRGB(0.55, 0.168, 36),
+    strawberryLeaf: oklchToRGB(0.50, 0.138, 142),
+    chocolateDark: oklchToRGB(0.27, 0.062, 46),
+    cookieButter: oklchToRGB(0.71, 0.118, 74),
+    waferPeak: oklchToRGB(0.76, 0.110, 78),
+    waferValley: oklchToRGB(0.56, 0.120, 62),
+    salamiRuby: oklchToRGB(0.44, 0.158, 25),
+    tomatoCherry: oklchToRGB(0.53, 0.178, 32),
+    basilEmerald: oklchToRGB(0.48, 0.142, 145),
+    mushroomCap: oklchToRGB(0.61, 0.062, 68),
+    shrimpCoral: oklchToRGB(0.67, 0.146, 38),
+    melonGreen: oklchToRGB(0.71, 0.152, 134),
+    cherryCrimson: oklchToRGB(0.44, 0.168, 23),
+    bananaCream: oklchToRGB(0.84, 0.105, 92),
+    macaronRose: oklchToRGB(0.68, 0.138, 358),
+    macaronPistachio: oklchToRGB(0.71, 0.118, 138),
+    iceCreamBerry: oklchToRGB(0.72, 0.124, 12),
+    iceCreamVanilla: oklchToRGB(0.85, 0.042, 86),
 
-    // Metals & character
-    silverMetal: oklchToRGB(0.80, 0.015, 255),
-    goldBell: oklchToRGB(0.77, 0.138, 80),
-    friendSkin: oklchToRGB(0.80, 0.075, 58),
-    friendCheek: oklchToRGB(0.67, 0.155, 22),
-    friendApron: oklchToRGB(0.56, 0.128, 238),
-    friendBeret: oklchToRGB(0.48, 0.165, 20),
-    friendHair: oklchToRGB(0.31, 0.055, 52)
+    // Metals & character (L <= 0.80)
+    silverMetal: oklchToRGB(0.80, 0.012, 250),
+    goldBell: oklchToRGB(0.76, 0.128, 80),
+    friendSkin: oklchToRGB(0.79, 0.068, 56),
+    friendCheek: oklchToRGB(0.66, 0.138, 24),
+    friendApron: oklchToRGB(0.55, 0.118, 238),
+    friendCollar: oklchToRGB(0.85, 0.016, 84),
+    friendBeret: oklchToRGB(0.47, 0.154, 24),
+    friendHair: oklchToRGB(0.30, 0.056, 52)
   };
 
   // Three.js RoomEnvironment implementation compatible with r128 PMREMGenerator
+  // Balanced softboxes for crisp clearcoat porcelain/fruit highlights without white washout
   function createRoomEnvironmentScene() {
     if (typeof THREE.RoomEnvironment === 'function') {
       return new THREE.RoomEnvironment();
@@ -118,7 +171,7 @@
     const roomGeo = new THREE.BoxGeometry(14, 10, 14);
     roomGeo.deleteAttribute('uv');
     const roomMat = new THREE.MeshBasicMaterial({
-      color: oklchHex(0.34, 0.065, 278),
+      color: oklchHex(0.30, 0.048, 276),
       side: THREE.BackSide
     });
     const room = new THREE.Mesh(roomGeo, roomMat);
@@ -127,14 +180,14 @@
 
     const panelGeo = new THREE.BoxGeometry(1, 1, 1);
     const panels = [
-      // Warm key softboxes
-      { pos: [-5.5, 6.5, 4.0], scale: [0.3, 3.2, 4.2], color: oklchHex(0.95, 0.06, 76), intensity: 4.2 },
-      { pos: [-3.0, 8.6, 1.5], scale: [4.2, 0.3, 3.5], color: oklchHex(0.93, 0.05, 80), intensity: 3.6 },
-      // Cool window fill panels
-      { pos: [5.8, 5.2, -3.5], scale: [0.3, 3.6, 4.6], color: oklchHex(0.84, 0.08, 245), intensity: 3.0 },
-      { pos: [0.5, 4.5, -6.5], scale: [5.0, 2.8, 0.3], color: oklchHex(0.80, 0.06, 235), intensity: 2.3 },
-      // Warm patisserie counter bounce
-      { pos: [0.0, 0.4, 3.5], scale: [5.5, 0.25, 4.0], color: oklchHex(0.68, 0.09, 64), intensity: 1.5 }
+      // Sunlit patisserie window softboxes (left-front & back rim)
+      { pos: [-5.6, 6.2, 3.8], scale: [0.3, 3.2, 4.2], color: oklchHex(0.92, 0.055, 78), intensity: 3.4 },
+      { pos: [-2.6, 8.5, 1.4], scale: [3.8, 0.3, 3.2], color: oklchHex(0.90, 0.045, 80), intensity: 2.8 },
+      { pos: [0.2, 4.6, -6.5], scale: [5.4, 2.8, 0.3], color: oklchHex(0.88, 0.048, 74), intensity: 2.4 },
+      // Soft cool interior bounce
+      { pos: [5.8, 5.0, -3.2], scale: [0.3, 3.4, 4.4], color: oklchHex(0.80, 0.065, 245), intensity: 2.1 },
+      // Warm walnut tabletop bounce
+      { pos: [0.0, 0.4, 3.2], scale: [5.5, 0.25, 4.0], color: oklchHex(0.58, 0.082, 62), intensity: 1.25 }
     ];
 
     for (let i = 0; i < panels.length; i++) {
