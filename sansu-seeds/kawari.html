@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>かわり つなぎ</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; width:100%; overflow:hidden; margin:0; }
+  body {
+    --bar:clamp(52px,7.8vh,82px);
+    display:grid; grid-template-rows:var(--bar) minmax(0,1fr);
+    background:#ffd9d7;
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif;
+    -webkit-user-select:none; user-select:none;
+    -webkit-touch-callout:none; touch-action:manipulation;
+  }
+  header {
+    display:flex; justify-content:center; align-items:center; position:relative; z-index:1;
+    background:linear-gradient(#ff749d,#f15888);
+    border-bottom:3px solid #d94678;
+    box-shadow:0 2px #ffffff77,0 5px 9px #be456025;
+  }
+  h1 {
+    display:flex; align-items:center; margin:0; gap:.52em;
+    font-size:min(calc(var(--bar)*.48),6vw); line-height:1;
+    color:white; font-weight:900; letter-spacing:.055em;
+    -webkit-text-stroke:.025em; text-shadow:0 3px #ce3e71;
+  }
+  h1 svg { width:1.02em; height:1em; }
+  h1 svg:last-child { transform:scaleX(-1); }
+  #progress {
+    position:absolute; left:max(3vw,env(safe-area-inset-left));
+    width:min(26vw,calc(var(--bar)*2.9)); height:auto;
+  }
+  main { position:relative; overflow:hidden; }
+  #stage { display:block; width:100%; height:100%; overflow:visible; }
+  .art, #chain, #flight, #spray { pointer-events:none; }
+  #prize, .finished #game, #chain:not(.complete) .shine { display:none; }
+  .finished #prize { display:inline; }
+  .choice, #again { cursor:pointer; outline:none; }
+  .choice > :not(.hit), #again > :not(.hit) { pointer-events:none; }
+  .hit { fill:transparent; }
+  .choice:focus-visible .hit, #again:focus-visible .hit {
+    stroke:#a33570; stroke-dasharray:10 7; stroke-width:5;
+  }
+  .locked .choice { pointer-events:none; cursor:default; }
+  .motion { transform-box:fill-box; transform-origin:center; }
+  .choice:active .tray, #again:active .key { transform:translateY(5px); }
+  .shake .tray { animation:shake .42s ease-in-out; }
+  .appear { animation:pop .23s ease-out; }
+  .travel { animation:fly .37s cubic-bezier(.34,.01,.37,1) both; }
+  .land { animation:land .26s ease-out; }
+  .complete .bead { animation:hop .71s ease-in-out var(--delay); }
+  .complete .shine { animation:light .62s ease-in-out var(--delay) both; }
+  .medal { animation:pop .61s ease-out var(--delay,0s) both; }
+  .particle { animation:burst var(--time) cubic-bezier(.17,.66,.33,1) var(--delay) both; }
+  @keyframes shake {
+    0%,100% { transform:translateX(0) rotate(0); }
+    21%,61% { transform:translateX(-7px) rotate(-5deg); }
+    42%,82% { transform:translateX(7px) rotate(5deg); }
+  }
+  @keyframes pop {
+    0% { transform:scale(.55); }
+    66% { transform:scale(1.06); }
+    100% { transform:scale(1); }
+  }
+  @keyframes fly {
+    0% { transform:translate(0,0) scale(1); }
+    55% { transform:translate(var(--mid-x),var(--mid-y)) scale(var(--mid-size)); }
+    100% { transform:translate(var(--x),var(--y)) scale(var(--size)); }
+  }
+  @keyframes land {
+    0% { transform:scale(.925,1.07); }
+    30% { transform:scale(1.08,.93); }
+    64% { transform:translateY(-6px) scale(1.04); }
+    100% { transform:scale(1); }
+  }
+  @keyframes hop {
+    0%,100% { transform:scale(1); }
+    18% { transform:translateY(4px) scale(1.05,.92); }
+    51% { transform:translateY(-23px) scale(1.08) rotate(6deg); }
+    78% { transform:translateY(2px) scale(1.03,.96); }
+  }
+  @keyframes light {
+    0% { transform:scale(.2); }
+    62% { transform:scale(1.12); }
+    100% { transform:scale(1); }
+  }
+  @keyframes burst {
+    0% { transform:scale(0); }
+    34% { transform:translate(var(--mid-x),var(--mid-y)) rotate(54deg) scale(1.12); }
+    100% { transform:translate(var(--x),var(--y)) rotate(164deg) scale(0); }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .motion { animation:none !important; }
+    .particle, #flight { display:none; }
+    .shake .tray { animation:shake .2s ease-in-out !important; }
+  }
+</style>
+</head>
+<body id="kawari">
+<header>
+  <svg id="progress" viewBox="0 0 174 30" role="img"></svg>
+  <h1>
+    <svg viewBox="0 0 32 30" aria-hidden="true"><use href="#petals"/></svg>
+    かわり つなぎ
+    <svg viewBox="0 0 32 30" aria-hidden="true"><use href="#petals"/></svg>
+  </h1>
+</header>
+<main>
+<svg id="stage" viewBox="0 0 1000 720" aria-labelledby="gameTitle">
+  <title id="gameTitle">かわり つなぎ</title>
+  <defs>
+    <g id="petals">
+      <path d="M27 18Q9 14 16 5C22 0 28 8 27 18" fill="#ffed74"/>
+      <path d="M23 22Q4 28 4 18C5 11 16 14 23 22" fill="#fff7da"/>
+    </g>
+    <linearGradient id="cloth" x2="0" y2="1">
+      <stop stop-color="#ffece1"/><stop offset=".53" stop-color="#ffe9e0"/><stop offset="1" stop-color="#ffdedd"/>
+    </linearGradient>
+    <pattern id="checks" width="70" height="70" patternUnits="userSpaceOnUse">
+      <path d="M0 0h35v70H0zM0 0h70v35H0z" fill="#ff8898" fill-rule="evenodd" opacity=".137"/>
+      <path d="M0 0h35v35H0z" fill="#ff8898" opacity=".262"/>
+    </pattern>
+    <pattern id="lace" width="50" height="45" patternUnits="userSpaceOnUse" y="675">
+      <path d="M0 29C0-4 50-4 50 29V45H0Z" fill="#fff9ed"/>
+      <circle cx="25" cy="21" r="5.5" fill="#ffc7c7"/>
+      <path d="M0 37H50" stroke="#ffc7c7" stroke-width="2.5" stroke-dasharray="6 4"/>
+    </pattern>
+    <linearGradient id="gold" x1=".36" x2=".62" y2="1">
+      <stop stop-color="#fff98e"/><stop offset=".5" stop-color="#ffde3b"/><stop offset="1" stop-color="#ffb322"/>
+    </linearGradient>
+    <linearGradient id="rose" x2=".22" y2="1">
+      <stop stop-color="#ffadc5"/><stop offset=".5" stop-color="#ff779f"/><stop offset="1" stop-color="#f54f87"/>
+    </linearGradient>
+    <linearGradient id="lemon" x2="0" y2="1">
+      <stop stop-color="#fffefd"/><stop offset="1" stop-color="#fff2be"/>
+    </linearGradient>
+    <linearGradient id="leaves" x2=".3" y2=".96">
+      <stop stop-color="#cef382"/><stop offset="1" stop-color="#68c96e"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#ffe68b"/><stop offset=".62" stop-color="#ffcc6d"/><stop offset="1" stop-color="#ffbc55"/>
+    </linearGradient>
+    <linearGradient id="felt" x2="0" y2="1">
+      <stop stop-color="#fffdf2"/><stop offset="1" stop-color="#fff5db"/>
+    </linearGradient>
+    <linearGradient id="well" x2="0" y2="1">
+      <stop stop-color="#f8e0be"/><stop offset=".24" stop-color="#ffebcd"/><stop offset="1" stop-color="#fff2dc"/>
+    </linearGradient>
+    <linearGradient id="tile" x2="0" y2="1">
+      <stop stop-color="white"/><stop offset=".72" stop-color="#fffcf7"/><stop offset="1" stop-color="#ffe8de"/>
+    </linearGradient>
+    <linearGradient id="red" x1=".4" x2=".55" y2="1">
+      <stop stop-color="#ffaba0"/><stop offset=".45" stop-color="#ff686b"/><stop offset="1" stop-color="#ff414e"/>
+    </linearGradient>
+    <linearGradient id="blue" x1=".4" x2=".55" y2="1">
+      <stop stop-color="#94e8ff"/><stop offset=".5" stop-color="#49befd"/><stop offset="1" stop-color="#2985f0"/>
+    </linearGradient>
+    <linearGradient id="green" x1=".4" x2=".55" y2="1">
+      <stop stop-color="#abf888"/><stop offset=".52" stop-color="#5bdf85"/><stop offset="1" stop-color="#29bd71"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#fffdea"/><stop offset=".5" stop-color="#ffff95"/>
+      <stop offset=".7" stop-color="#ffe44f" stop-opacity=".74"/>
+      <stop offset="1" stop-color="#ffffa1" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-.3" y="-.3" width="1.6" height="1.6">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+
+    <!-- 布の飾り -->
+    <path id="glint" d="M0-16Q1.8-2 12 0Q1.8 2 0 16Q-1.8 2-12 0Q-1.8-2 0-16"/>
+    <g id="leaf">
+      <path d="M0 0Q-2-34 47-40Q54 4 0 0" fill="url(#leaves)" stroke="#78c071" stroke-width="2.5"/>
+      <path d="M4-3L31-26" stroke="#ffffc8" stroke-width="3" stroke-linecap="round" opacity=".72"/>
+    </g>
+    <g id="bloom">
+      <g fill="url(#lemon)" stroke="#ffbd7a" stroke-width="2" stroke-linejoin="round">
+        <path d="M-12-22C-13-46 13-46 12-22C32-35 46-9 26 0
+          C46 10 32 34 12 22C13 46-13 46-12 22C-32 35-46 9-26 0C-46-10-32-34-12-22Z"/>
+      </g>
+      <circle cy="2" r="14" fill="#ffbb53"/>
+      <circle r="13.5" fill="url(#gold)" stroke="#ffab37" stroke-width="2"/>
+      <ellipse cx="-3" cy="-7" rx="5" ry="2.8" transform="rotate(-25)" fill="white"/>
+    </g>
+    <g id="flowers">
+      <use href="#leaf" transform="translate(9 4) rotate(32)"/>
+      <use href="#leaf" transform="translate(9 11) rotate(80) scale(.78)"/>
+      <use href="#leaf" transform="translate(-8 -13) rotate(-75) scale(.76)"/>
+      <use href="#bloom" transform="rotate(-18)"/>
+    </g>
+    <g id="loop" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 8Q18 25 43 23L33 36L35 50Q10 44-3 21Z" fill="#f7608b" stroke="#de4c78" stroke-width="3"/>
+      <path d="M6-9C33-36 51-32 51-14C51-5 58 13 49 19Q41 29 4 9Z"
+        fill="url(#rose)" stroke="#df4d7c" stroke-width="3.5"/>
+      <path d="M15-9Q38-31 43-20" fill="none" stroke="#ffdee2" stroke-width="4.5"/>
+      <path d="M9 5Q29-4 33 5Q36 11 10 9" fill="#e94177"/>
+      <path d="M13 12Q39 26 48 16" fill="none" stroke="#ffbad0" stroke-width="2.6" stroke-dasharray="4 5"/>
+    </g>
+    <g id="bow">
+      <use href="#loop"/>
+      <use href="#loop" transform="scale(-1 1)"/>
+      <rect x="-12" y="-14" width="24" height="31" rx="10" fill="url(#rose)" stroke="#e24b76" stroke-width="3.5"/>
+      <path d="M-6-4Q-6-9-1-9" stroke-linecap="round" stroke-width="4" stroke="#fff2ef" fill="none"/>
+    </g>
+    <path id="thread" d="M-90 95C21-3 98 63 202 34C257 18 293 50 267 61C219 82 221-9 351-24
+      M670-66C679 48 782 80 873 52Q1031 5 1118 162
+      M-65 449C67 480 74 368 8 385S21 541 90 599C130 633 154 702 287 767
+      M1103 602C965 577 891 662 946 675C998 688 970 552 816 714"/>
+    <path id="star" d="M-9-41Q0-60 9-41L17-25Q19-22 23-22L41-19
+      Q60-17 47-2L33 12Q30 15 31 19L34 37Q38 56 20 46L4 38Q0 36-4 38L-20 46
+      Q-38 56-34 37L-31 19Q-30 15-33 12L-47-2Q-60-17-41-19L-23-22Q-19-22-17-25Z"/>
+    <g id="flag">
+      <path d="M0 2C22-10 36 12 59 3Q64 3 61 7L48 21L58 36Q61 40 56 41C31 49 23 25 0 38Z"
+        fill="url(#rose)" stroke="#d9406a" stroke-width="3.6" stroke-linejoin="round"/>
+      <path d="M5 6Q16 2 27 8" stroke="#ffd4db" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+      <use href="#star" transform="translate(25 20) rotate(8) scale(.215)" fill="#fffdf4"/>
+      <path d="M0-1V90" stroke="#ad703f" stroke-width="8" stroke-linecap="round"/>
+      <path d="M0 0V88" stroke="#ffce68" stroke-width="3.5"/>
+      <circle cy="-3" r="7.7" fill="url(#gold)" stroke="#ce8541" stroke-width="2.6"/>
+      <circle cx="-2" cy="-6" r="2.5" fill="white"/>
+    </g>
+
+    <!-- ビーズの型と光沢 -->
+    <circle id="circle" r="46"/>
+    <rect id="square" x="-43" y="-43" width="86" height="86" rx="14"/>
+    <path id="triangle" d="M-11-39Q0-58 11-39L46 22Q57 42 35 42H-35Q-57 42-46 22Z"/>
+    <g id="shine-circle">
+      <path d="M-35-15Q-29-30-13-35M-4-37h1" stroke-width="5.6"/>
+      <path d="M10 38Q31 32 37 15" stroke-width="2" opacity=".47"/>
+    </g>
+    <g id="shine-square">
+      <path d="M-34-21Q-35-34-24-34H-13M-4-34h1" stroke-width="5.5"/>
+      <path d="M13 36H24Q36 36 36 24" stroke-width="2" opacity=".53"/>
+    </g>
+    <g id="shine-triangle">
+      <path d="M-18-9L-5-32Q-3-36-.5-36M-23-1l-.4 1" stroke-width="5.4"/>
+      <path d="M16 35H32Q41 35 39 29" stroke-width="2" opacity=".49"/>
+    </g>
+    <g id="shine-star">
+      <path d="M-12-18L-3-36Q-2-39-.5-39M-37-9L-31-10" stroke-width="5.1"/>
+      <path d="M9 33L21 39Q27 42 26 34" stroke-width="2" opacity=".53"/>
+    </g>
+    <g id="eye">
+      <ellipse rx="4.3" ry="6.7" fill="#29202a"/>
+      <circle cx="-1" cy="-2.9" r="1.78" fill="white"/>
+    </g>
+    <g id="face">
+      <ellipse cx="-23" cy="9" rx="6.95" ry="4.5" fill="#ff94a5"/>
+      <ellipse cx="23" cy="9" rx="6.95" ry="4.5" fill="#ff94a5"/>
+      <use href="#eye" x="-14.8"/><use href="#eye" x="14.8"/>
+      <path d="M-6 7Q0 16 6 7" fill="none" stroke="#402532" stroke-width="3.1" stroke-linecap="round"/>
+    </g>
+    <g id="tray">
+      <circle r="123" cy="14" fill="#a74256" opacity=".27" filter="url(#soft)"/>
+      <circle r="123" cy="10" fill="#fa9e9e" stroke="#df767f" stroke-width="4"/>
+      <circle r="123" fill="url(#tile)" stroke="#ee8e8c" stroke-width="4"/>
+      <circle r="119" fill="none" stroke="white" stroke-width="4"/>
+      <circle r="109" fill="none" stroke="#ffb7ac" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="7 9"/>
+    </g>
+    <g id="lights">
+      <circle r="88" fill="url(#halo)"/>
+      <circle r="53" stroke="#fffdb5" stroke-width="7" fill="none"/>
+      <use href="#glint" transform="translate(-35 -53) scale(.96)" fill="#ffb816" stroke="white" stroke-width="2"/>
+      <use href="#glint" transform="translate(38 45) scale(.82)" fill="white"/>
+    </g>
+    <g id="goldStar">
+      <use href="#star" y="4" fill="#ffad28" stroke="#ed8a25" stroke-width="6"/>
+      <use href="#star" fill="url(#gold)" stroke="#fff8a8" stroke-width="2.7"/>
+      <use href="#shine-star" stroke="white" fill="none" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <g aria-hidden="true" class="art">
+    <rect x="-1000" y="-500" width="3000" height="1800" fill="url(#cloth)"/>
+    <rect x="-1000" y="-500" width="3000" height="1800" fill="url(#checks)"/>
+    <use href="#thread" stroke="white" stroke-width="5" stroke-dasharray="10 11" fill="none" stroke-linecap="round" opacity=".94"/>
+    <rect x="-1000" width="3000" y="675" height="45" fill="url(#lace)"/>
+    <rect x="-1000" width="3000" y="720" height="600" fill="#fff9ed"/>
+    <use href="#flowers" transform="translate(45 56) rotate(-12) scale(.82)"/>
+    <use href="#bloom" transform="translate(10 102) rotate(12) scale(.50)"/>
+    <use href="#bow" transform="translate(889 56) rotate(12) scale(1.22)"/>
+    <use href="#flowers" transform="translate(51 647) rotate(-12) scale(.9)"/>
+    <use href="#bloom" transform="translate(109 673) rotate(6) scale(.55)"/>
+    <use href="#flowers" transform="translate(939 393) rotate(8) scale(-.74 .74)"/>
+    <use href="#bloom" transform="translate(976 430) scale(.46)"/>
+    <g fill="white">
+      <use href="#glint" x="330" y="48"/><use href="#glint" x="767" y="46"/>
+      <use href="#glint" x="88" y="406"/><use href="#glint" x="390" y="630"/>
+      <use href="#glint" x="642" y="446"/><use href="#glint" x="971" y="563"/>
+    </g>
+  </g>
+
+  <g id="game">
+    <g class="art" aria-hidden="true">
+      <rect x="27" y="114" width="946" height="251" rx="86" fill="#be6543" opacity=".29" filter="url(#soft)"/>
+      <rect x="25" y="104" width="950" height="251" rx="86" fill="#ec9a51" stroke="#ce7646" stroke-width="4.5"/>
+      <rect x="25" y="93" width="950" height="251" rx="86" fill="url(#rim)" stroke="#db8347" stroke-width="4.5"/>
+      <rect x="29" y="97" width="942" height="243" rx="82" fill="none" stroke="#fff5ac" stroke-width="3"/>
+      <rect x="42" y="110" width="916" height="217" rx="70" fill="url(#felt)" stroke="#efaf5c" stroke-width="3"/>
+      <rect x="50" y="118" width="900" height="201" rx="62" stroke="#ffcf87" stroke-width="3"
+        fill="none" stroke-dasharray="7 9" stroke-linecap="round"/>
+    </g>
+    <g id="chain" role="group">
+      <g id="links" aria-hidden="true"></g>
+      <g id="slots" aria-hidden="true"></g>
+      <g id="beads"></g>
+    </g>
+    <g id="choices" role="group" aria-label="ピース"></g>
+    <g id="flight" aria-hidden="true"></g>
+  </g>
+
+  <g id="prize">
+    <g class="art" aria-hidden="true">
+      <circle cx="500" cy="266" r="372" fill="url(#halo)"/>
+      <g id="rays" transform="translate(500 266)"></g>
+      <g transform="translate(250 312) rotate(-17) scale(1.55)">
+        <use href="#goldStar" class="motion medal" style="--delay:.14s"/>
+      </g>
+      <g transform="translate(750 312) rotate(17) scale(1.55)">
+        <use href="#goldStar" class="motion medal" style="--delay:.26s"/>
+      </g>
+      <g transform="translate(500 253) scale(2.98)">
+        <g class="motion medal">
+          <use href="#goldStar"/>
+          <use href="#face" transform="translate(0 4)"/>
+        </g>
+      </g>
+      <g fill="white">
+        <use href="#glint" transform="translate(286 185) scale(1.65)"/>
+        <use href="#glint" transform="translate(726 200) scale(1.24)"/>
+        <use href="#glint" transform="translate(330 408) scale(1.05)"/>
+        <use href="#glint" transform="translate(663 411) scale(1.65)"/>
+      </g>
+    </g>
+    <g id="again" transform="translate(500 544)" tabindex="0" role="button" aria-label="もういちど">
+      <rect x="-186" y="-48" width="372" height="118" rx="56" fill="#bd4d60" opacity=".36" filter="url(#soft)"/>
+      <rect x="-188" y="-45" width="376" height="108" rx="54" fill="#dc4677" stroke="#bc3862" stroke-width="4"/>
+      <g class="motion key">
+        <rect x="-188" y="-55" width="376" height="108" rx="54" fill="url(#rose)" stroke="#d23769" stroke-width="4"/>
+        <rect x="-182" y="-49" width="364" height="96" rx="48" stroke="#ffc3d5" stroke-width="3" fill="none"/>
+        <g transform="translate(-121 -2)" fill="white">
+          <path d="M-19-8A21 21 0 1 1-18 11" stroke="white" stroke-width="7.5" fill="none" stroke-linecap="round"/>
+          <path d="M-31-19L-7-8L-26 3Z" stroke="white" stroke-width="3" stroke-linejoin="round"/>
+        </g>
+        <text x="30" y="14" text-anchor="middle" fill="white" font-size="41" font-weight="900"
+          stroke="white" stroke-width="1.25" letter-spacing="2">もういちど</text>
+      </g>
+      <rect class="hit" x="-191" y="-58" width="382" height="124" rx="56"/>
+    </g>
+  </g>
+  <g id="spray" aria-hidden="true"></g>
+</svg>
+</main>
+<script>
+'use strict';
+
+// 色、形、末尾の + は「おおきい」。chain[0] が始点。
+// choices[i] では chain[i] の次を選ぶ。
+const rounds = [
+  {
+    chain:['R○','B○','R○','B○'],
+    choices:[
+      ['R○','B○','B△'],
+      ['R○','R△','B○'],
+      ['B△','R○','B○']
+    ]
+  },
+  {
+    chain:['Y□','Y△','Y□','Y△','Y□'],
+    choices:[
+      ['B△','Y△','Y□'],
+      ['Y△','Y□','B□'],
+      ['Y△','Y□','B△'],
+      ['B□','Y△','Y□']
+    ]
+  },
+  {
+    chain:['B□','Y□','Y○','R○','R□'],
+    choices:[
+      ['R○','Y□','Y○'],
+      ['B○','Y□','Y○'],
+      ['R○','R□','Y○'],
+      ['B□','R□','Y□']
+    ]
+  },
+  {
+    chain:['R☆','B☆','Y☆','Y△','Y○','B○'],
+    choices:[
+      ['B☆','B○','Y△'],
+      ['Y○','B☆','Y☆'],
+      ['Y△','B△','R○'],
+      ['Y○','R☆','B○'],
+      ['R△','B○','B☆']
+    ]
+  },
+  {
+    chain:['R○','R○+','R□+','B□+','B□','Y□','Y△'],
+    choices:[
+      ['R○','Y○+','R○+'],
+      ['R□','R□+','R○+'],
+      ['B□+','R○','B□'],
+      ['Y□','B△','B□'],
+      ['Y□','Y□+','R△'],
+      ['Y△+','Y△','B△']
+    ]
+  },
+  {
+    chain:['G☆+','G□+','R□+','R□','Y□','Y○','Y○+','B○+'],
+    choices:[
+      ['G□','R☆','G□+','G☆+'],
+      ['R□','R□+','G○','Y☆+'],
+      ['R○','B□','R□+','R□'],
+      ['Y□','G○','R☆+','Y□+'],
+      ['Y○+','B☆','G○','Y○'],
+      ['Y○+','G○+','Y□+','Y○'],
+      ['B□+','B○+','Y☆','B○']
+    ]
+  }
+];
+
+// 問5から大きさも1属性。直前と大きさだけ違うときは正解。
+// 正解候補と大きさだけ違うものは、直前から2属性が変わる場合に不正解となる。
+function fits(last, piece) {
+  return Number(last[0] !== piece[0]) + Number(last[1] !== piece[1])
+       + Number(last[2] !== piece[2]) === 1;
+}
+
+for (const {chain, choices} of rounds) {
+  if (chain.length !== choices.length + 1) throw Error('鎖の長さが違います');
+  choices.forEach((row,i) => {
+    const matches = row.filter(p => fits(chain[i],p));
+    if (matches.length !== 1 || matches[0] !== chain[i+1]) throw Error('候補を確認してください');
+  });
+}
+
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const at = (x,y) => 'translate('+x+' '+y+')';
+const scale = s => ' scale('+s+')';
+function svg(tag,attrs,parent) {
+  const node = document.createElementNS(stage.namespaceURI,tag);
+  for (const [name,value] of Object.entries(attrs)) node.setAttribute(name,value);
+  parent.append(node);
+  return node;
+}
+const use = (id,attrs,parent) => svg('use',{href:'#'+id,...attrs},parent);
+
+const colors = {
+  R:['red','あか','#cf304a','#fa3646','#ffc3af'],
+  B:['blue','あお','#2269c6','#267ae6','#b6f0ff'],
+  Y:['gold','きいろ','#df8517','#ffa72b','#ffffa1'],
+  G:['green','みどり','#189554','#20b865','#d3ffbc']
+};
+const shapes = {
+  '○':['circle','まる',0,1],
+  '△':['triangle','さんかく',13,.88],
+  '□':['square','しかく',0,1],
+  '☆':['star','ほし',5,.94]
+};
+
+function describe(piece) {
+  const size = round < 4 ? '' : piece[2] ? 'おおきい ' : 'ふつうの ';
+  return size + colors[piece[0]][1] + ' ' + shapes[piece[1]][1];
+}
+
+function drawPiece(parent,piece,radius) {
+  const [paint,,edge,side,lit] = colors[piece[0]];
+  const [shape,,y,s] = shapes[piece[1]];
+  const ratio = round >= 4 && !piece[2] ? .64 : 1;
+  const art = svg('g',{transform:scale(radius*ratio/50),'aria-hidden':'true'},parent);
+  use(shape,{y:3.4,fill:side,stroke:edge,'stroke-width':5.7},art);
+  use(shape,{fill:edge,stroke:edge,'stroke-width':5.7},art);
+  use(shape,{fill:'url(#'+paint+')',stroke:lit,'stroke-width':2.25},art);
+  use('shine-'+shape,{stroke:'white',fill:'none','stroke-linecap':'round',opacity:.88},art);
+  use('face',{transform:at(0,y)+scale(s)},art);
+}
+
+function progress(index) {
+  const row = $('progress');
+  row.replaceChildren();
+  row.setAttribute('aria-label',index === rounds.length ? 'ぜんぶ できた' : (index+1)+'もんめ');
+  rounds.forEach((_,i) => {
+    const current = i === index;
+    const dot = svg('g',{transform:at(14+i*29,15)},row);
+    svg('circle',{cy:1.8,r:current?11.3:7.7,fill:'#bc3967',opacity:i<=index ? .74 : .27},dot);
+    svg('circle',{r:current?10.6:7.5,fill:current?'url(#gold)':'white',
+      stroke:current?'#fff6a1':'none','stroke-width':2,opacity:i<=index?1:.45},dot);
+    if (current) svg('ellipse',{cx:-2,cy:-5,rx:3.5,ry:2.4,fill:'white',transform:'rotate(-23)'},dot);
+  });
+}
+
+const chainY = 216, choiceY = 521, choiceRadius = 87;
+let round = 0, count = 0, locked = false;
+let pitch, socket, tileScale;
+const center = i => 500 + (i - (rounds[round].chain.length - 1)/2) * pitch;
+
+function drawTrack() {
+  const links = $('links'), slots = $('slots');
+  links.replaceChildren();
+  slots.replaceChildren();
+  const length = rounds[round].chain.length;
+  for (let i=0; i<length; i++) {
+    const x = center(i);
+    const next = i === count;
+    const placed = i < count;
+    const socketGroup = svg('g',{transform:at(x,chainY)},slots);
+    if (i>0) {
+      const line = svg('g',{transform:at(x-pitch/2,chainY)},links);
+      const rope = {d:'M'+(-pitch/2)+' 0h'+pitch,'stroke-linecap':'round'};
+      const width = Math.min(19,pitch*.118);
+      svg('path',{...rope,stroke:placed?'#d9617c':'#e9b16a','stroke-width':width+4},line);
+      svg('path',{...rope,stroke:placed?'#ff8c9f':'#ffda91','stroke-width':width},line);
+      svg('path',{...rope,stroke:placed?'#ffd9cb':'#ffedba','stroke-width':width*.25,
+        transform:at(0,-width*.22)},line);
+      if (!placed) {
+        const s = Math.min(1.1,(pitch-2*socket)/34);
+        svg('path',{d:'M-6-12L6 0L-6 12',fill:'none',stroke:'white','stroke-width':10,
+          'stroke-linecap':'round','stroke-linejoin':'round',transform:scale(s)},line);
+        svg('path',{d:'M-6-12L6 0L-6 12',fill:'none',stroke:next?'#ed7e2b':'#e7a455','stroke-width':5.5,
+          'stroke-linecap':'round','stroke-linejoin':'round',transform:scale(s)},line);
+      }
+    }
+    svg('circle',{r:socket+2,cy:3,fill:'white'},socketGroup);
+    svg('circle',{r:socket,fill:next?'#fff3cb':'url(#well)',stroke:next?'#ffaf42':'#f4d5a9',
+      'stroke-width':next?5:3},socketGroup);
+    if (!placed) svg('circle',{r:socket-7,fill:'none',stroke:next?'#f7b259':'#edca99',
+      'stroke-width':next?3.6:2.8,'stroke-dasharray':'7 9','stroke-linecap':'round'},socketGroup);
+    if (i===0) use('flag',{transform:at(-socket*.28,-socket-66)+' rotate(-7)'},socketGroup);
+  }
+}
+
+function addBead(piece) {
+  const i = count++;
+  const spot = svg('g',{transform:at(center(i),chainY),role:'img',
+    'aria-label':(i+1)+'こめ '+describe(piece)},$('beads'));
+  spot.style.setProperty('--delay',i*55+'ms');
+  const shine = svg('g',{class:'motion shine'},spot);
+  use('lights',{transform:scale(socket/50)},shine);
+  const bead = svg('g',{class:'motion bead'},spot);
+  const landing = svg('g',{class:i?'motion land':''},bead);
+  drawPiece(landing,piece,socket);
+  drawTrack();
+}
+
+function activate(node,action) {
+  node.addEventListener('click',() => action(false));
+  node.addEventListener('keydown',event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      if (!event.repeat) action(true);
+    }
+  });
+}
+
+function showChoices(keyboard) {
+  const options = rounds[round].choices[count-1];
+  const row = $('choices');
+  row.replaceChildren();
+  tileScale = options.length === 3 ? 1 : .833;
+  const spacing = options.length === 3 ? 295 : 232;
+  options.forEach((piece,i) => {
+    const x = 500 + (i-(options.length-1)/2)*spacing;
+    const choice = svg('g',{class:'choice',transform:at(x,choiceY),role:'button',tabindex:0,
+      'aria-label':describe(piece)},row);
+    const tile = svg('g',{transform:scale(tileScale)},choice);
+    const tray = svg('g',{class:'motion tray'},tile);
+    use('tray',{},tray);
+    // 問5以降は鎖と同じ比率の丸枠を付け、大きさを見比べられるようにする。
+    if (round>=4) svg('circle',{r:choiceRadius,fill:'url(#well)',stroke:'#f4d5a9','stroke-width':3},tray);
+    const item = svg('g',{class:count>1?'motion appear':'motion'},tray);
+    drawPiece(item,piece,choiceRadius);
+    svg('circle',{class:'hit',r:128*tileScale},choice);
+    tray.addEventListener('animationend',event => {
+      if (event.animationName === 'shake') choice.classList.remove('shake');
+    });
+    activate(choice,keyboard => choose(choice,item,piece,x,keyboard));
+  });
+  locked = false;
+  row.classList.remove('locked');
+  if (keyboard) row.firstElementChild.focus({preventScroll:true});
+}
+
+function choose(choice,item,piece,x,keyboard) {
+  if (locked || !choice.isConnected) return;
+  const {chain} = rounds[round];
+  if (!fits(chain[count-1],piece)) {
+    choice.classList.remove('shake');
+    void choice.getBoundingClientRect();
+    choice.classList.add('shake');
+    return;
+  }
+  locked = true;
+  $('choices').classList.add('locked');
+  const dx = center(count)-x, dy = chainY-choiceY;
+  const size = socket/(choiceRadius*tileScale);
+  const origin = svg('g',{transform:at(x,choiceY)},$('flight'));
+  const mover = svg('g',{class:'motion travel'},origin);
+  mover.style.cssText = '--x:'+dx+'px;--y:'+dy+'px;--mid-x:'+dx*.54+'px;--mid-y:'+
+    (dy*.54-51)+'px;--size:'+size+';--mid-size:'+(1+size)/2;
+  item.remove();
+  drawPiece(mover,piece,choiceRadius*tileScale);
+
+  setTimeout(() => {
+    origin.remove();
+    addBead(piece);
+    if (count < chain.length) {
+      showChoices(keyboard);
+      return;
+    }
+    $('choices').replaceChildren();
+    setTimeout(() => {
+      $('chain').classList.add('complete');
+      setTimeout(() => {
+        if (round+1 < rounds.length) play(round+1,keyboard);
+        else celebrate(keyboard);
+      },reduce.matches?550:1280);
+    },reduce.matches?0:220);
+  },reduce.matches?0:370);
+}
+
+function play(index,keyboard) {
+  round = index;
+  count = 0;
+  stage.classList.remove('finished');
+  $('chain').classList.remove('complete');
+  $('chain').setAttribute('aria-label',(round+1)+'もんめ');
+  $('spray').replaceChildren();
+  $('beads').replaceChildren();
+  progress(index);
+  const chain = rounds[round].chain;
+  pitch = 884/chain.length;
+  socket = Math.min(82,pitch*.398);
+  addBead(chain[0]);
+  showChoices(keyboard);
+}
+
+function celebrate(keyboard) {
+  stage.classList.add('finished');
+  progress(rounds.length);
+  const spray = $('spray');
+  spray.setAttribute('transform',at(500,257));
+  for (let i=0; i<54; i++) {
+    const angle = i*2*Math.PI/54;
+    const distance = 346+Math.random()*238;
+    const dx = distance*Math.cos(angle), dy = distance*.83*Math.sin(angle);
+    const star = svg('g',{class:'motion particle'},spray);
+    star.style.cssText = '--x:'+dx+'px;--y:'+dy+'px;--mid-x:'+dx*.76+'px;--mid-y:'+
+      (dy*.76-32)+'px;--time:'+(1320+Math.random()*390)+'ms;--delay:'+Math.random()*180+'ms';
+    if (i%2) use('goldStar',{transform:scale(.2+Math.random()*.33)},star);
+    else use('glint',{fill:i%4?'white':'#ff69a1',transform:scale(.8+Math.random()*.65)},star);
+  }
+  if (keyboard) $('again').focus({preventScroll:true});
+}
+
+for (let i=0; i<20; i++) {
+  svg('path',{d:'M-7-108L-13-226Q0-276 13-226L7-108Z',fill:'#fffde6',
+    opacity:.7,transform:'rotate('+i*18+')'},$('rays'));
+}
+activate($('again'),keyboard => play(0,keyboard));
+play(0,false);
+</script>
+</body>
+</html>
