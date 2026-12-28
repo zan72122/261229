@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>きんぎょ ながし</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#bfe3f5;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;left:0;top:0;width:100vw;height:100vh;display:block;touch-action:none}
+#stages{position:fixed;left:16px;top:14px;display:flex;gap:12px;pointer-events:none}
+.st{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,40,60,.25);transition:transform .35s,background .35s,opacity .35s;opacity:.5}
+.st.on{opacity:1;transform:scale(1.18);background:rgba(255,255,255,.92)}
+.st.done{opacity:1;background:#ffe7a0;box-shadow:0 0 0 4px #f2b631,0 3px 10px rgba(0,40,60,.25)}
+.st svg{width:44px;height:44px}
+#rows{position:fixed;left:0;right:0;top:12px;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.row{display:none;gap:5px;padding:6px 12px;border-radius:26px;background:rgba(255,255,255,.42);box-shadow:0 2px 8px rgba(0,40,60,.15)}
+.row.show{display:flex}
+.tk{width:32px;height:22px;color:rgba(255,255,255,.95);transition:transform .35s,color .35s,opacity .35s}
+.tk svg{width:100%;height:100%;display:block}
+.tk.caught{color:#ff6a1f;transform:scale(1.18)}
+.tk.lost{color:#7fb6d2;opacity:.7;transform:translateY(5px) scale(.82)}
+#hint{position:fixed;left:0;top:0;width:80px;height:80px;margin:-12px 0 0 -26px;pointer-events:none;opacity:0;transition:opacity .5s}
+#hint svg{width:100%;height:100%;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+#again{position:fixed;right:28px;bottom:28px;width:96px;height:96px;border-radius:50%;border:none;background:#ff7a3a;box-shadow:0 6px 18px rgba(0,0,0,.3);display:none;align-items:center;justify-content:center;cursor:pointer;padding:0}
+#again svg{width:58px;height:58px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="stages">
+  <div class="st" data-i="0"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="#bfe6f5"/><path d="M10 22c3-5 9-6 13-3.6l5-3.4-1.6 7 1.6 7-5-3.4C19 28 13 27 10 22z" fill="#ff5a1f"/><circle cx="14" cy="21" r="1.4" fill="#222"/></svg></div>
+  <div class="st" data-i="1"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" fill="#bfe6f5"/><path d="M15 22c3-5 9-6 13-3.6l5-3.4-1.6 7 1.6 7-5-3.4C24 28 18 27 15 22z" fill="#fff" stroke="#e3241a" stroke-width="2"/><path d="M4 17h7M3 22h8M4 27h7" stroke="#2c7fa6" stroke-width="2.4" stroke-linecap="round"/><circle cx="19" cy="21" r="1.4" fill="#222"/></svg></div>
+  <div class="st" data-i="2"><svg viewBox="0 0 44 44"><rect x="5" y="11" width="34" height="25" rx="3" fill="#bfe6f5" stroke="#2c6f8f" stroke-width="2.4"/><rect x="6.5" y="18" width="31" height="16.5" fill="#6cc3e0"/><path d="M11 26c2-3 6-4 8.6-2.3l3.4-2.2-1 4.5 1 4.5-3.4-2.2C17 30 13 29 11 26z" fill="#ff5a1f"/><path d="M24 23c2-3 6-4 8.6-2.3l3-2-1 4.3 1 4.3-3-2C30 27 26 26 24 23z" fill="#ff8a3a"/></svg></div>
+</div>
+<div id="rows"></div>
+<div id="hint"><svg viewBox="0 0 80 80"><circle cx="30" cy="16" r="13" fill="rgba(255,255,255,.35)" stroke="#fff" stroke-width="3"/><path d="M24 16v34l-7-6c-3-2.6-7 1-4.6 4.4L26 68h30l4-20c.6-3.4-1-5.6-4-6l-14-3V16c0-8-12-8-12 0z" fill="#fff" stroke="#39505c" stroke-width="2.6" stroke-linejoin="round"/></svg></div>
+<button id="again" aria-label="again"><svg viewBox="0 0 60 60"><path d="M46 30a16 16 0 1 1-5-11.6" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M44 8l1.5 14L32 20z" fill="#fff"/></svg></button>
+<script type="module">
+import * as THREE from 'three';
+
+/* =====================================================================
+   きんぎょ ながし (c194)
+   核: お椀の傾け方（角度・速さ・向き） → 水の流れの強さ → 金魚の運命
+   ===================================================================== */
+const V3 = THREE.Vector3, V2 = THREE.Vector2;
+const DEG = Math.PI / 180;
+const rand = (a, b) => a + Math.random() * (b - a);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+
+// ---------- 物理定数（CORE.md と同じ値） ----------
+const G = 6.0;                         // 重力
+const P = new V3(0, 1.35, 0);          // お椀の回転中心＝縁の中心
+const R_RIM = 0.588, H0 = 0.38, RS = 0.7; // 縁半径・球中心の高さ・内側球半径
+const THETA_RIM = Math.acos(H0 / RS);
+const ALPHA_CAP = 60 * DEG;            // これを超えると転覆
+const ALPHA_EPS = 0.0015;              // ほぼ無操作
+const DRAG_GAIN = (70 * DEG) / 0.6;    // ドラッグ距離(水面上の m) → 傾き角
+const TRICKLE_H = 0.012;               // 傾ければ必ず残る最小落差
+const DRAIN_K = 3.4, REFILL = 0.1;     // 流出係数・筧の補給
+const FLOW_LAMBDA = 0.22;              // 縁から内側への流れの届き方
+const OMEGA_GAIN = 1.0;                // 回す速さが水速に乗る割合
+const SLOSH_TAU = 1.0;                 // 速く傾けた勢い（水の揺れ）が残る時間
+const FISH_DRAG = 6.0;                 // 水に引きずられる強さ
+const DECK = { x0: 0.6, x1: 3.1, z0: -1.15, z1: 1.15, top: 0.2 };
+const POND_Y = 0.0;
+const FISH_TYPES = {
+  s: { len: 0.135, T: 1.2, exitK: 1.0, wander: 0.11, dart: 0 },   // 小さな金魚
+  f: { len: 0.145, T: 3.6, exitK: 1.12, wander: 0.2, dart: 1 },   // 速い金魚
+  b: { len: 0.2, T: 5.4, exitK: 0.85, wander: 0.07, dart: 0 }     // 大きな金魚
+};
+const TANK_CFG = {
+  small: { x0: 0.64, x1: 1.70, z0: -0.5, z1: 0.5, rim: 0.75, water0: 0.60 },
+  big:   { x0: 0.96, x1: 2.66, z0: -0.95, z1: 0.95, rim: 0.92, water0: 0.74 }
+};
+// 段階と物量: 6 + 8 + 10 = 24匹
+const STAGES = [
+  { key: 'small', fish: ['s', 's', 's', 's', 's', 's'], bowlMax: 3, tank: 'small' },
+  { key: 'fast',  fish: ['f', 'f', 'f', 'f', 'f', 'f', 'f', 'f'], bowlMax: 3, tank: 'small' },
+  { key: 'big',   fish: ['s', 'f', 'b', 's', 'b', 'f', 's', 'b', 'f', 's'], bowlMax: 4, tank: 'big' }
+];
+const SPAWN_INTERVAL = 1.6;
+
+// ---------- 核の式（実行時と検証で同じ関数を使う） ----------
+function computeFlow(alpha, omega, D) {
+  if (alpha < ALPHA_EPS) return { h: 0, vs: 0, vo: 0, vw: 0, q: 0 };
+  const hg = R_RIM * Math.sin(alpha) - H0 * (1 - Math.cos(alpha)) - D;
+  const ht = TRICKLE_H * Math.min(1, alpha / (2 * DEG));
+  const h = Math.max(hg, ht);                       // 傾ければ必ず h>0
+  const vs = Math.sqrt(2 * G * h);
+  const vo = OMEGA_GAIN * R_RIM * Math.max(omega, 0);
+  return { h, vs, vo, vw: vs + vo, q: DRAIN_K * Math.pow(h, 1.5) };
+}
+// お椀全体の水が縁へ動き（寄る）、縁の近くほど速い
+function flowAt(s, flow) { return flow.vs * (0.28 + 0.72 * Math.exp(-s / FLOW_LAMBDA)) + flow.vo * Math.exp(-s / 0.45); }
+function rimLowPoint(alpha, d, out) { const c = R_RIM * Math.cos(alpha); return out.set(P.x + d.x * c, P.y - R_RIM * Math.sin(alpha), P.z + d.y * c); }
+function exitVelocity(d, flow, k, out) { const v = flow.vw * k; return out.set(d.x * v, 0.12 * v, d.y * v); }
+function onDeck(x, z) { return x >= DECK.x0 && x <= DECK.x1 && z >= DECK.z0 && z <= DECK.z1; }
+function pushOut(q, tk) {
+  const a = q.x - (tk.x0 - 0.03), b = (tk.x1 + 0.03) - q.x, c = q.z - (tk.z0 - 0.03), e = (tk.z1 + 0.03) - q.z;
+  const m = Math.min(a, b, c, e);
+  if (m === a) q.x = tk.x0 - 0.045; else if (m === b) q.x = tk.x1 + 0.045; else if (m === c) q.z = tk.z0 - 0.045; else q.z = tk.z1 + 0.045;
+}
+// 縁から飛び出した物の放物線 → 着地点の種類
+function predictOutcome(p0, v0, tk, wantPath) {
+  const p = p0.clone(), v = v0.clone(), dt = 1 / 240;
+  const path = wantPath ? [p.clone()] : null;
+  let entered = false;
+  for (let i = 1; i <= 1440; i++) {
+    v.y -= G * dt; p.addScaledVector(v, dt);
+    if (path && i % 4 === 0) path.push(p.clone());
+    if (tk) {
+      const inInner = p.x > tk.x0 + 0.012 && p.x < tk.x1 - 0.012 && p.z > tk.z0 + 0.012 && p.z < tk.z1 - 0.012;
+      if (!entered && p.y <= tk.rim) {
+        if (inInner) entered = true;
+        else if (p.x > tk.x0 - 0.03 && p.x < tk.x1 + 0.03 && p.z > tk.z0 - 0.03 && p.z < tk.z1 + 0.03) {
+          const q = p.clone(); pushOut(q, tk); q.y = DECK.top; if (path) path.push(q.clone());
+          return { kind: 'deck', p: q, wall: true, path };
+        }
+      }
+      if (entered) {
+        p.x = clamp(p.x, tk.x0 + 0.03, tk.x1 - 0.03); p.z = clamp(p.z, tk.z0 + 0.03, tk.z1 - 0.03);
+        if (p.y <= tk.level) { if (path) path.push(p.clone()); return { kind: 'tank', p, path }; }
+        continue;
+      }
+    }
+    if (p.y <= DECK.top && onDeck(p.x, p.z)) { p.y = DECK.top; if (path) path.push(p.clone()); return { kind: 'deck', p, path }; }
+    if (p.y <= POND_Y) { p.y = POND_Y; if (path) path.push(p.clone()); return { kind: 'pond', p, path }; }
+  }
+  return { kind: 'pond', p, path };
+}
+function reasonOf(res, d, tk) {
+  if (res.kind === 'tank') return 'S_CAUGHT';
+  const L = res.p, toward = d.x > 0.55, hz = (tk.z1 - tk.z0) / 2, cz = (tk.z0 + tk.z1) / 2;
+  if (toward && L.x >= tk.x1 - 0.03 && Math.abs(L.z - cz) < hz + 0.7) return 'S_OVERSHOOT';
+  if (toward && L.x <= tk.x0 + 0.03 && Math.abs(L.z - cz) < hz + 0.15) return 'S_SHORT';
+  return 'S_SPILL';
+}
+// 純粋関数: 入力値（角度・角速度・向き）→ 到達状態ID
+function classifyInput(alphaDeg, omega, dirDeg, stageIdx, type) {
+  const a = alphaDeg * DEG;
+  if (a > ALPHA_CAP) return { id: 'S_CAPSIZE', cond: `alpha ${alphaDeg}deg > ALPHA_CAP 60deg` };
+  const st = STAGES[stageIdx], cfg = TANK_CFG[st.tank];
+  const tk = { x0: cfg.x0, x1: cfg.x1, z0: cfg.z0, z1: cfg.z1, rim: cfg.rim, level: cfg.water0 };
+  const ft = FISH_TYPES[type || st.fish[0]];
+  const d = new V2(Math.cos(dirDeg * DEG), Math.sin(dirDeg * DEG));
+  const flow = computeFlow(a, omega, 0);
+  const u = flowAt(0.03, flow);
+  if (u <= ft.T / FISH_DRAG) return { id: 'S_STAY', cond: `u ${u.toFixed(3)} <= T/K ${(ft.T / FISH_DRAG).toFixed(3)}` };
+  const p0 = rimLowPoint(a, d, new V3()); p0.x += d.x * 0.012; p0.z += d.y * 0.012; p0.y += 0.025;
+  const v0 = exitVelocity(d, flow, ft.exitK, new V3());
+  const res = predictOutcome(p0, v0, tk, false);
+  return { id: reasonOf(res, d, tk), cond: `u ${u.toFixed(2)} > T/K, vw ${flow.vw.toFixed(2)} -> land(${res.p.x.toFixed(2)},${res.p.z.toFixed(2)}) ${res.kind}` };
+}
+
+// =====================================================================
+// renderer / scene
+// =====================================================================
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog('#cfe5ec', 16, 46);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.05, 140);
+
+// ---------- 空と環境光 ----------
+function makeSkyMat() {
+  return new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: {
+      top: { value: new THREE.Color('#3f93d6') }, mid: { value: new THREE.Color('#c4e6f6') },
+      bot: { value: new THREE.Color('#7f9a5c') }, sunDir: { value: new V3(0.5, 0.62, 0.42).normalize() }
+    },
+    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader: `uniform vec3 top; uniform vec3 mid; uniform vec3 bot; uniform vec3 sunDir; varying vec3 vD;
+      void main(){ float y = vD.y; vec3 c = y > 0.0 ? mix(mid, top, pow(clamp(y,0.0,1.0), 0.55)) : mix(mid, bot, pow(clamp(-y,0.0,1.0), 0.35));
+        float s = max(dot(normalize(vD), sunDir), 0.0); c += vec3(1.0,0.95,0.82)*pow(s, 400.0)*6.0 + vec3(1.0,0.93,0.78)*pow(s, 10.0)*0.3;
+        gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  });
+}
+const sky = new THREE.Mesh(new THREE.SphereGeometry(90, 40, 20), makeSkyMat());
+scene.add(sky);
+{
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 40, 20), makeSkyMat()));
+  scene.environment = pmrem.fromScene(envScene, 0.015).texture;
+}
+const hemi = new THREE.HemisphereLight('#d6ecff', '#6d7f48', 0.55);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff0d2', 2.7);
+sun.position.set(4.5, 7.5, 4.2);
+sun.target.position.set(0.9, 0, 0);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 22 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+scene.add(sun, sun.target);
+
+// ---------- 手続き生成テクスチャ（外部画像なし） ----------
+function canvasTex(w, h, draw, srgb = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  return t;
+}
+function makeWaterNormal(size, nWaves, amp) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); const img = g.createImageData(size, size);
+  const waves = [];
+  while (waves.length < nWaves) { const kx = Math.round(rand(-7, 7)), ky = Math.round(rand(-7, 7)); if (kx || ky) waves.push([kx, ky, rand(0, 6.283), 1 / Math.hypot(kx, ky)]); }
+  const H = (x, y) => { let s = 0; for (const w of waves) s += w[3] * Math.sin(6.2832 * (w[0] * x + w[1] * y) / size + w[2]); return s; };
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const dx = (H(x + 1, y) - H(x - 1, y)) * amp, dy = (H(x, y + 1) - H(x, y - 1)) * amp;
+    const L = Math.hypot(dx, dy, 1); const o = (y * size + x) * 4;
+    img.data[o] = (-dx / L * 0.5 + 0.5) * 255; img.data[o + 1] = (-dy / L * 0.5 + 0.5) * 255; img.data[o + 2] = (1 / L * 0.5 + 0.5) * 255; img.data[o + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+const waterN = makeWaterNormal(256, 16, 9);
+const waterN2 = makeWaterNormal(256, 12, 6);
+function cloneTex(t, rx, ry) { const c = t.clone(); c.repeat.set(rx, ry); c.needsUpdate = true; return c; }
+
+const deckTex = canvasTex(1024, 512, (g, w, h) => {
+  const n = 8, ph = h / n;
+  for (let i = 0; i < n; i++) {
+    const r = 150 + rand(-16, 14), gg = 104 + rand(-12, 10), b = 66 + rand(-10, 8);
+    g.fillStyle = `rgb(${r | 0},${gg | 0},${b | 0})`; g.fillRect(0, i * ph, w, ph);
+    for (let k = 0; k < 60; k++) {
+      g.strokeStyle = `rgba(70,40,18,${rand(0.05, 0.2)})`; g.lineWidth = rand(0.6, 2.2); g.beginPath();
+      const y0 = i * ph + rand(3, ph - 3); g.moveTo(0, y0);
+      for (let x = 0; x <= w; x += 24) g.lineTo(x, y0 + Math.sin(x * 0.012 + k * 1.7) * rand(0.4, 2.4));
+      g.stroke();
+    }
+    for (let k = 0; k < 2; k++) { const kx = rand(40, w - 40), ky = i * ph + rand(14, ph - 14); const gr = g.createRadialGradient(kx, ky, 1, kx, ky, 10); gr.addColorStop(0, 'rgba(60,32,14,.7)'); gr.addColorStop(1, 'rgba(60,32,14,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(kx, ky, 14, 7, 0, 0, 6.283); g.fill(); }
+    g.fillStyle = 'rgba(38,20,8,.9)'; g.fillRect(0, i * ph, w, 3);
+    g.fillRect(rand(0.15, 0.85) * w, i * ph, 3, ph);
+  }
+});
+const sandTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#8f8667'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { const v = rand(90, 190); g.fillStyle = `rgba(${v | 0},${(v * 0.95) | 0},${(v * 0.78) | 0},${rand(0.25, 0.8)})`; g.beginPath(); g.arc(rand(0, w), rand(0, h), rand(1, 5), 0, 6.283); g.fill(); }
+});
+sandTex.repeat.set(10, 3);
+const grassTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#5f8a3a'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9000; i++) { const v = rand(-35, 35); g.strokeStyle = `rgba(${(90 + v) | 0},${(140 + v) | 0},${(55 + v * 0.5) | 0},.55)`; g.lineWidth = 1.2; const x = rand(0, w), y = rand(0, h); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand(-2, 2), y - rand(3, 8)); g.stroke(); }
+});
+grassTex.repeat.set(30, 30);
+const bambooTex = canvasTex(64, 256, (g, w, h) => {
+  const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#5f8f35'); gr.addColorStop(0.5, '#9cc55a'); gr.addColorStop(1, '#5f8f35');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(40,70,20,${rand(0.05, 0.18)})`; g.beginPath(); const x = rand(0, w); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+});
+
+// ---------- 共通マテリアル ----------
+const M = {
+  deck: new THREE.MeshStandardMaterial({ map: deckTex, roughness: 0.72, metalness: 0 }),
+  wood: new THREE.MeshStandardMaterial({ color: '#6b4528', roughness: 0.8 }),
+  bamboo: new THREE.MeshStandardMaterial({ map: bambooTex, roughness: 0.45, metalness: 0 }),
+  bambooNode: new THREE.MeshStandardMaterial({ color: '#4d7a2a', roughness: 0.5 }),
+  rock: new THREE.MeshStandardMaterial({ color: '#7d7a72', roughness: 0.9, flatShading: true }),
+  rope: new THREE.MeshStandardMaterial({ color: '#d9c493', roughness: 0.9 }),
+  sand: new THREE.MeshStandardMaterial({ map: sandTex, roughness: 0.95 }),
+  grass: new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.95 }),
+  leaf: new THREE.MeshStandardMaterial({ color: '#4f7f2f', roughness: 0.7 }),
+  lily: new THREE.MeshStandardMaterial({ color: '#4c8a36', roughness: 0.5, side: THREE.DoubleSide }),
+  lotus: new THREE.MeshStandardMaterial({ color: '#f6b7cf', roughness: 0.5, side: THREE.DoubleSide }),
+  black: new THREE.MeshStandardMaterial({ color: '#1e1b1a', roughness: 0.5 }),
+  water: new THREE.MeshPhysicalMaterial({ color: '#c4ecff', transparent: true, opacity: 0.62, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, normalMap: cloneTex(waterN, 1, 4), normalScale: new V2(0.6, 0.6), envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide })
+};
+
+// =====================================================================
+// 地面：池・岸・縁台・背景
+// =====================================================================
+const POND_R = 7.4;
+{
+  const prof = [new V2(0.001, -0.52), new V2(4.5, -0.5), new V2(6.2, -0.38), new V2(7.0, -0.16), new V2(POND_R + 0.1, 0.03), new V2(POND_R + 0.6, 0.07)];
+  const basin = new THREE.Mesh(new THREE.LatheGeometry(prof, 96), M.sand);
+  basin.receiveShadow = true; scene.add(basin);
+  const grass = new THREE.Mesh(new THREE.RingGeometry(POND_R + 0.5, 60, 96, 1), M.grass);
+  grass.rotation.x = -Math.PI / 2; grass.position.y = 0.07; grass.receiveShadow = true; scene.add(grass);
+}
+const pondMat = new THREE.MeshPhysicalMaterial({ color: '#1a4f55', transparent: true, opacity: 0.55, roughness: 0.05, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, normalMap: cloneTex(waterN, 26, 26), normalScale: new V2(0.18, 0.18), clearcoatNormalMap: cloneTex(waterN2, 11, 11), clearcoatNormalScale: new V2(0.16, 0.16), envMapIntensity: 0.85, depthWrite: false });
+const pond = new THREE.Mesh(new THREE.CircleGeometry(POND_R + 0.12, 120), pondMat);
+pond.rotation.x = -Math.PI / 2; pond.position.y = POND_Y; pond.renderOrder = 2; scene.add(pond);
+
+function rockGeo(seed) {
+  const g = new THREE.IcosahedronGeometry(1, 1); const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const v = new V3().fromBufferAttribute(p, i); const k = 0.78 + 0.32 * Math.abs(Math.sin(v.x * 3.1 + seed) * Math.cos(v.y * 2.7 - seed) + 0.3 * Math.sin(v.z * 5 + seed * 2)); v.multiplyScalar(k); p.setXYZ(i, v.x, v.y, v.z); }
+  g.computeVertexNormals(); return g;
+}
+const ROCKS = [rockGeo(1), rockGeo(2.3), rockGeo(4.1)];
+function addRock(x, y, z, s, sy) {
+  const m = new THREE.Mesh(ROCKS[(Math.random() * 3) | 0], M.rock);
+  m.position.set(x, y, z); m.scale.set(s * rand(0.8, 1.3), s * (sy || rand(0.5, 0.8)), s * rand(0.8, 1.3)); m.rotation.y = rand(0, 6.28);
+  m.castShadow = true; m.receiveShadow = true; scene.add(m); return m;
+}
+for (let i = 0; i < 52; i++) { const a = i / 52 * Math.PI * 2 + rand(-0.04, 0.04); const r = POND_R + rand(-0.15, 0.25); addRock(Math.cos(a) * r, 0.02, Math.sin(a) * r, rand(0.25, 0.55)); }
+
+// 縁台（水槽をのせる桟橋）
+{
+  const w = DECK.x1 - DECK.x0, d = DECK.z1 - DECK.z0;
+  const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, d), M.deck);
+  top.position.set((DECK.x0 + DECK.x1) / 2, DECK.top - 0.04, 0); top.castShadow = true; top.receiveShadow = true; scene.add(top);
+  for (const [x, z] of [[DECK.x0 + 0.12, DECK.z0 + 0.12], [DECK.x0 + 0.12, DECK.z1 - 0.12], [DECK.x1 - 0.12, DECK.z0 + 0.12], [DECK.x1 - 0.12, DECK.z1 - 0.12], [(DECK.x0 + DECK.x1) / 2, DECK.z0 + 0.12], [(DECK.x0 + DECK.x1) / 2, DECK.z1 - 0.12]]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.75, 12), M.wood); post.position.set(x, -0.2, z); post.castShadow = true; scene.add(post);
+  }
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.07, 0.08), M.wood);
+  for (const z of [DECK.z0 + 0.02, DECK.z1 - 0.02]) { const b = beam.clone(); b.position.set((DECK.x0 + DECK.x1) / 2, DECK.top - 0.1, z); scene.add(b); }
+}
+
+// 竹の筒を作る
+function bambooBetween(a, b, r, nodes) {
+  const dir = new V3().subVectors(b, a); const len = dir.length();
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 16, 1), M.bamboo); m.castShadow = true; m.receiveShadow = true; g.add(m);
+  for (let i = 1; i <= nodes; i++) { const n = new THREE.Mesh(new THREE.TorusGeometry(r * 1.02, r * 0.14, 6, 18), M.bambooNode); n.rotation.x = Math.PI / 2; n.position.y = -len / 2 + len * i / (nodes + 1); g.add(n); }
+  g.position.copy(a).addScaledVector(dir, 0.5);
+  g.quaternion.setFromUnitVectors(new V3(0, 1, 0), dir.normalize());
+  scene.add(g); return g;
+}
+// お椀を吊る竹の竿
+bambooBetween(new V3(0, -0.5, -1.3), new V3(0, 3.0, -1.3), 0.06, 4);
+bambooBetween(new V3(0, 2.86, -1.38), new V3(0, 2.86, 0.1), 0.045, 2);
+const APEX = new V3(0, 2.66, 0);
+{
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.008, 8, 20), M.rope); hook.position.set(0, 2.74, 0); scene.add(hook);
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.16, 6), M.rope); cord.position.set(0, 2.78, 0); scene.add(cord);
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), M.rope); knot.position.copy(APEX); scene.add(knot);
+}
+// 筧（かけい）：金魚と水が流れてくる竹
+const KAKEHI_A = new V3(-2.3, 2.12, -0.9);
+const OUTLET = new V3(-0.46, 1.86, 0.05);
+{
+  addRock(-2.3, -0.05, -0.95, 0.6, 0.9); addRock(-2.0, -0.05, -0.55, 0.45, 0.7); addRock(-2.65, -0.05, -0.6, 0.4, 0.8);
+  bambooBetween(new V3(-2.3, 0.2, -0.95), new V3(-2.3, 2.3, -0.95), 0.07, 3);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, 0.02, 16), M.bambooNode); cap.position.set(-2.3, 2.31, -0.95); scene.add(cap);
+  const pipeDir = new V3().subVectors(OUTLET, KAKEHI_A).normalize();
+  bambooBetween(KAKEHI_A, OUTLET.clone().addScaledVector(pipeDir, 0.05), 0.055, 3);
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.045, 16), M.black);
+  hole.position.copy(OUTLET).addScaledVector(pipeDir, 0.052); hole.quaternion.setFromUnitVectors(new V3(0, 0, 1), pipeDir); scene.add(hole);
+  const mid = KAKEHI_A.clone().lerp(OUTLET, 0.55);
+  bambooBetween(new V3(mid.x - 0.25, -0.45, mid.z - 0.12), new V3(mid.x + 0.12, mid.y + 0.12, mid.z + 0.05), 0.03, 2);
+  bambooBetween(new V3(mid.x + 0.25, -0.45, mid.z + 0.12), new V3(mid.x - 0.12, mid.y + 0.12, mid.z - 0.05), 0.03, 2);
+  const tie = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 16), M.rope); tie.position.set(mid.x, mid.y + 0.02, mid.z); tie.rotation.y = 1.0; scene.add(tie);
+}
+// 背景：竹林・木・柵・灯籠・蓮
+{
+  const stalkGeo = new THREE.CylinderGeometry(1, 1, 1, 10);
+  const stalks = new THREE.InstancedMesh(stalkGeo, M.bamboo, 70);
+  const leafGeo = new THREE.SphereGeometry(1, 8, 6);
+  const leaves = new THREE.InstancedMesh(leafGeo, M.leaf, 420);
+  const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new V3(), p = new V3();
+  let li = 0;
+  for (let i = 0; i < 70; i++) {
+    const a = rand(-2.6, -0.5), r = rand(9.5, 15);
+    const x = Math.cos(a) * r * 1.2, z = Math.sin(a) * r;
+    const h = rand(6, 10), rr = rand(0.05, 0.1);
+    q.setFromEuler(new THREE.Euler(rand(-0.05, 0.05), 0, rand(-0.06, 0.06)));
+    mm.compose(p.set(x, h / 2, z), q, s.set(rr, h, rr)); stalks.setMatrixAt(i, mm);
+    for (let k = 0; k < 6 && li < 420; k++, li++) {
+      q.setFromEuler(new THREE.Euler(rand(-1, 1), rand(0, 6.28), rand(-1, 1)));
+      mm.compose(p.set(x + rand(-0.8, 0.8), h * rand(0.55, 1.0), z + rand(-0.8, 0.8)), q, s.set(rand(0.4, 0.7), 0.05, 0.12)); leaves.setMatrixAt(li, mm);
+    }
+  }
+  stalks.castShadow = true; scene.add(stalks, leaves);
+  const trunkMat = new THREE.MeshStandardMaterial({ color: '#5a3f2a', roughness: 0.9 });
+  const crownMat = new THREE.MeshStandardMaterial({ color: '#3f7a35', roughness: 0.8, flatShading: true });
+  for (const [x, z, sc] of [[9.5, -3, 1.2], [11, 2.5, 1.0], [-10, 3.5, 1.1], [7, -8, 1.3], [-6.5, -9.5, 1.0], [12, -6, 1.1]]) {
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * sc, 0.26 * sc, 2.6 * sc, 10), trunkMat); t.position.set(x, 1.3 * sc, z); t.castShadow = true; scene.add(t);
+    for (let k = 0; k < 4; k++) { const c = new THREE.Mesh(new THREE.IcosahedronGeometry(rand(1.0, 1.5) * sc, 1), crownMat); c.position.set(x + rand(-0.8, 0.8) * sc, (2.8 + rand(0, 1.2)) * sc, z + rand(-0.8, 0.8) * sc); c.castShadow = true; scene.add(c); }
+  }
+  const fenceMat = new THREE.MeshStandardMaterial({ map: bambooTex, roughness: 0.6, color: '#d8c98a' });
+  for (let i = -10; i <= 10; i++) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.1, 8), fenceMat); post.position.set(i * 0.8, 0.55, -8.6); scene.add(post); }
+  for (const y of [0.4, 0.85]) { const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 16.4, 8), fenceMat); rail.rotation.z = Math.PI / 2; rail.position.set(0, y, -8.55); scene.add(rail); }
+  // 石灯籠
+  const lg = new THREE.Group(); const st = M.rock.clone(); st.flatShading = false; st.color.set('#9a978f');
+  const parts = [[new THREE.CylinderGeometry(0.35, 0.42, 0.18, 8), 0.09], [new THREE.CylinderGeometry(0.1, 0.12, 0.7, 8), 0.53], [new THREE.CylinderGeometry(0.32, 0.25, 0.12, 6), 0.94], [new THREE.BoxGeometry(0.4, 0.32, 0.4), 1.16], [new THREE.ConeGeometry(0.5, 0.32, 6), 1.48], [new THREE.SphereGeometry(0.09, 10, 8), 1.7]];
+  for (const [geo, y] of parts) { const m = new THREE.Mesh(geo, st); m.position.y = y; m.castShadow = true; lg.add(m); }
+  lg.position.set(-6.4, 0.06, -4.6); scene.add(lg);
+  // 蓮の葉（厚みのある円盤）
+  const padGeo = new THREE.CylinderGeometry(1, 1, 0.012, 28, 1, false, 0.35, Math.PI * 2 - 0.35);
+  for (const [x, z, s] of [[-3.2, 2.6, 0.32], [-4.5, 1.2, 0.26], [-3.8, -2.8, 0.3], [4.2, 3.2, 0.34], [5.2, -2.4, 0.28], [-1.8, 4.6, 0.3], [2.4, -4.4, 0.33], [-5.6, -1.0, 0.27], [4.6, 1.8, 0.22]]) {
+    const pad = new THREE.Mesh(padGeo, M.lily); pad.position.set(x, 0.008, z); pad.scale.set(s, 1, s); pad.rotation.y = rand(0, 6.28); pad.receiveShadow = true; scene.add(pad);
+  }
+  const flower = new THREE.Group();
+  for (let i = 0; i < 8; i++) { const pe = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), M.lotus); pe.scale.set(0.45, 1, 0.25); pe.position.set(Math.cos(i * 0.785) * 0.06, 0.08, Math.sin(i * 0.785) * 0.06); pe.rotation.set(Math.sin(i * 0.785) * 0.6, 0, -Math.cos(i * 0.785) * 0.6); flower.add(pe); }
+  flower.position.set(4.2, 0.0, 3.2); scene.add(flower);
+}
+
+// =====================================================================
+// お椀（朱塗り）・吊り紐・水面
+// =====================================================================
+const bowlGroup = new THREE.Group(); scene.add(bowlGroup);
+const bowlInnerMat = new THREE.MeshPhysicalMaterial({ color: '#c1231a', roughness: 0.2, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, side: THREE.DoubleSide });
+const bowlOuterMat = new THREE.MeshPhysicalMaterial({ color: '#1c100c', roughness: 0.22, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, side: THREE.DoubleSide });
+const goldMat = new THREE.MeshStandardMaterial({ color: '#d9a640', metalness: 1, roughness: 0.28, emissive: '#000000' });
+{
+  const inner = []; for (let i = 0; i <= 28; i++) { const th = i / 28 * THETA_RIM; inner.push(new V2(Math.max(0.0005, RS * Math.sin(th)), H0 - RS * Math.cos(th))); }
+  const mi = new THREE.Mesh(new THREE.LatheGeometry(inner, 72), bowlInnerMat); mi.receiveShadow = true; bowlGroup.add(mi);
+  const RO = RS + 0.032, thO = Math.acos(H0 / RO);
+  const outer = []; for (let i = 0; i <= 28; i++) { const th = i / 28 * thO; outer.push(new V2(Math.max(0.0005, RO * Math.sin(th)), H0 - RO * Math.cos(th))); }
+  const mo = new THREE.Mesh(new THREE.LatheGeometry(outer, 72), bowlOuterMat); mo.castShadow = true; bowlGroup.add(mo);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry((R_RIM + RO * Math.sin(thO)) / 2, 0.018, 10, 90), bowlInnerMat); lip.rotation.x = Math.PI / 2; bowlGroup.add(lip);
+  const band = new THREE.Mesh(new THREE.TorusGeometry(0.612, 0.008, 6, 90), goldMat); band.rotation.x = Math.PI / 2; band.position.y = -0.05; bowlGroup.add(band);
+  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.23, 0.07, 48, 1, true), bowlOuterMat); foot.position.y = H0 - RO - 0.015; bowlGroup.add(foot);
+  const footRing = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.012, 8, 48), goldMat); footRing.rotation.x = Math.PI / 2; footRing.position.y = H0 - RO - 0.05; bowlGroup.add(footRing);
+}
+// 吊り紐
+const STRING_PHI = [90 * DEG, 210 * DEG, 330 * DEG];
+const strings = STRING_PHI.map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 6), M.rope); m.castShadow = true; scene.add(m); return m; });
+const stringKnots = STRING_PHI.map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), M.rope); scene.add(m); return m; });
+// お椀の水面：水平な円板を縁の平面でクリップ
+const bowlClip = new THREE.Plane();
+const bowlWaterMat = new THREE.MeshPhysicalMaterial({ color: '#8fd3ee', transparent: true, opacity: 0.4, roughness: 0.03, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, normalMap: cloneTex(waterN, 2.5, 2.5), normalScale: new V2(0.45, 0.45), envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide, clippingPlanes: [bowlClip] });
+const bowlWater = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2), bowlWaterMat);
+bowlWater.renderOrder = 3; scene.add(bowlWater);
+
+// =====================================================================
+// 水槽
+// =====================================================================
+const glassMat = new THREE.MeshPhysicalMaterial({ color: '#e6f6ff', transparent: true, opacity: 0.16, roughness: 0.03, metalness: 0, clearcoat: 1, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide });
+const frameMat = new THREE.MeshStandardMaterial({ color: '#2b2622', roughness: 0.4, metalness: 0.3 });
+const tankWaterMat = new THREE.MeshPhysicalMaterial({ color: '#63bfdc', transparent: true, opacity: 0.24, roughness: 0.08, metalness: 0, depthWrite: false });
+const tankSurfMat = new THREE.MeshPhysicalMaterial({ color: '#bdeaff', transparent: true, opacity: 0.42, roughness: 0.03, metalness: 0, clearcoat: 1, normalMap: cloneTex(waterN2, 2, 2), normalScale: new V2(0.4, 0.4), envMapIntensity: 1.5, depthWrite: false, side: THREE.DoubleSide });
+function makeTank(key) {
+  const cfg = TANK_CFG[key];
+  const L = cfg.x1 - cfg.x0, W = cfg.z1 - cfg.z0, H = cfg.rim - DECK.top;
+  const g = new THREE.Group(); g.position.set((cfg.x0 + cfg.x1) / 2, DECK.top, (cfg.z0 + cfg.z1) / 2); scene.add(g);
+  const tk = 0.014;
+  const panes = [[L, H, tk, 0, H / 2, -W / 2], [L, H, tk, 0, H / 2, W / 2], [tk, H, W, -L / 2, H / 2, 0], [tk, H, W, L / 2, H / 2, 0]];
+  const hit = [];
+  for (const [a, b, c, x, y, z] of panes) { const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), glassMat); m.position.set(x, y, z); m.renderOrder = 5; g.add(m); hit.push(m); }
+  const base = new THREE.Mesh(new THREE.BoxGeometry(L + 0.05, 0.035, W + 0.05), frameMat); base.position.y = 0.0175; base.receiveShadow = true; base.castShadow = true; g.add(base); hit.push(base);
+  const e = 0.024;
+  for (const [x, z] of [[-L / 2, -W / 2], [L / 2, -W / 2], [-L / 2, W / 2], [L / 2, W / 2]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(e, H, e), frameMat); m.position.set(x, H / 2, z); m.castShadow = true; g.add(m); }
+  for (const [a, c, x, z] of [[L + e, e, 0, -W / 2], [L + e, e, 0, W / 2], [e, W + e, -L / 2, 0], [e, W + e, L / 2, 0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(a, e, c), frameMat); m.position.set(x, H, z); m.castShadow = true; g.add(m); }
+  // 砂利
+  const nG = Math.round(L * W * 260);
+  const grav = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 0.7, flatShading: true }), nG);
+  const mm = new THREE.Matrix4(), col = new THREE.Color();
+  for (let i = 0; i < nG; i++) {
+    const s = rand(0.014, 0.03); mm.makeRotationFromEuler(new THREE.Euler(rand(0, 6), rand(0, 6), rand(0, 6))); mm.scale(new V3(s, s * 0.7, s)); mm.setPosition(rand(-L / 2 + 0.03, L / 2 - 0.03), 0.04, rand(-W / 2 + 0.03, W / 2 - 0.03));
+    grav.setMatrixAt(i, mm); col.setHSL(rand(0.05, 0.12), rand(0.2, 0.5), rand(0.45, 0.8)); grav.setColorAt(i, col);
+  }
+  g.add(grav);
+  // 水草
+  const weedMat = new THREE.MeshStandardMaterial({ color: '#3c8f3a', roughness: 0.6 });
+  for (let i = 0; i < Math.round(L * 5); i++) {
+    const x = rand(-L / 2 + 0.06, L / 2 - 0.06), z = -W / 2 + rand(0.05, 0.2), hh = rand(0.2, H * 0.75);
+    const curve = new THREE.CatmullRomCurve3([new V3(x, 0.04, z), new V3(x + rand(-0.04, 0.04), hh * 0.4, z + rand(-0.03, 0.03)), new V3(x + rand(-0.06, 0.06), hh * 0.75, z + rand(-0.04, 0.04)), new V3(x + rand(-0.06, 0.06), hh, z)]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.009, 5), weedMat));
+  }
+  const water = new THREE.Mesh(new THREE.BoxGeometry(L - 0.03, 1, W - 0.03).translate(0, 0.5, 0), tankWaterMat); water.position.y = 0.035; water.renderOrder = 4; g.add(water);
+  const surf = new THREE.Mesh(new THREE.PlaneGeometry(L - 0.03, W - 0.03).rotateX(-Math.PI / 2), tankSurfMat); surf.renderOrder = 4; g.add(surf);
+  return { key, cfg, group: g, L, W, H, level: cfg.water0, water, surf, hit, fish: [], overflow: 0 };
+}
+const tanks = { small: makeTank('small'), big: makeTank('big') };
+tanks.big.group.visible = false; tanks.big.group.scale.setScalar(0.001);
+function tankWorld(t) { const c = t.cfg; return { x0: c.x0, x1: c.x1, z0: c.z0, z1: c.z1, rim: c.rim, level: t.level }; }
+function updateTankVisual(t) {
+  const lv = t.level - DECK.top - 0.035;
+  t.water.scale.y = Math.max(0.01, lv); t.surf.position.y = 0.035 + lv;
+}
+
+// =====================================================================
+// 金魚（3Dメッシュ）
+// =====================================================================
+const FISH_COLORS = {
+  s: { fin: '#ff6b2c' }, f: { fin: '#ffe9dc' }, b: { fin: '#ff7a3a' }
+};
+function buildBodyGeo(type) {
+  const geo = new THREE.SphereGeometry(0.5, 32, 20);
+  const pos = geo.attributes.position, n = pos.count, cols = new Float32Array(n * 3);
+  const cA = new THREE.Color(), cB = new THREE.Color(), cW = new THREE.Color('#fff4e8'), cR = new THREE.Color('#e5261b'), cK = new THREE.Color('#231d1b'), c = new THREE.Color();
+  const round = type === 'b' ? 1.2 : 1.0;
+  for (let i = 0; i < n; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const back = Math.pow(Math.max(0, -x) / 0.5, 1.6);
+    const s = 1 - 0.5 * back;
+    let yy = y * 0.52 * round * s, zz = z * 0.4 * round * s;
+    if (yy > 0) yy *= 1.1;
+    pos.setXYZ(i, type === 'b' ? x * 0.92 : x, yy, zz);
+    const tY = clamp((y / 0.5 + 1) / 2, 0, 1);
+    if (type === 's') { cA.set('#ff4410'); cB.set('#ffc27c'); c.copy(cB).lerp(cA, smooth((tY - 0.25) / 0.5)); }
+    else if (type === 'f') { const nn = Math.sin(x * 11 + 1.3) * Math.sin(z * 9 + y * 7) + Math.sin(x * 5 - 2 + y * 3); c.copy(nn > 0.15 && tY > 0.38 ? cR : cW); }
+    else { const nn = Math.sin(x * 9 + 2) * Math.cos(z * 8 + y * 6) + 0.6 * Math.sin(x * 15 + z * 5); c.set('#ff561a'); if (nn < -0.45) c.copy(cW); if (Math.sin(x * 21 + y * 13) * Math.sin(z * 17 + x * 9) > 0.72 && tY > 0.42) c.copy(cK); if (tY < 0.25) c.lerp(cW, 0.55); }
+    cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+const BODY_GEO = { s: buildBodyGeo('s'), f: buildBodyGeo('f'), b: buildBodyGeo('b') };
+const TAIL_GEO = (() => {
+  const sh = new THREE.Shape(); sh.moveTo(0, 0);
+  sh.bezierCurveTo(-0.15, 0.12, -0.35, 0.36, -0.52, 0.3); sh.quadraticCurveTo(-0.38, 0.12, -0.42, 0.0);
+  sh.quadraticCurveTo(-0.38, -0.12, -0.52, -0.3); sh.bezierCurveTo(-0.35, -0.36, -0.15, -0.12, 0, 0);
+  const g = new THREE.ShapeGeometry(sh, 14); const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, 0.05 * Math.sin(-p.getX(i) * 5) * Math.abs(p.getY(i)) * 3);
+  g.computeVertexNormals(); return g;
+})();
+const DORSAL_GEO = (() => { const sh = new THREE.Shape(); sh.moveTo(-0.22, 0); sh.quadraticCurveTo(-0.12, 0.24, 0.1, 0.12); sh.lineTo(0.14, 0); sh.lineTo(-0.22, 0); return new THREE.ShapeGeometry(sh, 8); })();
+const PEC_GEO = (() => { const sh = new THREE.Shape(); sh.absellipse(0, 0, 0.09, 0.045, 0, Math.PI * 2); return new THREE.ShapeGeometry(sh, 10).translate(-0.07, 0, 0); })();
+const EYE_GEO = new THREE.SphereGeometry(0.062, 14, 10), HL_GEO = new THREE.SphereGeometry(0.022, 8, 6), HOOD_GEO = new THREE.IcosahedronGeometry(0.15, 2);
+const fishBodyMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.05, clearcoat: 0.9, clearcoatRoughness: 0.15 });
+const EYE_MAT = new THREE.MeshPhysicalMaterial({ color: '#121212', roughness: 0.08, clearcoat: 1 });
+const HL_MAT = new THREE.MeshBasicMaterial({ color: '#ffffff' });
+const HOOD_MAT = new THREE.MeshPhysicalMaterial({ color: '#ff6a22', roughness: 0.5, clearcoat: 0.6 });
+const FIN_MAT = {};
+for (const k of ['s', 'f', 'b']) FIN_MAT[k] = new THREE.MeshPhysicalMaterial({ color: FISH_COLORS[k].fin, transparent: true, opacity: 0.82, roughness: 0.45, side: THREE.DoubleSide, sheen: 0.5, sheenColor: new THREE.Color('#ffd2b0') });
+function makeFishMesh(type) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(BODY_GEO[type], fishBodyMat); body.castShadow = true; g.add(body);
+  const tail = new THREE.Group(); tail.position.set(-0.4, 0, 0); g.add(tail);
+  const tl = type === 'b' ? 1.35 : (type === 'f' ? 1.15 : 1.0);
+  for (const sg of [-1, 1]) { const t = new THREE.Mesh(TAIL_GEO, FIN_MAT[type]); t.rotation.x = sg * 0.42; t.scale.setScalar(tl); tail.add(t); }
+  if (type !== 'b') { const d = new THREE.Mesh(DORSAL_GEO, FIN_MAT[type]); d.position.set(0.02, 0.2, 0); g.add(d); }
+  const pecs = [];
+  for (const sg of [-1, 1]) { const p = new THREE.Mesh(PEC_GEO, FIN_MAT[type]); p.position.set(0.14, -0.1, sg * 0.16); p.rotation.set(sg * 1.0, sg * 0.5, 0); g.add(p); pecs.push(p); }
+  for (const sg of [-1, 1]) {
+    const e = new THREE.Mesh(EYE_GEO, EYE_MAT); e.position.set(0.3, 0.06, sg * 0.15); g.add(e);
+    const h = new THREE.Mesh(HL_GEO, HL_MAT); h.position.set(0.335, 0.09, sg * 0.188); g.add(h);
+  }
+  if (type === 'b') { const hd = new THREE.Mesh(HOOD_GEO, HOOD_MAT); hd.position.set(0.24, 0.13, 0); hd.scale.set(1, 0.7, 1.1); g.add(hd); }
+  g.userData.tail = tail; g.userData.pecs = pecs;
+  g.scale.setScalar(FISH_TYPES[type].len);
+  return g;
+}
+
+// =====================================================================
+// 水の流れ（チューブ）・しぶき・波紋・水の跡
+// =====================================================================
+const SR = 40, SS = 10;
+function makeTube(mat) {
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(SR * SS * 3), nor = new Float32Array(SR * SS * 3), uv = new Float32Array(SR * SS * 2), idx = [];
+  for (let i = 0; i < SR - 1; i++) for (let j = 0; j < SS; j++) { const a = i * SS + j, b = i * SS + (j + 1) % SS, c = (i + 1) * SS + j, d = (i + 1) * SS + (j + 1) % SS; idx.push(a, c, b, b, c, d); }
+  for (let i = 0; i < SR; i++) for (let j = 0; j < SS; j++) { uv[(i * SS + j) * 2] = j / SS; uv[(i * SS + j) * 2 + 1] = i / (SR - 1); }
+  geo.setIndex(idx);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.visible = false; m.renderOrder = 6; scene.add(m); return m;
+}
+const _t = new V3(), _s = new V3(), _n = new V3(), UP = new V3(0, 1, 0);
+function shapeTube(mesh, pts, w0, w1, th0, th1) {
+  const N = pts.length; if (N < 2) { mesh.visible = false; return; }
+  const pos = mesh.geometry.attributes.position.array, nor = mesh.geometry.attributes.normal.array;
+  for (let i = 0; i < SR; i++) {
+    const f = i / (SR - 1) * (N - 1), k = Math.min(N - 2, Math.floor(f)), fr = f - k, a = pts[k], b = pts[k + 1];
+    const cx = lerp(a.x, b.x, fr), cy = lerp(a.y, b.y, fr), cz = lerp(a.z, b.z, fr);
+    _t.set(b.x - a.x, b.y - a.y, b.z - a.z); if (_t.lengthSq() < 1e-10) _t.set(0, -1, 0); _t.normalize();
+    _s.crossVectors(_t, UP); if (_s.lengthSq() < 1e-6) _s.set(1, 0, 0); _s.normalize();
+    _n.crossVectors(_s, _t).normalize();
+    const u = i / (SR - 1), w = Math.max(0.002, lerp(w0, w1, u) * 0.5), th = Math.max(0.002, lerp(th0, th1, u) * 0.5);
+    for (let j = 0; j < SS; j++) {
+      const ang = j / SS * Math.PI * 2, ca = Math.cos(ang), sa = Math.sin(ang), o = (i * SS + j) * 3;
+      pos[o] = cx + _s.x * ca * w + _n.x * sa * th; pos[o + 1] = cy + _s.y * ca * w + _n.y * sa * th; pos[o + 2] = cz + _s.z * ca * w + _n.z * sa * th;
+      const nx = _s.x * ca / w + _n.x * sa / th, ny = _s.y * ca / w + _n.y * sa / th, nz = _s.z * ca / w + _n.z * sa / th, L = Math.hypot(nx, ny, nz) || 1;
+      nor[o] = nx / L; nor[o + 1] = ny / L; nor[o + 2] = nz / L;
+    }
+  }
+  mesh.geometry.attributes.position.needsUpdate = true; mesh.geometry.attributes.normal.needsUpdate = true; mesh.visible = true;
+}
+const pourMat = M.water.clone(); pourMat.normalMap = cloneTex(waterN, 1, 5);
+const pourTube = makeTube(pourMat);
+const kakehiMat = M.water.clone(); kakehiMat.normalMap = cloneTex(waterN, 1, 3);
+const kakehiTube = makeTube(kakehiMat);
+const xferTube = makeTube(pourMat);
+
+// しぶき
+const DROP_N = 480;
+const dropMat = new THREE.MeshPhysicalMaterial({ color: '#d8f3ff', transparent: true, opacity: 0.75, roughness: 0.02, metalness: 0, clearcoat: 1, envMapIntensity: 2, depthWrite: false });
+const dropMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), dropMat, DROP_N);
+dropMesh.frustumCulled = false; dropMesh.renderOrder = 7; scene.add(dropMesh);
+const drops = []; for (let i = 0; i < DROP_N; i++) drops.push({ p: new V3(), v: new V3(), life: 0, s: 0 });
+let dropCursor = 0;
+function spawnDrop(p, v, s) { const d = drops[dropCursor]; dropCursor = (dropCursor + 1) % DROP_N; d.p.copy(p); d.v.copy(v); d.life = 2.0; d.s = s; }
+function splashAt(p, n, speed, size) { for (let i = 0; i < n; i++) { const a = rand(0, 6.283); spawnDrop(p, new V3(Math.cos(a) * rand(0.2, 1) * speed, rand(0.5, 1.4) * speed, Math.sin(a) * rand(0.2, 1) * speed), rand(0.5, 1) * size); } }
+
+// 波紋
+const ripples = [];
+const rippleGeo = new THREE.TorusGeometry(1, 0.03, 4, 48);
+for (let i = 0; i < 32; i++) { const m = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 8; scene.add(m); ripples.push({ m, t: 0, dur: 1, s0: 0.02, s1: 0.3 }); }
+let rippleCursor = 0;
+function spawnRipple(x, y, z, s1, dur) { const r = ripples[rippleCursor]; rippleCursor = (rippleCursor + 1) % ripples.length; r.m.position.set(x, y + 0.004, z); r.t = 0; r.dur = dur || 1.1; r.s1 = s1 || 0.3; r.m.visible = true; }
+
+// 水の跡（縁台に溜まる）
+const wetGeos = [0, 1, 2, 3].map(k => {
+  const g = new THREE.CircleGeometry(1, 36); const p = g.attributes.position;
+  for (let i = 1; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), a = Math.atan2(y, x); const r = 1 + 0.18 * Math.sin(a * 3 + k * 2) + 0.1 * Math.sin(a * 7 + k) + 0.06 * Math.sin(a * 11 + k * 3); p.setXY(i, Math.cos(a) * r, Math.sin(a) * r); }
+  return g.rotateX(-Math.PI / 2);
+});
+const wets = [];
+const WET_MAX = 150;
+function wetBlocked(x, z) {
+  for (const t of [tanks.small, tanks.big]) { if (!t.group.visible || t.group.scale.x < 0.9) continue; const c = t.cfg; if (x > c.x0 - 0.03 && x < c.x1 + 0.03 && z > c.z0 - 0.03 && z < c.z1 + 0.03 && Math.abs(t.group.position.y - DECK.top) < 0.01) return true; }
+  return false;
+}
+function addWet(x, z, amt, stretch) {
+  if (!onDeck(x, z) || wetBlocked(x, z)) return;
+  let best = null, bd = 0.11;
+  for (const w of wets) { const d = Math.hypot(w.x - x, w.z - z); if (d < bd) { bd = d; best = w; } }
+  if (!best && wets.length >= WET_MAX) { bd = 1e9; for (const w of wets) { const d = Math.hypot(w.x - x, w.z - z); if (d < bd) { bd = d; best = w; } } }
+  if (best) { best.area += amt; best.x = lerp(best.x, x, 0.04); best.z = lerp(best.z, z, 0.04); return; }
+  const mat = new THREE.MeshStandardMaterial({ color: '#24160b', transparent: true, opacity: 0.4, roughness: 0.05, metalness: 0, envMapIntensity: 1.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const m = new THREE.Mesh(wetGeos[(Math.random() * 4) | 0], mat);
+  m.position.set(x, DECK.top + 0.002 + wets.length * 0.00002, z); m.rotation.y = rand(0, 6.28); m.receiveShadow = true; m.renderOrder = 1; scene.add(m);
+  const w = { x, z, area: amt, m, sx: stretch ? 1.6 : rand(0.85, 1.2) };
+  wets.push(w); updateWetMesh(w);
+}
+function updateWetMesh(w) {
+  const r = Math.min(0.34, 0.025 + Math.sqrt(w.area) * 1.25);
+  w.m.scale.set(r * w.sx, 1, r); w.m.position.x = w.x; w.m.position.z = w.z;
+  w.m.material.opacity = 0.3 + Math.min(0.38, w.area * 9);
+}
+
+// =====================================================================
+// 状態
+// =====================================================================
+const bowl = {
+  tilt: new V2(), tvel: new V2(), target: new V2(), alpha: 0, dir: new V2(1, 0), omega: 0, omegaIn: 0, prevTA: 0, slosh: 0, D: 0,
+  state: 'READY', capT: 0, capA0: 0, capDir: new V2(1, 0), yVisSm: P.y, lastFlow: computeFlow(0, 0, 0)
+};
+const B = { q: new THREE.Quaternion(), up: new V3(0, 1, 0), c: new V3(), rl: new V3(), yVis: P.y, rho: R_RIM, lipT: R_RIM, alpha: 0, d: new V2(1, 0), flow: computeFlow(0, 0, 0) };
+const game = { stage: 0, state: 'PLAY', spawned: 0, spawnT: SPAWN_INTERVAL - 0.6, stageT: 0, clearT: 0, xferT: 0, xferPoured: false, finaleT: 0, everTilted: false, idleT: 0, caught: 0, lost: 0, log: [] };
+const fishes = [];
+const stageFish = [[], [], []];
+let activeTank = tanks.small;
+
+// HUD
+const rowsEl = document.getElementById('rows');
+const FISH_SVG = '<svg viewBox="0 0 30 20"><path d="M2.5 10C6 4.5 13 3.5 18.5 6.5L26 2l-2.2 8 2.2 8-7.5-4.5C13 16.5 6 15.5 2.5 10z" fill="currentColor" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/><circle cx="7.5" cy="9" r="1.4" fill="#1a1a1a"/></svg>';
+const rowEls = STAGES.map((st, i) => { const r = document.createElement('div'); r.className = 'row'; for (let j = 0; j < st.fish.length; j++) { const s = document.createElement('span'); s.className = 'tk'; s.innerHTML = FISH_SVG; r.appendChild(s); } rowsEl.appendChild(r); return r; });
+const stEls = [...document.querySelectorAll('.st')];
+function refreshHud() {
+  stEls.forEach((e, i) => { e.classList.toggle('on', i === game.stage && game.state !== 'FINALE'); e.classList.toggle('done', i < game.stage || game.state === 'FINALE' || (i === game.stage && (game.state === 'CLEAR' || game.state === 'XFER'))); });
+  rowEls.forEach((r, i) => r.classList.toggle('show', game.state === 'FINALE' || i === game.stage));
+}
+function markToken(f, kind) { const el = rowEls[f.stage].children[f.token]; if (el) el.classList.add(kind); if (kind === 'caught') game.caught++; else game.lost++; }
+refreshHud();
+
+// ---------- 音（WebAudio 合成のみ） ----------
+let actx = null, noiseBuf = null, pourGain = null, master = null;
+function ensureAudio() {
+  try {
+    if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    master = actx.createGain(); master.gain.value = 0.7; master.connect(actx.destination);
+    noiseBuf = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = actx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.7;
+    pourGain = actx.createGain(); pourGain.gain.value = 0;
+    src.connect(bp); bp.connect(pourGain); pourGain.connect(master); src.start();
+  } catch (e) { actx = null; }
+}
+function tone(f0, f1, dur, vol, type) {
+  if (!actx) return; const t = actx.currentTime; const o = actx.createOscillator(); const g = actx.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+}
+function noiseBurst(freq, dur, vol) {
+  if (!actx) return; const t = actx.currentTime; const s = actx.createBufferSource(); s.buffer = noiseBuf;
+  const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2; const g = actx.createGain();
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t, rand(0, 1)); s.stop(t + dur + 0.02);
+}
+const sfx = {
+  plop: () => { tone(rand(520, 700), 180, 0.16, 0.25); noiseBurst(1400, 0.12, 0.08); },
+  catch: () => { tone(880, 880, 0.18, 0.18, 'triangle'); setTimeout(() => tone(1320, 1320, 0.28, 0.16, 'triangle'), 90); },
+  splashBig: () => { noiseBurst(700, 0.5, 0.35); tone(300, 90, 0.3, 0.2); },
+  escape: () => { tone(500, 260, 0.25, 0.12, 'triangle'); noiseBurst(1000, 0.25, 0.12); },
+  capsize: () => { tone(140, 50, 0.5, 0.35, 'triangle'); noiseBurst(500, 0.9, 0.4); },
+  clear: () => { [660, 880, 1100, 1320].forEach((f, i) => setTimeout(() => tone(f, f, 0.3, 0.14, 'triangle'), i * 110)); }
+};
+
+// =====================================================================
+// 金魚の生成と状態遷移
+// =====================================================================
+function spawnFish() {
+  const st = STAGES[game.stage]; const idx = game.spawned++;
+  const type = st.fish[idx];
+  const f = { type, cfg: FISH_TYPES[type], mesh: makeFishMesh(type), state: 'DROP', pos: OUTLET.clone(), vel: new V3(), yaw: 0, pitch: 0, phase: rand(0, 6), wag: 1, stage: game.stage, token: idx, wx: 0, wz: 0, wanderT: 0, dartT: 0, local: new V3(), lvel: new V3(), tgt: new V3(), path: null, pathT: 0, outcome: null, reason: null };
+  const toC = new V3(P.x - OUTLET.x, 0, P.z - OUTLET.z).normalize();
+  f.vel.set(toC.x * 0.55, 0.3, toC.z * 0.55);
+  f.yaw = Math.atan2(-toC.z, toC.x);
+  scene.add(f.mesh); fishes.push(f); stageFish[game.stage].push(f);
+  noiseBurst(2200, 0.15, 0.05);
+}
+function bowlCount() { let n = 0; for (const f of fishes) if (f.state === 'DROP' || f.state === 'BOWL') n++; return n; }
+function pickBowlWander(f) {
+  const a = rand(0, 6.283), r = Math.sqrt(Math.random()) * B.rho * 0.7;
+  f.wx = B.c.x + Math.cos(a) * r; f.wz = B.c.z + Math.sin(a) * r;
+  f.wanderT = f.cfg.dart ? rand(0.35, 0.9) : rand(1.2, 2.6);
+  if (f.cfg.dart && Math.random() < 0.55) f.dartT = 0.35;
+}
+function startFlight(f, p0, v0, tk) {
+  const res = predictOutcome(p0, v0, tk, true);
+  f.state = 'FLY'; f.path = res.path; f.pathT = 0; f.outcome = res;
+  f.pos.copy(p0);
+  return res;
+}
+// お椀の縁から金魚が出る（連鎖1: 流速 u が踏ん張り T/K を超えた → 飛ぶ → 着地で運命）
+function exitBowl(f, lat) {
+  const d = B.d, flow = B.flow;
+  const perpX = -d.y, perpZ = d.x;
+  const p0 = rimLowPoint(B.alpha, d, new V3());
+  const l = clamp(lat, -0.22, 0.22);
+  p0.x += d.x * 0.012 + perpX * l; p0.z += d.y * 0.012 + perpZ * l; p0.y += 0.025 + R_RIM * Math.sin(B.alpha) * (1 - Math.sqrt(Math.max(0, 1 - (l / R_RIM) ** 2)));
+  const v0 = exitVelocity(d, flow, f.cfg.exitK, new V3());
+  if (f.cfg.dart && f.dartT > 0) { const vd = Math.max(0, f.vel.x * d.x + f.vel.z * d.y) * 0.6; v0.x += d.x * vd; v0.z += d.y * vd; } // 速い金魚は勢いよく飛び出す
+  v0.x += perpX * f.vel.dot(new V3(perpX, 0, perpZ)) * 0.3; v0.z += perpZ * f.vel.dot(new V3(perpX, 0, perpZ)) * 0.3;
+  const tk = tankWorld(activeTank);
+  const res = startFlight(f, p0, v0, tk);
+  f.reason = reasonOf(res, d, tk);
+  game.log.push({ t: +game.stageT.toFixed(2), alphaDeg: +(B.alpha / DEG).toFixed(1), omega: +bowl.slosh.toFixed(2), dirDeg: +(Math.atan2(d.y, d.x) / DEG).toFixed(0), vw: +flow.vw.toFixed(2), state: f.reason });
+  splashAt(p0, 4, 0.6, 0.012);
+  noiseBurst(1600, 0.18, 0.1);
+}
+function enterTank(f, tank, worldP) {
+  f.state = 'TANK'; f.tank = tank;
+  f.local.copy(worldP).sub(tank.group.position);
+  f.lvel.set(rand(-0.1, 0.1), -0.55, rand(-0.1, 0.1));
+  f.tgt.set(rand(-tank.L / 2 + 0.08, tank.L / 2 - 0.08), rand(0.08, tank.level - DECK.top - 0.1), rand(-tank.W / 2 + 0.08, tank.W / 2 - 0.08));
+  f.wanderT = rand(1, 2.5);
+  if (!tank.fish.includes(f)) tank.fish.push(f);
+  tank.level += 0.0015;
+  spawnRipple(worldP.x, tank.level, worldP.z, 0.22, 0.9);
+  splashAt(new V3(worldP.x, tank.level, worldP.z), 8, 0.9, 0.012);
+  // 連鎖: 新入りが来ると水槽の仲間が散る
+  for (const o of tank.fish) if (o !== f && o.state === 'TANK') { o.lvel.x += rand(-0.3, 0.3); o.lvel.z += rand(-0.3, 0.3); o.wanderT = 0; }
+}
+function enterPond(f, p) {
+  f.state = 'POND'; f.pos.set(p.x, -0.16, p.z);
+  f.vel.set(rand(-0.2, 0.2), 0, rand(-0.2, 0.2)); f.wanderT = 0;
+  spawnRipple(p.x, POND_Y, p.z, 0.35, 1.3); spawnRipple(p.x, POND_Y, p.z, 0.2, 0.8);
+  splashAt(new V3(p.x, 0.01, p.z), 10, 1.0, 0.014);
+}
+function landFish(f) {
+  const res = f.outcome;
+  if (res.kind === 'tank') {
+    if (f.state !== 'XFER') markToken(f, 'caught');
+    enterTank(f, f.xferTank || activeTank, res.p); f.xferTank = null;
+    if (game.state === 'PLAY') sfx.catch(); else sfx.plop();
+  } else if (res.kind === 'deck') {
+    markToken(f, 'lost'); sfx.escape();
+    startSlide(f, res.p);
+  } else {
+    markToken(f, 'lost'); sfx.escape();
+    enterPond(f, res.p);
+  }
+}
+// 縁台に落ちた金魚は水の膜にのって最寄りの縁から池へ滑り込む（乾いた床で跳ねない）
+function startSlide(f, p) {
+  addWet(p.x, p.z, 0.012);
+  splashAt(new V3(p.x, DECK.top + 0.01, p.z), 8, 0.8, 0.012);
+  if (!onDeck(p.x, p.z)) { enterPond(f, p); return; }
+  const tk = activeTank.cfg;
+  const cands = [];
+  cands.push([DECK.x1 - p.x, new V3(DECK.x1 + 0.02, DECK.top, p.z), new V3(1, 0, 0)]);
+  cands.push([p.z - DECK.z0, new V3(p.x, DECK.top, DECK.z0 - 0.02), new V3(0, 0, -1)]);
+  cands.push([DECK.z1 - p.z, new V3(p.x, DECK.top, DECK.z1 + 0.02), new V3(0, 0, 1)]);
+  const blockedX0 = p.x > tk.x0 - 0.05 && p.z > tk.z0 - 0.05 && p.z < tk.z1 + 0.05 && p.x > tk.x1;
+  if (!blockedX0) cands.push([p.x - DECK.x0, new V3(DECK.x0 - 0.02, DECK.top, p.z), new V3(-1, 0, 0)]);
+  // 水槽をまたぐ経路は除く
+  const ok = cands.filter(c => { const e = c[1]; const midX = (p.x + e.x) / 2, midZ = (p.z + e.z) / 2; return !(midX > tk.x0 && midX < tk.x1 && midZ > tk.z0 && midZ < tk.z1); });
+  ok.sort((a, b) => a[0] - b[0]);
+  const c = ok[0] || cands[0];
+  f.state = 'SLIDE'; f.slideFrom = p.clone(); f.slideTo = c[1]; f.slideOut = c[2]; f.slideT = 0; f.slideDur = Math.max(0.15, c[0] / 2.2); f.wetAcc = 0;
+  f.pos.copy(p);
+}
+// 回しすぎ（連鎖3: 角度超過 → 転覆 → お椀の金魚が全員池へ → 操作不能）
+function startCapsize() {
+  bowl.state = 'CAPSIZE'; bowl.capT = 0; bowl.capA0 = bowl.alpha; bowl.capDir.copy(bowl.dir);
+  bowl.target.set(0, 0); bowl.tvel.set(0, 0);
+  if (pointerMode === 'tilt') pointerMode = null;
+  sfx.capsize();
+  const d = bowl.capDir;
+  let k = 0;
+  for (const f of fishes) {
+    if (f.state !== 'BOWL' && f.state !== 'DROP') continue;
+    // 池のどこかへ投げ出される（水槽の側には落ちない）
+    let a, tx, tz, tries = 0;
+    do { a = Math.atan2(d.y, d.x) + rand(-1.3, 1.3); const r = rand(1.1, 2.0); tx = P.x + Math.cos(a) * r; tz = P.z + Math.sin(a) * r; tries++; } while ((onDeck(tx, tz) || tx > DECK.x0 - 0.2 && Math.abs(tz) < DECK.z1 + 0.2) && tries < 40);
+    if (tries >= 40) { tx = P.x - rand(1.0, 1.8); tz = P.z + rand(-1, 1); }
+    const T = 0.7 + k * 0.06; k++;
+    const p0 = f.pos.clone();
+    const v0 = new V3((tx - p0.x) / T, (POND_Y - p0.y + 0.5 * G * T * T) / T, (tz - p0.z) / T);
+    startFlight(f, p0, v0, null);
+    f.reason = 'S_CAPSIZE';
+    game.log.push({ t: +game.stageT.toFixed(2), alphaDeg: +(bowl.alpha / DEG).toFixed(1), omega: +bowl.omega.toFixed(2), dirDeg: +(Math.atan2(d.y, d.x) / DEG).toFixed(0), vw: 0, state: 'S_CAPSIZE' });
+  }
+  const lip = rimLowPoint(Math.min(bowl.alpha, 1.2), d, new V3());
+  for (let i = 0; i < 40; i++) spawnDrop(lip, new V3(d.x * rand(0.5, 2.2) + rand(-0.5, 0.5), rand(0.2, 1.6), d.y * rand(0.5, 2.2) + rand(-0.5, 0.5)), rand(0.012, 0.03));
+}
+
+// =====================================================================
+// 入力（タップとドラッグのみ）
+// =====================================================================
+const raycaster = new THREE.Raycaster();
+const ndc = new V2();
+const pointers = new Map();
+let pointerMode = null, down = null, tiltStart = new V3(), pinch0 = 0, pinchDist0 = 0;
+function rayAt(x, y) { ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); raycaster.setFromCamera(ndc, camera); return raycaster.ray; }
+function planeHit(x, y, h, out) { const ray = rayAt(x, y); const pl = new THREE.Plane(new V3(0, 1, 0), -h); return ray.intersectPlane(pl, out); }
+const bowlSphere = new THREE.Sphere(new V3(P.x, P.y - 0.08, P.z), 0.78);
+function hitBowl(x, y) { return rayAt(x, y).intersectsSphere(bowlSphere); }
+function canTilt() { return game.state === 'PLAY' && bowl.state === 'READY'; }
+const CAM_DEFAULT = [
+  { target: new V3(0.85, 0.85, 0), dist: 4.5, az: 8 * DEG, el: 30 * DEG },
+  { target: new V3(0.85, 0.85, 0), dist: 4.5, az: 8 * DEG, el: 30 * DEG },
+  { target: new V3(1.2, 0.8, 0), dist: 5.1, az: 10 * DEG, el: 31 * DEG }
+];
+const cam = { target: CAM_DEFAULT[0].target.clone(), dist: 9, az: 40 * DEG, el: 40 * DEG };
+const camGoal = { target: CAM_DEFAULT[0].target.clone(), dist: CAM_DEFAULT[0].dist, az: CAM_DEFAULT[0].az, el: CAM_DEFAULT[0].el, zoomed: false };
+function resetCam() { const c = CAM_DEFAULT[game.stage]; camGoal.target.copy(c.target); camGoal.dist = c.dist; camGoal.az = c.az; camGoal.el = c.el; camGoal.zoomed = false; }
+function setTiltFromDrag(x, y) {
+  const h = planeHit(x, y, P.y, new V3()); if (!h) return;
+  const dx = h.x - tiltStart.x, dz = h.z - tiltStart.z;
+  let len = Math.hypot(dx, dz); len = Math.min(len, 1.2);
+  const a = Math.min(len * DRAG_GAIN, 85 * DEG);
+  let ux = bowl.target.x, uz = bowl.target.y; const ul = Math.hypot(ux, uz);
+  if (len > 0.004) { ux = dx / Math.hypot(dx, dz); uz = dz / Math.hypot(dx, dz); } else if (ul > 0) { ux /= ul; uz /= ul; } else { ux = 1; uz = 0; }
+  bowl.target.set(ux * a, uz * a);
+  if (a > 4 * DEG) { game.everTilted = true; game.idleT = 0; }
+}
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault(); ensureAudio();
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) { }
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 1) {
+    down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+    if (canTilt() && hitBowl(e.clientX, e.clientY)) {
+      const h = planeHit(e.clientX, e.clientY, P.y, new V3());
+      if (h) { pointerMode = 'tilt'; tiltStart.copy(h); }
+      else pointerMode = 'pending';
+    } else pointerMode = 'pending';
+  } else if (pointers.size === 2) {
+    if (pointerMode === 'tilt') bowl.target.set(0, 0);
+    pointerMode = 'pinch';
+    const [a, b] = [...pointers.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); pinchDist0 = camGoal.dist;
+  }
+});
+canvas.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) return;
+  const prev = pointers.get(e.pointerId);
+  const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointerMode === 'tilt' && down && e.pointerId === down.id) { if (bowl.state === 'READY') setTiltFromDrag(e.clientX, e.clientY); }
+  else if (pointerMode === 'pending' && down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) pointerMode = 'orbit';
+  if (pointerMode === 'orbit') { camGoal.az -= dx * 0.006; camGoal.el = clamp(camGoal.el + dy * 0.004, 10 * DEG, 72 * DEG); }
+  else if (pointerMode === 'pinch' && pointers.size >= 2) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0 > 0) camGoal.dist = clamp(pinchDist0 * pinch0 / d, 2.0, 10); }
+});
+function endPointer(e) {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+  if (pointerMode === 'tilt' && down && e.pointerId === down.id) bowl.target.set(0, 0);
+  if (pointerMode === 'pending' && down && e.pointerId === down.id && performance.now() - down.t < 400) handleTap(e.clientX, e.clientY);
+  if (pointers.size === 0) { pointerMode = null; down = null; }
+  else if (pointerMode === 'pinch' && pointers.size === 1) pointerMode = 'orbit-wait';
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('wheel', e => { e.preventDefault(); camGoal.dist = clamp(camGoal.dist * (1 + Math.sign(e.deltaY) * 0.08), 2.0, 10); }, { passive: false });
+function handleTap(x, y) {
+  const ray = rayAt(x, y);
+  raycaster.ray.copy(ray);
+  const hits = raycaster.intersectObjects([...activeTank.hit], false);
+  if (hits.length) {
+    if (camGoal.zoomed) resetCam();
+    else { const c = activeTank.group.position; camGoal.target.set(c.x, DECK.top + activeTank.H * 0.5, c.z); camGoal.dist = activeTank.key === 'big' ? 3.0 : 2.3; camGoal.el = 22 * DEG; camGoal.zoomed = true; }
+  } else if (!hitBowl(x, y)) resetCam();
+}
+document.getElementById('again').addEventListener('click', () => location.reload());
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+// =====================================================================
+// 更新
+// =====================================================================
+const tmpV = new V3(), tmpV2 = new V3(), tmpQ = new THREE.Quaternion(), tmpM = new THREE.Matrix4();
+function tiltQuat(alpha, d, out) { return out.setFromAxisAngle(tmpV.set(d.y, 0, -d.x), alpha); }
+
+function updateBowl(dt) {
+  const b = bowl;
+  if (b.state === 'READY') {
+    const n = Math.max(1, Math.ceil(dt / 0.006)), h = dt / n, K = 420, C = 2 * Math.sqrt(K) * 0.95;
+    const prevA = b.alpha;
+    for (let i = 0; i < n; i++) {
+      b.tvel.x += (K * (b.target.x - b.tilt.x) - C * b.tvel.x) * h; b.tvel.y += (K * (b.target.y - b.tilt.y) - C * b.tvel.y) * h;
+      b.tilt.x += b.tvel.x * h; b.tilt.y += b.tvel.y * h;
+    }
+    const a = b.tilt.length(); b.alpha = a; if (a > 1e-4) b.dir.set(b.tilt.x / a, b.tilt.y / a);
+    const w = (a - prevA) / Math.max(dt, 1e-3);
+    b.omega += (w - b.omega) * (1 - Math.exp(-dt * 30));
+    if (a > ALPHA_CAP) startCapsize();
+  }
+  let flow;
+  if (b.state === 'READY') {
+    // 速く傾けた勢いは水の揺れとして残る（立ち上がり速く、約1秒で減衰）
+    const aT = b.target.length(), wT = (aT - b.prevTA) / Math.max(dt, 1e-3); b.prevTA = aT; // 指が傾きを増やす速さ
+    b.omegaIn += (wT - b.omegaIn) * (1 - Math.exp(-dt * 20));
+    const wp = Math.max(0, b.omega, b.omegaIn);
+    if (wp > b.slosh) b.slosh += (wp - b.slosh) * (1 - Math.exp(-dt * 25)); else b.slosh *= Math.exp(-dt / SLOSH_TAU);
+    flow = computeFlow(b.alpha, b.slosh, b.D);
+    b.D = clamp(b.D + (flow.q - REFILL) * dt, 0, 0.32);
+  } else {
+    flow = computeFlow(0, 0, 0);
+    if (b.state === 'CAPSIZE') {
+      b.capT += dt; const t = b.capT; let a;
+      if (t < 0.45) a = lerp(b.capA0, 125 * DEG, smooth(t / 0.45));
+      else if (t < 1.5) a = 125 * DEG + Math.sin(t * 9) * 3 * DEG * (1.5 - t);
+      else if (t < 2.3) a = lerp(125 * DEG, 0, smooth((t - 1.5) / 0.8));
+      else { a = 0; b.state = 'REFILL'; }
+      b.alpha = a; b.dir.copy(b.capDir); b.omega = 0; b.slosh = 0; b.D = 0.32;
+    } else if (b.state === 'REFILL') {
+      b.alpha = 0; b.D -= dt * 0.22;
+      if (b.D <= 0) { b.D = 0; b.state = 'READY'; b.tilt.set(0, 0); b.tvel.set(0, 0); b.target.set(0, 0); }
+    }
+  }
+  b.lastFlow = flow;
+  // 幾何
+  tiltQuat(b.alpha, b.dir, B.q);
+  B.up.set(0, 1, 0).applyQuaternion(B.q);
+  B.c.copy(P).addScaledVector(B.up, H0);
+  B.alpha = b.alpha; B.d.copy(b.dir); B.flow = flow;
+  rimLowPoint(Math.min(b.alpha, Math.PI / 2), b.dir, B.rl);
+  B.lipT = R_RIM * Math.cos(b.alpha);
+  const yW = P.y - b.D;
+  let yT = yW;
+  if (b.state === 'READY' && b.alpha > ALPHA_EPS) yT = Math.min(yW, B.rl.y + clamp(0.35 * flow.h, 0.004, 0.04));
+  if (b.state === 'CAPSIZE') yT = B.c.y - RS - 0.05;
+  const k = yT < b.yVisSm ? 14 : 3;
+  b.yVisSm += (yT - b.yVisSm) * (1 - Math.exp(-dt * k));
+  if (b.state === 'REFILL') b.yVisSm = Math.min(b.yVisSm, yW);
+  B.yVis = b.yVisSm;
+  const dy = B.yVis - B.c.y; B.rho = dy > -RS ? Math.sqrt(RS * RS - dy * dy) : 0;
+
+  // 見た目
+  let shake = 0;
+  if (b.state === 'READY' && b.alpha > 42 * DEG) shake = (b.alpha - 42 * DEG) / (18 * DEG);
+  bowlGroup.position.copy(P);
+  if (shake > 0) bowlGroup.position.add(tmpV.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(0.006 * shake));
+  bowlGroup.quaternion.copy(B.q);
+  goldMat.emissive.setRGB(shake * 0.9, shake * 0.12, 0);
+  // 水面
+  if (B.rho > 0.02 && b.state !== 'CAPSIZE') {
+    bowlWater.visible = true;
+    bowlWater.position.set(B.c.x, B.yVis + Math.sin(simT * 3.1) * 0.002, B.c.z);
+    const slosh = clamp(b.omega * 0.04 + b.slosh * 0.03 * Math.sin(simT * 11), -0.14, 0.14);
+    bowlWater.quaternion.setFromAxisAngle(tmpV.set(b.dir.y, 0, -b.dir.x), slosh);
+    bowlWater.scale.set(B.rho, 1, B.rho);
+    const off = tmpV2.copy(B.up).multiplyScalar(0.015).add(P);
+    bowlClip.setFromNormalAndCoplanarPoint(tmpV.copy(B.up).negate(), off);
+    const nm = bowlWaterMat.normalMap; nm.offset.x -= b.dir.x * flow.vw * dt * 0.25 + dt * 0.01; nm.offset.y += b.dir.y * flow.vw * dt * 0.25;
+  } else bowlWater.visible = false;
+  // 紐
+  for (let i = 0; i < 3; i++) {
+    const ph = STRING_PHI[i];
+    const rp = tmpV.set(R_RIM * Math.cos(ph), 0.005, R_RIM * Math.sin(ph)).applyQuaternion(B.q).add(bowlGroup.position);
+    const dir = tmpV2.subVectors(rp, APEX); const len = dir.length();
+    strings[i].position.copy(APEX).addScaledVector(dir, 0.5);
+    strings[i].quaternion.setFromUnitVectors(UP, dir.normalize());
+    strings[i].scale.set(1, len, 1);
+    stringKnots[i].position.copy(rp);
+  }
+}
+
+// 注ぎ口の水流（連鎖2: 注いだ水 → 水槽の水位 → あふれ → 縁台の水の跡）
+let dropAcc = 0, rimSprayAcc = 0;
+function updatePour(dt) {
+  const b = bowl, flow = B.flow;
+  if (b.state === 'READY' && b.alpha > ALPHA_EPS && flow.h > 0) {
+    const d = B.d;
+    const p0 = B.rl.clone(); p0.x += d.x * 0.012; p0.z += d.y * 0.012; p0.y += 0.012;
+    const v0 = new V3(d.x * flow.vw, 0.12 * flow.vw, d.y * flow.vw);
+    const tk = tankWorld(activeTank);
+    const res = predictOutcome(p0, v0, tk, true);
+    const hh = Math.min(flow.h, 0.3);
+    const w0 = 0.05 + Math.min(0.32, 1.4 * hh), th0 = 0.008 + 0.07 * hh;
+    shapeTube(pourTube, res.path, w0, w0 * 0.45, th0, th0 * 0.8 + 0.004);
+    pourMat.opacity = clamp(0.35 + hh * 2.5, 0.35, 0.72);
+    pourMat.normalMap.offset.y -= dt * (1 + flow.vw);
+    // 着地点の効果
+    const L = res.p; const q = flow.q;
+    dropAcc += dt * (3 + 60 * q);
+    while (dropAcc > 1) { dropAcc -= 1; spawnDrop(L, new V3(rand(-0.6, 0.6) + d.x * 0.3, rand(0.3, 1.2) * (0.6 + flow.vw * 0.3), rand(-0.6, 0.6) + d.y * 0.3), rand(0.008, 0.016)); }
+    if (Math.random() < dt * (3 + q * 20)) spawnRipple(L.x, res.kind === 'tank' ? activeTank.level : (res.kind === 'deck' ? DECK.top : POND_Y), L.z, 0.12 + q * 0.5, 0.8);
+    if (res.kind === 'tank') addTankWater(activeTank, q * dt * 0.06 + 0.0004 * dt);
+    else if (res.kind === 'deck') addWet(L.x, L.z, q * dt * 0.5 + 0.0006 * dt);
+    if (pourGain) pourGain.gain.value = lerp(pourGain.gain.value, clamp(0.04 + q * 1.6, 0, 0.45), 0.2);
+    // 速く回すと縁から水がしぶく（荒い操作ほど水の跡が増える）
+    if (b.slosh > 1.6) {
+      rimSprayAcc += dt * (b.slosh - 1.6) * 30;
+      while (rimSprayAcc > 1) { rimSprayAcc -= 1; const a = rand(-1.2, 1.2), ca = Math.cos(a), sa = Math.sin(a); const sx = d.x * ca - d.y * sa, sz = d.x * sa + d.y * ca; spawnDrop(new V3(P.x + sx * R_RIM, B.rl.y + 0.04, P.z + sz * R_RIM), new V3(sx * rand(1, 2.6) * (b.slosh * 0.4), rand(0.4, 1.4), sz * rand(1, 2.6) * (b.slosh * 0.4)), rand(0.01, 0.02)); }
+    }
+  } else if (b.state === 'CAPSIZE' && b.capT < 0.75) {
+    const d = b.capDir, lip = rimLowPoint(Math.min(b.alpha, 1.45), d, new V3());
+    const v0 = new V3(d.x * 1.3, -0.4, d.y * 1.3);
+    const res = predictOutcome(lip, v0, null, true);
+    const k = 1 - b.capT / 0.75;
+    shapeTube(pourTube, res.path, 0.36 * k + 0.05, 0.2 * k + 0.03, 0.08 * k + 0.01, 0.05 * k + 0.01);
+    pourMat.opacity = 0.7;
+    if (Math.random() < dt * 30) spawnDrop(res.p, new V3(rand(-1, 1), rand(0.5, 1.8), rand(-1, 1)), rand(0.01, 0.025));
+    if (Math.random() < dt * 8) spawnRipple(res.p.x, POND_Y, res.p.z, 0.5, 1.2);
+    if (pourGain) pourGain.gain.value = 0.5 * k;
+  } else {
+    pourTube.visible = false;
+    if (pourGain) pourGain.gain.value *= 0.8;
+  }
+}
+function addTankWater(t, v) {
+  t.level += v / (t.L * t.W);
+  const maxL = t.cfg.rim - 0.012;
+  if (t.level > maxL) {
+    const ex = t.level - maxL; t.level = maxL; t.overflow += ex;
+    // あふれた水は縁から縁台へ
+    const n = Math.min(6, 1 + Math.floor(ex * 4000));
+    for (let i = 0; i < n; i++) {
+      const c = t.cfg, side = (Math.random() * 4) | 0;
+      let x = rand(c.x0, c.x1), z = rand(c.z0, c.z1);
+      if (side === 0) x = c.x0 - 0.02; else if (side === 1) x = c.x1 + 0.02; else if (side === 2) z = c.z0 - 0.02; else z = c.z1 + 0.02;
+      const out = side === 0 ? [-1, 0] : side === 1 ? [1, 0] : side === 2 ? [0, -1] : [0, 1];
+      spawnDrop(new V3(x, c.rim, z), new V3(out[0] * rand(0.1, 0.4), rand(0, 0.2), out[1] * rand(0.1, 0.4)), rand(0.008, 0.014));
+    }
+  }
+}
+function updateKakehi(dt) {
+  const wobble = Math.sin(simT * 7) * 0.003;
+  let impactY;
+  if (bowl.state === 'CAPSIZE') impactY = P.y + 0.25; else impactY = Math.max(B.yVis, P.y - 0.3);
+  const pipeDir = new V3().subVectors(OUTLET, KAKEHI_A).normalize();
+  const s = OUTLET.clone().addScaledVector(pipeDir, 0.06);
+  const pts = [s, new V3(s.x + pipeDir.x * 0.05, s.y - 0.06, s.z + pipeDir.z * 0.05), new V3(s.x + pipeDir.x * 0.07 + wobble, (s.y + impactY) / 2, s.z + pipeDir.z * 0.07), new V3(s.x + pipeDir.x * 0.075, impactY, s.z + pipeDir.z * 0.075)];
+  shapeTube(kakehiTube, pts, 0.04, 0.022, 0.03, 0.018);
+  kakehiMat.normalMap.offset.y -= dt * 2.5;
+  if (Math.random() < dt * 3) spawnRipple(pts[3].x, impactY, pts[3].z, 0.12, 0.7);
+  if (Math.random() < dt * 8) spawnDrop(pts[3], new V3(rand(-0.4, 0.4), rand(0.3, 0.8), rand(-0.4, 0.4)), rand(0.006, 0.01));
+}
+
+function updateDrops(dt) {
+  const tk = tankWorld(activeTank);
+  for (let i = 0; i < DROP_N; i++) {
+    const d = drops[i];
+    if (d.life <= 0) { tmpM.makeScale(0, 0, 0); dropMesh.setMatrixAt(i, tmpM); continue; }
+    d.life -= dt; d.v.y -= G * dt; d.p.addScaledVector(d.v, dt);
+    const p = d.p;
+    if (d.v.y < 0) {
+      if (p.x > tk.x0 && p.x < tk.x1 && p.z > tk.z0 && p.z < tk.z1 && activeTank.group.visible) { if (p.y <= tk.level) d.life = 0; }
+      else if (p.y <= DECK.top && onDeck(p.x, p.z)) { addWet(p.x, p.z, 0.0007 + d.s * 0.04); d.life = 0; }
+      else if (p.y <= POND_Y) { d.life = 0; if (Math.random() < 0.15) spawnRipple(p.x, POND_Y, p.z, 0.1, 0.6); }
+    }
+    tmpM.makeScale(d.s, d.s, d.s).setPosition(p); dropMesh.setMatrixAt(i, tmpM);
+  }
+  dropMesh.instanceMatrix.needsUpdate = true;
+}
+function updateRipples(dt) {
+  for (const r of ripples) {
+    if (!r.m.visible) continue; r.t += dt; const u = r.t / r.dur;
+    if (u >= 1) { r.m.visible = false; continue; }
+    const s = lerp(0.02, r.s1, Math.sqrt(u)); r.m.scale.set(s, s, 1); r.m.material.opacity = 0.55 * (1 - u);
+  }
+}
+function updateWets(dt) {
+  for (const w of wets) { w.area = Math.max(0.0004, w.area * (1 - dt * 0.002)); updateWetMesh(w); }
+}
+
+// ---------- 金魚の更新 ----------
+const wantTmp = new V2();
+function updateFish(f, dt) {
+  const ft = f.cfg;
+  let speed = 0.2;
+  if (f.state === 'DROP') {
+    f.vel.y -= G * dt; f.pos.addScaledVector(f.vel, dt);
+    f.pitch = Math.atan2(f.vel.y, Math.hypot(f.vel.x, f.vel.z)) * 0.6;
+    speed = 1;
+    if ((bowl.state === 'READY' || bowl.state === 'REFILL') && f.pos.y <= B.yVis && f.vel.y < 0) {
+      const dx = f.pos.x - B.c.x, dz = f.pos.z - B.c.z, dd = Math.hypot(dx, dz), mr = Math.max(0.05, B.rho - 0.1);
+      if (dd > mr) { f.pos.x = B.c.x + dx / dd * mr; f.pos.z = B.c.z + dz / dd * mr; }
+      f.state = 'BOWL'; f.vel.set(f.vel.x * 0.3, 0, f.vel.z * 0.3); pickBowlWander(f);
+      spawnRipple(f.pos.x, B.yVis, f.pos.z, 0.16, 0.8); splashAt(new V3(f.pos.x, B.yVis, f.pos.z), 5, 0.6, 0.01); sfx.plop();
+    } else if (f.pos.y <= POND_Y) { markToken(f, 'lost'); enterPond(f, f.pos.clone()); }
+  } else if (f.state === 'BOWL') {
+    if (bowl.state !== 'READY' && bowl.state !== 'REFILL') return;
+    const d = B.d, flow = B.flow;
+    const px = f.pos.x - P.x, pz = f.pos.z - P.z;
+    const t = px * d.x + pz * d.y, lat = -px * d.y + pz * d.x;
+    let u = 0; const sLip = Math.max(0, B.lipT - t);
+    if (bowl.state === 'READY' && B.alpha > ALPHA_EPS) u = flowAt(sLip, flow);
+    const nearLip = sLip < 0.16 && u > 0.04;
+    f.wanderT -= dt; if (f.wanderT <= 0) pickBowlWander(f);
+    let dx = f.wx - f.pos.x, dz = f.wz - f.pos.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
+    let thrust;
+    if (nearLip) { // 縁の手前では上流へ向かって踏ん張る（T/K を u が超えると負ける）
+      dx = lerp(dx, -d.x, 0.85); dz = lerp(dz, -d.y, 0.85); const l2 = Math.hypot(dx, dz) || 1; dx /= l2; dz /= l2;
+      thrust = ft.T;
+    } else {
+      let ws = ft.wander; if (f.dartT > 0) { f.dartT -= dt; ws = 0.55; }
+      thrust = FISH_DRAG * ws;
+    }
+    const ax = FISH_DRAG * (d.x * u - f.vel.x) + dx * thrust, az = FISH_DRAG * (d.y * u - f.vel.z) + dz * thrust;
+    f.vel.x += ax * dt; f.vel.z += az * dt; f.vel.y = 0;
+    f.pos.x += f.vel.x * dt; f.pos.z += f.vel.z * dt;
+    // 縁の判定：流速 u が踏ん張り T/K を上回り、縁に達したら飛び出す
+    const t2 = (f.pos.x - P.x) * d.x + (f.pos.z - P.z) * d.y, lat2 = -(f.pos.x - P.x) * d.y + (f.pos.z - P.z) * d.x;
+    const pushed = u > ft.T / FISH_DRAG && (f.vel.x * d.x + f.vel.z * d.y) > 0.02;
+    if (bowl.state === 'READY' && B.alpha > ALPHA_EPS && t2 >= B.lipT - 0.06 && pushed && Math.abs(lat2) < R_RIM * 0.75) { exitBowl(f, lat2); return; }
+    // お椀の中に留める
+    if (B.alpha > ALPHA_EPS && t2 > B.lipT - 0.035) { const back = t2 - (B.lipT - 0.035); f.pos.x -= d.x * back; f.pos.z -= d.y * back; const vn = f.vel.x * d.x + f.vel.z * d.y; if (vn > 0) { f.vel.x -= d.x * vn; f.vel.z -= d.y * vn; } }
+    const cx = f.pos.x - B.c.x, cz = f.pos.z - B.c.z, cd = Math.hypot(cx, cz), mr = Math.max(0.04, B.rho - 0.05);
+    if (cd > mr) { f.pos.x = B.c.x + cx / cd * mr; f.pos.z = B.c.z + cz / cd * mr; const vn = (f.vel.x * cx + f.vel.z * cz) / cd; if (vn > 0) { f.vel.x -= cx / cd * vn * 1.6; f.vel.z -= cz / cd * vn * 1.6; } f.wanderT = Math.min(f.wanderT, 0.2); }
+    // 高さ
+    const ddc = Math.hypot(f.pos.x - B.c.x, f.pos.z - B.c.z);
+    const yb = B.c.y - Math.sqrt(Math.max(0, RS * RS - ddc * ddc)) + ft.len * 0.3;
+    f.pos.y = Math.max(B.yVis - 0.012 - ft.len * 0.22, yb);
+    // 向き：推進方向を向く（押し流されても上流を向く）
+    const want = Math.atan2(-dz, dx);
+    let diff = want - f.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); f.yaw += diff * Math.min(1, dt * 6);
+    f.pitch *= 0.9;
+    speed = Math.hypot(f.vel.x, f.vel.z) + (nearLip ? 0.6 : 0);
+  } else if (f.state === 'FLY' || f.state === 'XFER') {
+    f.pathT += dt * 60;
+    const path = f.path, N = path.length;
+    const k = Math.floor(f.pathT);
+    if (k >= N - 1) { f.pos.copy(path[N - 1]); landFish(f); return; }
+    const a = path[k], b2 = path[k + 1], fr = f.pathT - k;
+    f.pos.lerpVectors(a, b2, fr);
+    const vx = b2.x - a.x, vy = b2.y - a.y, vz = b2.z - a.z;
+    f.yaw = Math.atan2(-vz, vx); f.pitch = Math.atan2(vy, Math.hypot(vx, vz)) * 0.7;
+    speed = 2.5;
+  } else if (f.state === 'TANK') {
+    const t = f.tank;
+    f.wanderT -= dt;
+    const hy = Math.max(0.1, t.level - DECK.top - 0.09);
+    if (f.wanderT <= 0) { f.tgt.set(rand(-t.L / 2 + 0.08, t.L / 2 - 0.08), rand(0.09, hy), rand(-t.W / 2 + 0.08, t.W / 2 - 0.08)); f.wanderT = rand(1.5, 3.5) * (ft.dart ? 0.6 : 1); }
+    const sp = ft.dart ? 0.24 : (f.type === 'b' ? 0.1 : 0.15);
+    tmpV.subVectors(f.tgt, f.local); const L = tmpV.length() || 1; tmpV.multiplyScalar(sp / L);
+    f.lvel.lerp(tmpV, 1 - Math.exp(-dt * 2));
+    f.local.addScaledVector(f.lvel, dt);
+    f.local.x = clamp(f.local.x, -t.L / 2 + 0.06, t.L / 2 - 0.06); f.local.z = clamp(f.local.z, -t.W / 2 + 0.06, t.W / 2 - 0.06); f.local.y = clamp(f.local.y, 0.08, hy + 0.04);
+    if (game.state === 'FINALE') f.local.y += Math.max(0, Math.sin(simT * 4 + f.token)) * 0.002;
+    t.group.updateMatrixWorld();
+    f.pos.copy(f.local).applyMatrix4(t.group.matrixWorld);
+    if (Math.hypot(f.lvel.x, f.lvel.z) > 0.02) { const want = Math.atan2(-f.lvel.z, f.lvel.x); let diff = want - f.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); f.yaw += diff * Math.min(1, dt * 4); }
+    f.pitch = lerp(f.pitch, clamp(f.lvel.y * 2, -0.4, 0.4), dt * 3);
+    speed = f.lvel.length();
+  } else if (f.state === 'SLIDE') {
+    f.slideT += dt / f.slideDur; const u = Math.min(1, f.slideT);
+    f.pos.lerpVectors(f.slideFrom, f.slideTo, u); f.pos.y = DECK.top + ft.len * 0.18;
+    f.wetAcc += dt; if (f.wetAcc > 0.03) { f.wetAcc = 0; addWet(f.pos.x, f.pos.z, 0.003, true); }
+    f.yaw = Math.atan2(-f.slideOut.z, f.slideOut.x); f.pitch = 0;
+    speed = 3;
+    if (u >= 1) {
+      f.state = 'HOP';
+      const p0 = f.pos.clone(), tx = p0.x + f.slideOut.x * 0.35, tz = p0.z + f.slideOut.z * 0.35, T = 0.32;
+      f.path = []; for (let i = 0; i <= 20; i++) { const tt = T * i / 20; f.path.push(new V3(lerp(p0.x, tx, i / 20), p0.y + 1.2 * tt - 0.5 * G * tt * tt * (p0.y + 1.2 * T - POND_Y > 0 ? (p0.y + 1.2 * T - POND_Y) / (0.5 * G * T * T) : 1), lerp(p0.z, tz, i / 20))); }
+      f.path[20].y = POND_Y; f.pathT = 0;
+    }
+  } else if (f.state === 'HOP') {
+    f.pathT += dt * 62; const N = f.path.length, k = Math.floor(f.pathT);
+    if (k >= N - 1) { enterPond(f, f.path[N - 1]); return; }
+    f.pos.lerpVectors(f.path[k], f.path[k + 1], f.pathT - k); speed = 2.5;
+  } else if (f.state === 'POND') {
+    f.wanderT -= dt;
+    if (f.wanderT <= 0) {
+      let tx, tz, tries = 0;
+      do { const a = rand(0, 6.283), r = rand(2.6, 6.6); tx = Math.cos(a) * r; tz = Math.sin(a) * r; tries++; } while (tries < 20 && (tx > DECK.x0 - 0.4 && tx < DECK.x1 + 0.4 && Math.abs(tz) < DECK.z1 + 0.4 || Math.hypot(tx + 2.3, tz + 0.95) < 1.0));
+      f.tgt.set(tx, rand(-0.3, -0.14), tz); f.wanderT = rand(3, 7);
+    }
+    tmpV.subVectors(f.tgt, f.pos); const L = tmpV.length() || 1; tmpV.multiplyScalar(0.28 / L);
+    f.vel.lerp(tmpV, 1 - Math.exp(-dt * 1.2));
+    f.pos.addScaledVector(f.vel, dt);
+    const r = Math.hypot(f.pos.x, f.pos.z); if (r > POND_R - 0.6) { f.pos.x *= (POND_R - 0.6) / r; f.pos.z *= (POND_R - 0.6) / r; f.wanderT = 0; }
+    if (f.pos.x > DECK.x0 - 0.1 && f.pos.x < DECK.x1 + 0.1 && Math.abs(f.pos.z) < DECK.z1 + 0.1) f.pos.y = Math.min(f.pos.y, -0.25);
+    f.pos.y = lerp(f.pos.y, f.tgt.y, dt);
+    const want = Math.atan2(-f.vel.z, f.vel.x); let diff = want - f.yaw; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); f.yaw += diff * Math.min(1, dt * 3);
+    f.pitch *= 0.95;
+    speed = f.vel.length();
+  }
+  // 姿勢とヒレ
+  f.phase += dt * (5 + Math.min(4, speed) * 9);
+  const m = f.mesh;
+  m.position.copy(f.pos);
+  m.rotation.set(Math.sin(f.phase * 0.5) * 0.05, f.yaw + Math.sin(f.phase) * 0.07, f.pitch, 'YZX');
+  m.userData.tail.rotation.y = Math.sin(f.phase) * (0.35 + Math.min(0.4, speed * 0.4));
+  const pc = m.userData.pecs; pc[0].rotation.y = -0.5 + Math.sin(f.phase * 0.7) * 0.3; pc[1].rotation.y = 0.5 - Math.sin(f.phase * 0.7) * 0.3;
+}
+
+// ---------- 段階進行 ----------
+function stageResolved() {
+  const st = STAGES[game.stage];
+  if (game.spawned < st.fish.length) return false;
+  return stageFish[game.stage].every(f => f.state === 'TANK' || f.state === 'POND');
+}
+function updateSpawner(dt) {
+  if (game.state !== 'PLAY' || bowl.state !== 'READY') return;
+  const st = STAGES[game.stage];
+  if (game.spawned >= st.fish.length) return;
+  const n = bowlCount();
+  game.spawnT += dt * (n === 0 ? 2.2 : 1);
+  if (game.spawnT >= SPAWN_INTERVAL && n < st.bowlMax && bowl.alpha < 25 * DEG) { game.spawnT = 0; spawnFish(); }
+}
+function updateGame(dt) {
+  game.stageT += dt;
+  if (game.state === 'PLAY') {
+    if (stageResolved()) { game.state = 'CLEAR'; game.clearT = 0; sfx.clear(); refreshHud(); celebrate(activeTank); }
+  } else if (game.state === 'CLEAR') {
+    game.clearT += dt;
+    if (game.clearT > 2.2) {
+      if (game.stage === STAGES.length - 1) { game.state = 'FINALE'; game.finaleT = 0; document.getElementById('again').style.display = 'flex'; refreshHud(); celebrate(activeTank); }
+      else if (STAGES[game.stage + 1].tank !== STAGES[game.stage].tank) { game.state = 'XFER'; game.xferT = 0; game.xferPoured = false; }
+      else nextStage();
+    }
+  } else if (game.state === 'XFER') updateTransfer(dt);
+  else if (game.state === 'FINALE') {
+    game.finaleT += dt; camGoal.az += dt * 0.18;
+    if (Math.random() < dt * 3) celebrate(activeTank, 4);
+  }
+}
+function nextStage() {
+  game.stage++; game.spawned = 0; game.spawnT = SPAWN_INTERVAL - 0.6; game.stageT = 0; game.state = 'PLAY';
+  activeTank = tanks[STAGES[game.stage].tank];
+  resetCam(); refreshHud();
+}
+// 段階3: 小さな水槽の金魚を大きな水槽へ引っ越し（蓄積の引き継ぎ）
+function updateTransfer(dt) {
+  game.xferT += dt; const t = game.xferT;
+  const sm = tanks.small, bg = tanks.big, c0 = new V3((sm.cfg.x0 + sm.cfg.x1) / 2, DECK.top, 0);
+  camGoal.target.lerp(new V3(1.5, 1.2, 0), dt * 2); camGoal.dist = lerp(camGoal.dist, 5.3, dt * 2);
+  if (t < 1.0) { const u = smooth(t); sm.group.position.set(c0.x + u * 0.25, DECK.top + u * 1.35, 0); }
+  if (t >= 0.8 && t < 1.7) { bg.group.visible = true; const u = clamp((t - 0.8) / 0.9, 0, 1); bg.group.scale.setScalar(Math.max(0.001, easeOutBack(u))); }
+  if (t >= 1.7 && t < 2.8) {
+    const u = smooth((t - 1.7) / 0.6); sm.group.rotation.z = -u * 1.15;
+    if (!game.xferPoured && t > 2.0) {
+      game.xferPoured = true;
+      const list = sm.fish.filter(f => f.state === 'TANK');
+      list.forEach((f, i) => {
+        const p0 = f.pos.clone();
+        const tgt = new V3(rand(bg.cfg.x0 + 0.15, bg.cfg.x1 - 0.15), bg.level, rand(bg.cfg.z0 + 0.15, bg.cfg.z1 - 0.15));
+        const T = 0.7 + i * 0.09;
+        const v0 = new V3((tgt.x - p0.x) / T, (tgt.y - p0.y + 0.5 * G * T * T) / T, (tgt.z - p0.z) / T);
+        const path = []; for (let s = 0; s <= Math.ceil(T * 60); s++) { const tt = Math.min(T, s / 60); path.push(new V3(p0.x + v0.x * tt, p0.y + v0.y * tt - 0.5 * G * tt * tt, p0.z + v0.z * tt)); }
+        f.state = 'XFER'; f.path = path; f.pathT = 0; f.outcome = { kind: 'tank', p: tgt.clone() }; f.xferTank = bg;
+      });
+      sm.fish = [];
+      sfx.splashBig();
+    }
+    if (game.xferPoured && t < 2.7) {
+      sm.group.updateMatrixWorld();
+      const lip = new V3(sm.L / 2, sm.H, 0).applyMatrix4(sm.group.matrixWorld);
+      const res = predictOutcome(lip, new V3(0.5, 0.2, 0), tankWorld(bg), true);
+      shapeTube(xferTube, res.path, 0.5, 0.3, 0.05, 0.03);
+      if (Math.random() < dt * 20) spawnDrop(res.p, new V3(rand(-0.6, 0.6), rand(0.4, 1.2), rand(-0.6, 0.6)), 0.014);
+    } else xferTube.visible = false;
+  }
+  if (t >= 2.8) { xferTube.visible = false; const u = smooth((t - 2.8) / 0.8); sm.group.position.y = DECK.top + 1.35 + u * 5; sm.group.position.x = c0.x + 0.25 + u * 2; }
+  sm.water.visible = t < 2.2; sm.surf.visible = t < 2.2;
+  if (t > 3.7) { sm.group.visible = false; nextStage(); }
+}
+// 水槽の泡
+const BUB_N = 160;
+const bubMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshPhysicalMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, roughness: 0, clearcoat: 1, envMapIntensity: 2, depthWrite: false }), BUB_N);
+bubMesh.frustumCulled = false; bubMesh.renderOrder = 6; scene.add(bubMesh);
+const bubs = []; for (let i = 0; i < BUB_N; i++) bubs.push({ p: new V3(), life: 0, s: 0, ph: 0 }); let bubCur = 0;
+function spawnBubble(p, s) { const b = bubs[bubCur]; bubCur = (bubCur + 1) % BUB_N; b.p.copy(p); b.life = 3; b.s = s; b.ph = rand(0, 6); }
+function celebrate(t, n) { const c = t.cfg; for (let i = 0; i < (n || 40); i++) spawnBubble(new V3(rand(c.x0 + 0.05, c.x1 - 0.05), DECK.top + rand(0.05, 0.2), rand(c.z0 + 0.05, c.z1 - 0.05)), rand(0.008, 0.02)); }
+function updateBubbles(dt) {
+  const t = activeTank; if (t.group.visible && Math.random() < dt * 4) spawnBubble(new V3(t.cfg.x1 - 0.08, DECK.top + 0.06, t.cfg.z0 + 0.08), rand(0.006, 0.012));
+  for (let i = 0; i < BUB_N; i++) {
+    const b = bubs[i];
+    if (b.life > 0) { b.life -= dt; b.p.y += dt * 0.25; b.p.x += Math.sin(simT * 5 + b.ph) * dt * 0.02; if (b.p.y > t.level - 0.01) b.life = 0; }
+    const s = b.life > 0 ? b.s : 0; tmpM.makeScale(s, s, s).setPosition(b.p); bubMesh.setMatrixAt(i, tmpM);
+  }
+  bubMesh.instanceMatrix.needsUpdate = true;
+}
+
+// ---------- カメラ ----------
+function updateCamera(dt) {
+  const k = 1 - Math.exp(-dt * 5);
+  cam.target.lerp(camGoal.target, k); cam.dist = lerp(cam.dist, camGoal.dist, k);
+  let dAz = camGoal.az - cam.az; cam.az += dAz * k; cam.el = lerp(cam.el, camGoal.el, k);
+  const ce = Math.cos(cam.el);
+  camera.position.set(cam.target.x + cam.dist * ce * Math.sin(cam.az), cam.target.y + cam.dist * Math.sin(cam.el), cam.target.z + cam.dist * ce * Math.cos(cam.az));
+  camera.lookAt(cam.target);
+}
+// ---------- ヒント（指のアイコンのみ） ----------
+const hintEl = document.getElementById('hint');
+function toScreen(v) { const p = v.clone().project(camera); return [(p.x * 0.5 + 0.5) * innerWidth, (-p.y * 0.5 + 0.5) * innerHeight]; }
+function updateHint(dt) {
+  if (game.state === 'PLAY') game.idleT += dt;
+  const show = game.state === 'PLAY' && bowl.state === 'READY' && bowlCount() > 0 && pointerMode !== 'tilt' && (!game.everTilted || game.idleT > 12);
+  hintEl.style.opacity = show ? 1 : 0;
+  if (show) {
+    const u = (simT % 2.0) / 2.0, e = smooth(clamp(u / 0.7, 0, 1));
+    const a = toScreen(new V3(P.x - 0.1, P.y, P.z + 0.1)), b = toScreen(new V3(P.x + 0.22, P.y, P.z + 0.1));
+    hintEl.style.transform = `translate(${lerp(a[0], b[0], e)}px,${lerp(a[1], b[1], e)}px) scale(${u < 0.08 ? 1.1 : 1})`;
+  }
+}
+
+// =====================================================================
+// ループ
+// =====================================================================
+let simT = 0, last = performance.now();
+const TEST = /[?&]test/.test(location.search); // 検証用: 自動では進めず __game.step で進める
+function update(dt) {
+  simT += dt;
+  pondMat.normalMap.offset.set(simT * 0.012, simT * 0.008); pondMat.clearcoatNormalMap.offset.set(-simT * 0.01, simT * 0.014);
+  tankSurfMat.normalMap.offset.set(simT * 0.03, -simT * 0.02);
+  updateBowl(dt);
+  updateSpawner(dt);
+  for (let i = 0; i < fishes.length; i++) updateFish(fishes[i], dt);
+  updatePour(dt);
+  updateKakehi(dt);
+  updateDrops(dt);
+  updateRipples(dt);
+  updateWets(dt);
+  for (const t of [tanks.small, tanks.big]) updateTankVisual(t);
+  updateBubbles(dt);
+  updateGame(dt);
+  updateCamera(dt);
+  updateHint(dt);
+}
+function frame(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+  if (!TEST) { update(dt); renderer.render(scene, camera); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// =====================================================================
+// 検証（完了条件4）: 3つ以上の具体的入力値 → 条件式 → 到達状態ID
+// =====================================================================
+const VERIFY_CASES = [
+  { label: '無操作', alphaDeg: 0, omega: 0, dirDeg: 0, stage: 0, expect: 'S_STAY' },
+  { label: '中央: ゆっくり15°を水槽へ', alphaDeg: 15, omega: 1.0, dirDeg: 0, stage: 0, expect: 'S_CAUGHT' },
+  { label: '最大の速さ: 25°をさっと', alphaDeg: 25, omega: 6.0, dirDeg: 0, stage: 0, expect: 'S_OVERSHOOT' },
+  { label: '最大の角度: 65°', alphaDeg: 65, omega: 1.0, dirDeg: 0, stage: 0, expect: 'S_CAPSIZE' },
+  { label: '逆方向: 15°を左へ', alphaDeg: 15, omega: 1.0, dirDeg: 180, stage: 0, expect: 'S_SPILL' },
+  { label: '速い金魚に弱すぎ: 1°', alphaDeg: 1, omega: 0, dirDeg: 0, stage: 1, expect: 'S_STAY' },
+  { label: '大きな水槽に弱すぎ: 3°', alphaDeg: 3, omega: 0, dirDeg: 0, stage: 2, type: 's', expect: 'S_SHORT' },
+  { label: '大きな水槽にちょうど: 15°', alphaDeg: 15, omega: 0.5, dirDeg: 0, stage: 2, type: 's', expect: 'S_CAUGHT' }
+];
+function verifyBranches() {
+  const out = VERIFY_CASES.map(c => { const r = classifyInput(c.alphaDeg, c.omega, c.dirDeg, c.stage, c.type); return { label: c.label, alphaDeg: c.alphaDeg, omega: c.omega, dirDeg: c.dirDeg, stage: c.stage + 1, cond: r.cond, got: r.id, expect: c.expect, ok: r.id === c.expect }; });
+  const ids = new Set(out.map(o => o.got));
+  console.assert(out.every(o => o.ok), 'verifyBranches: mismatch', out);
+  console.assert(ids.size >= 3, 'verifyBranches: fewer than 3 distinct states');
+  return out;
+}
+window.__verify = verifyBranches();
+console.table(window.__verify);
+window.__game = { game, bowl, B, fishes, tanks, wets, STAGES, toScreen: (x, y, z) => toScreen(new V3(x, y, z)), P, classifyInput,
+  step: (n, dt) => { for (let i = 0; i < n; i++) update(dt || 1 / 60); },
+  render: () => renderer.render(scene, camera),
+  counts: () => ({ stage: game.stage + 1, state: game.state, spawned: game.spawned, caught: game.caught, lost: game.lost, inBowl: bowlCount(), wet: wets.length, bowl: bowl.state, alpha: +(bowl.alpha / DEG).toFixed(1), tankLevel: +activeTank.level.toFixed(3) }) };
+
+/*
+=====================================================================
+完了条件の対応表（入力値 → 発火条件式 → 到達状態ID → 構造変化）
+---------------------------------------------------------------------
+入力変数: ドラッグの水面上の変位 Δ → 傾き角 α = |Δ|·(70°/0.6)、向き d = Δ/|Δ|、
+          角速度 ω = max(お椀の実角速度, 指が傾き目標を増やす速さ)。式の ω には、速く傾けた勢いが
+          水の揺れとして残る値（立ち上がり即時・時定数1秒で減衰）を使う
+式:  h = max(r·sinα − h0(1−cosα) − D, 0.012·min(1, α/2°))   ※α>0 なら必ず流れる
+     v = √(2gh) + 1.0·r·max(ω,0)
+     u(s) = √(2gh)·(0.28 + 0.72·e^(−s/0.22)) + 1.0·r·ω·e^(−s/0.45)   （s=縁までの距離）
+     α > 60°            → S_CAPSIZE
+     u(縁) ≤ T/6        → S_STAY
+     放物線の着地点が水槽内側 → S_CAUGHT / 奥へ越える → S_OVERSHOOT / 手前 → S_SHORT / 他 → S_SPILL
+
+1) α=0°, ω=0（無操作）
+   条件: α < ALPHA_EPS → u=0 ≤ T/6=0.2
+   到達: S_STAY … 金魚はお椀(BOWL)に残る。水槽・池は不変。次の操作=傾ける（可能）
+2) α=15°, ω=1.0rad/s, d=+X（範囲中央・ゆっくり）
+   条件: u≈1.72 > 0.2, v≈1.88 → 着地 x≈1.51 ∈ [0.64,1.70]（小水槽）
+   到達: S_CAUGHT … 金魚の状態 BOWL→FLY→TANK。水槽の住人+1、水位上昇、トークンが橙に
+3) α=25°, ω=6.0rad/s, d=+X（最大の速さ）
+   条件: v≈5.13 → 着地 x≈4.26 > 1.70（水槽の奥を越えて池）
+   到達: S_OVERSHOOT … BOWL→FLY→(SLIDE→)POND。縁台に水の跡、池の逃亡組+1、二度と操作できない
+4) α=65°（最大の角度）
+   条件: α > ALPHA_CAP(60°)
+   到達: S_CAPSIZE … お椀の状態 READY→CAPSIZE→REFILL。中の金魚全員 POND。約3秒は傾けられない
+5) α=15°, d=180°（逆方向）
+   条件: v≈1.88 → 着地 x≈−1.85（水槽と逆側の池）
+   到達: S_SPILL … 金魚は池へ。水槽は不変
+6) 段階3, α=3°, ω=0
+   条件: v≈0.60 → 着地 x≈0.91 < 0.96（大水槽の手前の縁台）
+   到達: S_SHORT … 縁台の隙間に落ち、水の膜にのって池へ
+連鎖:
+  A お椀の傾き → B 縁の金魚（u > T/6 で流される）→ C 水槽の住人増 / 池の逃亡組増 → 段階の終了判定
+  A 注いだ水 → B 水槽の水位 → 満杯であふれる → C 縁台の水の跡（蓄積）
+  A α>60° → B お椀転覆 → C 中の金魚全員が池へ + 操作不能 → 筧が満たして READY に戻る
+蓄積: 水槽の金魚（段階3で大水槽へ引っ越し）／縁台の水の跡（消えない）／池の逃げた金魚
+物量: 段階1 小6匹(同時3) / 段階2 速8匹(同時3) / 段階3 小4・速3・大3=10匹(同時4) / 合計24匹 / 筧1.6秒間隔
+=====================================================================
+*/
+</script>
+</body>
+</html>
