@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>おうちブロック</title>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+body {
+  margin:0; color:#27476e;
+  font-family:"Hiragino Maru Gothic ProN",ui-rounded,"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation;
+}
+svg {display:block; overflow:visible; stroke-linecap:round; stroke-linejoin:round}
+a {text-decoration:none; color:inherit}
+html,body {height:100%; overflow:hidden}
+body {display:grid; grid-template-rows:clamp(52px,7.8vh,82px) minmax(0,1fr)}
+header {
+  position:relative; z-index:1; display:flex; justify-content:center; align-items:center;
+  color:white; background:linear-gradient(#8878eb,#7164d9); border-bottom:3px solid #6154c1;
+  box-shadow:0 2px #ffffff66,0 5px 12px #394f9422;
+}
+h1 {
+  display:flex; align-items:center; gap:.52em; margin:0;
+  font-size:min(clamp(24px,3.75vh,38px),5.4vw); font-weight:900; letter-spacing:.055em;
+  line-height:1; -webkit-text-stroke:.025em; text-shadow:0 3px #5848ba;
+}
+h1 svg {width:1em; height:1.2em}
+h1 svg:last-child {transform:scaleX(-1)}
+#progress {position:absolute; left:max(2.8vw,env(safe-area-inset-left)); width:min(23vw,23vh)}
+header a {
+  position:absolute; right:max(2.4vw,env(safe-area-inset-right)); padding:5px 9px;
+  background:#5246b154; border-radius:40%; box-shadow:inset 0 2px 2px #4e43ae66,0 1px #ad9cff;
+}
+header a svg {width:clamp(31px,4vh,42px)}
+header a:active {transform:translateY(2px)}
+main {position:relative; overflow:hidden}
+#stage {width:100%; height:100%}
+[role=button] {cursor:pointer; outline:none}
+[role=button]:focus-visible {outline:4px solid #8553e9; outline-offset:2px}
+[aria-disabled=true] {cursor:default}
+#actions {
+  position:absolute; left:0; right:0; bottom:max(4%,env(safe-area-inset-bottom));
+  display:flex; justify-content:center; gap:clamp(18px,5vw,64px); pointer-events:none;
+  font-size:min(4vh,5vw,40px);
+}
+button {
+  --top:#9783ff; --bottom:#7060df; --base:#5645b6;
+  pointer-events:auto; cursor:pointer; border:.135em solid white; color:white;
+  font:inherit; font-weight:900; letter-spacing:.06em; line-height:1;
+  min-width:7.4em; min-height:2.52em; padding:.35em 1.1em; border-radius:2em;
+  display:flex; align-items:center; justify-content:center; gap:.4em;
+  background:linear-gradient(var(--top),var(--bottom)); text-shadow:0 .08em var(--base);
+  box-shadow:inset 0 .1em #ffffff44,0 .17em var(--base),0 .24em white,0 .4em .2em #4d44983b;
+  -webkit-text-stroke:.026em;
+}
+button svg {width:1em; height:1em; fill:white}
+button:active,button[aria-pressed=true] {transform:translateY(.13em); box-shadow:0 .07em var(--base),0 .12em white}
+button:disabled {cursor:default; filter:saturate(.48); opacity:.78}
+button[hidden], [hidden] {display:none !important}
+#advance {--top:#ffac55; --bottom:#ff7952; --base:#d95339; animation:pop .44s both}
+#party {pointer-events:none}
+.confetti {animation:fly 1.42s cubic-bezier(.15,.6,.33,1) both}
+.prize {animation:pop .58s both}
+.pop {transform-box:fill-box; transform-origin:center; animation:pop .28s ease-out}
+@keyframes pop {0% {transform:scale(.35)} 65% {transform:scale(1.07)} 100% {transform:scale(1)}}
+@keyframes fly {
+  0% {transform:scale(0)}
+  36% {transform:translate(var(--x),var(--y)) rotate(70deg) scale(1)}
+  100% {transform:translate(var(--end),var(--fall)) rotate(210deg) scale(0)}
+}
+@media (prefers-reduced-motion:reduce) {
+  * {animation-duration:.01ms !important; transition-duration:.01ms !important; animation-iteration-count:1 !important}
+  .confetti {display:none}
+}
+main {background:linear-gradient(#87d8ff,#d7f5ff 52%,#bbef9b 55%,#7ad597)}
+.focus {fill:none; stroke:#efae39; stroke-width:7}
+.glow {fill:#fff591; stroke:#ffb32c; stroke-width:5; animation:glow .75s ease-in-out alternate infinite}
+@keyframes glow {to {fill:#fffadc; stroke-width:9; filter:drop-shadow(0 0 8px #ffdc41)}}
+</style>
+</head>
+<body>
+<header>
+  <svg id="progress" viewBox="0 0 180 30" role="img"></svg>
+  <h1>
+    <svg viewBox="0 0 34 40" aria-hidden="true"><use href="#glints"/></svg>
+    おうちブロック
+    <svg viewBox="0 0 34 40" aria-hidden="true"><use href="#glints"/></svg>
+  </h1>
+  <a href="index.html" aria-label="もどる">
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+      <path fill="white" d="M5 16L18 5 31 16V30Q31 33 28 33H22V21H14V33H8Q5 33 5 30Z"/>
+      <path stroke="white" stroke-width="4" fill="none" d="M2 17L18 3 34 17"/>
+    </svg>
+  </a>
+</header>
+<main>
+<svg id="stage" viewBox="0 0 1180 756" aria-label="おうちブロック">
+  <defs>
+    <linearGradient id="gold" x2=".16" y2="1">
+      <stop stop-color="#fff999"/><stop offset=".48" stop-color="#ffdf4e"/><stop offset="1" stop-color="#ffae29"/>
+    </linearGradient>
+    <linearGradient id="cloud" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#e4f3ff"/>
+    </linearGradient>
+    <path id="spark" d="M0-16Q2-2 12 0Q2 2 0 16Q-2 2-12 0Q-2-2 0-16"/>
+    <g id="star">
+      <path d="M-5-19Q0-29 5-19L10-10 21-8Q31-7 23 1L16 8 18 19Q20 29 10 24L0 19-10 24Q-20 29-18 19L-16 8-23 1Q-31-7-21-8L-10-10Z"
+        fill="url(#gold)" stroke="#ed9032" stroke-width="2"/>
+      <path d="M-6-11L-2-19M-20-4L-14-5" fill="none" stroke="white" stroke-width="3.5"/>
+    </g>
+    <g id="puff">
+      <path d="M-104 0C-113 0-118-18-93-22Q-87-48-57-42C-48-93 31-98 45-48Q79-55 85-25C111-29 126-1 104 0Z" fill="url(#cloud)"/>
+      <path d="M-95-15Q-84-46-56-33Q-42-75 0-71Q-45-86-57-42Q-88-49-95-15" fill="white"/>
+    </g>
+    <g id="glints">
+      <use href="#spark" x="12" y="16" fill="#ffe356"/>
+      <use href="#spark" transform="translate(27 30) scale(.53)" fill="#fff9c7"/>
+    </g>
+    <linearGradient id="milk" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#f3f5ff"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fffbb7"/><stop offset=".52" stop-color="#fff9b5" stop-opacity=".8"/><stop offset="1" stop-color="#fffad1" stop-opacity="0"/>
+    </radialGradient>
+    <g id="medal">
+      <circle r="148" fill="url(#light)"/>
+      <use href="#star" transform="rotate(-7) scale(2.65)" stroke="white" stroke-width="5"/>
+      <g fill="#663f3e"><ellipse cx="-19" cy="-3" rx="5" ry="8"/><ellipse cx="19" cy="-3" rx="5" ry="8"/></g>
+      <g fill="#ff9284"><ellipse cx="-26" cy="9" rx="8" ry="5"/><ellipse cx="26" cy="9" rx="8" ry="5"/></g>
+      <path d="M-8 9Q0 21 8 9" fill="none" stroke="#663f3e" stroke-width="4"/>
+      <use href="#spark" x="-81" y="-29" fill="white"/><use href="#spark" x="77" y="20" fill="white"/>
+    </g>
+    <linearGradient id="lawn" x2="0" y2="1">
+      <stop stop-color="#cbf29b"/><stop offset="1" stop-color="#82daa1"/>
+    </linearGradient>
+    <g id="tree">
+      <path d="M-18-17Q-62-22-37-76Q-23-127 1-125Q32-125 45-59Q56-13 18-15Z" fill="#47ae81" stroke="#419e80" stroke-width="3"/>
+      <path d="M-42-57Q-25-139 10-123Q35-109 30-71Q26-29-16-35Q-43-37-42-57" fill="#76d575"/>
+      <path d="M-27-79Q-23-96-11-103" stroke="#bdf18e" stroke-width="9" fill="none"/>
+      <path d="M0 0V-65M0-30L-16-48M0-41L14-54" fill="none" stroke="#947153" stroke-width="9"/>
+    </g>
+    <g id="flower">
+      <path d="M0 21V0M-12 13L0 21 12 11" stroke="#51b075" fill="none" stroke-width="6"/>
+      <path d="M-4-5C-9-21 9-21 4-5C17-16 23 2 6 2C21 12 3 22 0 6C-3 22-21 12-6 2C-23 2-17-16-4-5" fill="currentColor"/>
+      <circle r="5.7" fill="#ffb12b"/>
+    </g>
+    <g id="flowers" color="white">
+      <use href="#flower" transform="translate(-33 17) scale(.75)"/>
+      <use href="#flower" transform="translate(0 -4) scale(1.16)" color="#fff7a5"/>
+      <use href="#flower" transform="translate(28 7) scale(.9)"/>
+      <path d="M-58 16L-50 24M-9 28L1 37L10 26M53 22L62 12" stroke="#68c686" fill="none" stroke-width="6"/>
+    </g>
+    <g id="bush">
+      <path d="M-90 0Q-103-37-61-36Q-46-74-8-54Q30-92 51-38Q98-43 93 0Z" fill="#68c782"/>
+      <path d="M-82-15Q-77-26-66-24M13-49Q24-56 32-45" fill="none" stroke="#abeb88" stroke-width="8"/>
+    </g>
+    <linearGradient id="roofPaint" x2="0" y2="1">
+      <stop stop-color="#ff9a78"/><stop offset=".55" stop-color="#fc705e"/><stop offset="1" stop-color="#ed5156"/>
+    </linearGradient>
+    <linearGradient id="wood" x2=".09" y2="1">
+      <stop stop-color="#ffe3a1"/><stop offset="1" stop-color="#ffbb69"/>
+    </linearGradient>
+    <g id="roof" stroke="#aa503e" stroke-width="5">
+      <rect x="151" y="-104" width="56" height="83" rx="6" fill="#e88a62"/>
+      <path d="M173-86V-68M154-67H205M181-65V-50" stroke="#ffc799"/>
+      <rect x="144" y="-118" width="70" height="25" rx="6" fill="#fda379"/>
+      <path d="M-257 8L0-111 257 8V25H-257Z" stroke="#bb713f" fill="#ffe7ac"/>
+      <path d="M-286-2L-20-124Q0-133 20-124L286-2Q307 10 296 28Q288 43 267 37L0-83-267 37Q-288 43-296 28Q-307 10-286-2Z" fill="#cf4547"/>
+      <path d="M-286-10L-20-132Q0-141 20-132L286-10Q307 2 296 20Q288 35 267 29L0-91-267 29Q-288 35-296 20Q-307 2-286-10Z" fill="url(#roofPaint)"/>
+      <path d="M-269-5L-17-121Q0-128 17-121L119-74M146-62L276-3" fill="none" stroke="#ffbaa0" stroke-width="7"/>
+      <path d="M-240-18L-224 15M-170-50L-154-17M-100-82L-84-49M240-18L224 15M170-50L154-17M100-82L84-49" stroke="#dc4b48" stroke-width="4"/>
+      <circle cy="-47" r="46" fill="url(#gold)" stroke="#b9633d"/>
+      <circle cy="-47" r="35" fill="#76cee6" stroke="#df813a" stroke-width="4"/>
+      <use href="#star" transform="translate(0 -48) scale(.97)"/>
+    </g>
+    <g id="rock" stroke-linejoin="round">
+      <ellipse cy="40" rx="62" ry="15" fill="#c78f55" opacity=".3"/>
+      <path d="M-56 24L-42-24-11-48 26-44 50-18 60 23 34 41-31 43Z" fill="#8291a4" stroke="#566277" stroke-width="6"/>
+      <path d="M-40-22L-10-45 25-41 5-20-15-13Z" fill="#e5eef4"/>
+      <path d="M-39-21L-16-14-34 21-53 24Z" fill="#abbccf"/>
+      <path d="M-16-14L4-20 26-40 46-17 22-3 6 20-34 21Z" fill="#adbbca"/>
+      <path d="M-52 25L-32 21 9 20 34 37-30 40Z" fill="#6c7990"/>
+      <path d="M25-4L46-15 56 22 35 36 10 19Z" fill="#8e9cb1"/>
+      <path d="M-8-29L-2-34 9-33" stroke="white" stroke-width="5" fill="none"/>
+    </g>
+    <g id="fence" fill="#ffefd4" stroke="#d1a883" stroke-width="3">
+      <rect y="-70" width="450" height="17" rx="4"/>
+      <rect y="-28" width="450" height="17" rx="4"/>
+      <path id="post" d="M0 0V-85L17-101 34-85V0Z"/>
+      <use href="#post" x="71"/><use href="#post" x="142"/><use href="#post" x="213"/>
+      <use href="#post" x="284"/><use href="#post" x="355"/><use href="#post" x="426"/>
+    </g>
+    <linearGradient id="plank" x2="0" y2="1">
+      <stop stop-color="#a3f2db"/><stop offset="1" stop-color="#5bceb8"/>
+    </linearGradient>
+    <g id="nail">
+      <circle r="8" fill="#c3faef" stroke="#439e98" stroke-width="2.5"/>
+      <path d="M-2 1L2-2" stroke="#69b8ad" stroke-width="3"/>
+    </g>
+  </defs>
+  <g aria-hidden="true">
+    <use href="#puff" transform="translate(124 162) scale(1.4)"/>
+    <use href="#puff" transform="translate(1061 199) scale(1.56)"/>
+    <use href="#puff" transform="translate(888 94) scale(.64)" opacity=".73"/>
+    <use href="#puff" transform="translate(311 256) scale(.81)" opacity=".7"/>
+    <path d="M-800 394Q-115 155 278 334T879 340Q1164 163 1790 394V529H-800Z" fill="#93dabe"/>
+    <path d="M-900 344Q-205 291 218 394Q580 462 980 368T2200 375V600H-900Z" fill="#aee999"/>
+    <use href="#tree" transform="translate(119 465) scale(1.84)"/>
+    <use href="#tree" transform="translate(1094 443) scale(1.49)"/>
+    <use href="#tree" transform="translate(967 457) scale(.94)"/>
+    <use href="#fence" x="-70" y="482"/><use href="#fence" x="837" y="482"/>
+    <path d="M-900 497Q93 413 540 471T2050 414V1300H-900Z" fill="url(#lawn)"/>
+    <use href="#bush" transform="translate(63 532) scale(1.38)"/>
+    <use href="#bush" transform="translate(1018 509) scale(.94)"/>
+    <use href="#bush" transform="translate(1181 541) scale(1.56)"/>
+    <use href="#flowers" x="160" y="541"/>
+    <use href="#flowers" transform="translate(43 683) scale(1.3)"/>
+    <use href="#flowers" transform="translate(349 666) scale(.8)"/>
+    <use href="#flowers" x="1088" y="578"/>
+    <use href="#flowers" transform="translate(914 678) scale(1.26)"/>
+    <ellipse cx="590" cy="609" rx="331" ry="32" fill="#449f6b" opacity=".32"/>
+    <rect x="345" y="135" width="490" height="489" rx="32" fill="#d88950" stroke="#9c5a3f" stroke-width="5"/>
+    <rect x="345" y="125" width="490" height="487" rx="32" fill="url(#wood)" stroke="#b6683f" stroke-width="5"/>
+    <use href="#roof" transform="translate(590 140) scale(.99 .89)"/>
+    <rect x="365" y="150" width="450" height="450" rx="21" fill="#d69657" stroke="#b46e41" stroke-width="4"/>
+  </g>
+  <g id="cells"></g>
+  <g id="boards"></g>
+  <g id="party" aria-hidden="true"></g>
+</svg>
+<div id="actions">
+  <button id="cannot">できない</button>
+  <button id="advance" hidden></button>
+</div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const copy = data => JSON.parse(JSON.stringify(data));
+const times = (n,fn) => Array.from({length:n}, (_,i)=>fn(i)).join('');
+const actions = [...document.querySelectorAll('#actions button:not(#advance)')];
+const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const pause = ms => new Promise(resolve=>setTimeout(resolve, ms));
+let index = 0, phase = 'play';
+
+function bind(selector, act) {
+  document.querySelectorAll(selector).forEach(el=>{
+    el.setAttribute('role','button');
+    el.setAttribute('tabindex','0');
+    el.onclick = () => act(el);
+    el.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (!e.repeat) act(el);
+      }
+    };
+  });
+}
+
+function progress(done) {
+  $('progress').setAttribute('aria-label',(index+1)+'もんめ');
+  $('progress').innerHTML = times(rounds.length, i=>{
+    const x=15+30*i;
+    if (i<index || (done && i===index)) return `<use href="#star" transform="translate(${x} 14) scale(.43)"/>`;
+    return `<g transform="translate(${x} 15)">
+      <circle r="${i===index?11:8}" cy="2" fill="#5744b5"/>
+      <circle r="${i===index?10.5:7.5}" fill="${i===index?'url(#gold)':'#b3a9f6'}" stroke="${i===index?'white':'none'}" stroke-width="2"/>
+    </g>`;
+  });
+}
+
+function start(next) {
+  index=next;
+  phase='play';
+  $('advance').hidden=true;
+  actions.forEach(button=>button.hidden=false);
+  $('party').replaceChildren();
+  progress(false);
+  reset();
+}
+
+function celebrate(x,y) {
+  phase='won';
+  progress(true);
+  actions.forEach(button=>button.hidden=true);
+  const last=index===rounds.length-1;
+  $('advance').innerHTML=last
+    ? '<svg viewBox="0 0 32 32"><path d="M15 5A11 11 0 1 1 5 16M10 1L16 5 11 11" fill="none" stroke="white" stroke-width="4"/></svg>もういちど'
+    : 'つぎ<svg viewBox="0 0 32 32"><path d="M4 16H27L17 5M27 16L17 27" fill="none" stroke="white" stroke-width="5"/></svg>';
+  $('advance').hidden=false;
+  const bits=times(42,i=>{
+    const a=i*2.4, r=155+(i%8)*38, dx=Math.cos(a)*r, dy=Math.sin(a)*r*.79-60;
+    const shape=i%3===0 ? '<use href="#star" transform="scale(.55)"/>'
+      : `<${i%3===1?'use href="#spark"':'rect x="-5" width="11" height="24" rx="3"'} fill="${['#ff7090','#ffffff','#fff775','#63e5ca','#afa3ff'][i%5]}"/>`;
+    return `<g class="confetti" style="--x:${dx}px;--y:${dy}px;--end:${dx*1.3}px;--fall:${dy+275}px;animation-delay:${i%6*31}ms">${shape}</g>`;
+  });
+  $('party').innerHTML=`<g transform="translate(${x} ${y})">
+      <g class="prize"><use href="#medal"/></g>${bits}</g>`;
+}
+$('advance').onclick=()=>start((index+1)%rounds.length);
+
+const ids=Array.from({length:9},(_,i)=>i);
+const row=i=>Math.floor(i/3), col=i=>i%3;
+const adjacent=(a,b)=>Math.abs(row(a)-row(b))+Math.abs(col(a)-col(b))===1;
+
+// 最初の空きマスを含む板を1枚ずつ選び、置く順番による重複を避ける。
+function enumerate(free) {
+  if (!free.length) return [[]];
+  const [a,...rest]=free, ways=[];
+  for (const b of rest) {
+    if (!adjacent(a,b)) continue;
+    for (const others of enumerate(rest.filter(k=>k!==b))) ways.push([[a,b],...others]);
+  }
+  return ways;
+}
+const tilings=ids.map(stone=>enumerate(ids.filter(i=>i!==stone)));
+for (const i of ids) {
+  if ((tilings[i].length>0)!==[0,2,4,6,8].includes(i)) throw Error('石の位置を検証できません');
+}
+const rounds=[[0,1],[2,5],[8,7]].flatMap(([corner,side],pair)=>{
+  if (![0,2,6,8].includes(corner) || !adjacent(corner,side) ||
+      !tilings[corner].length || tilings[side].length) throw Error('敷き詰めの採択条件');
+  return [corner,side].map(stone=>{
+    const count=tilings[stone].length;
+    return {pair, stone, kind:count?'normal':'trap', tileable:count>0, tilings:count};
+  });
+});
+
+const side=146, x=i=>444+side*col(i), y=i=>229+side*row(i);
+let boards, selected;
+function empty() {
+  const used=boards.flat();
+  return ids.filter(i=>i!==rounds[index].stone && !used.includes(i));
+}
+function isolated() {
+  const free=empty();
+  return free.some(a=>free.some(b=>adjacent(a,b))) ? [] : free;
+}
+const position=()=>({boards, selected, free:empty(), isolated:isolated()});
+function reset() {
+  $('cannot').disabled=false;
+  boards=[];
+  selected=null;
+  draw();
+}
+
+function board([a,b],i,added) {
+  const cx=(x(a)+x(b))/2, cy=(y(a)+y(b))/2;
+  return `<g data-board="${i}" transform="translate(${cx} ${cy}) rotate(${row(a)===row(b)?0:90})" aria-label="いたを はずす">
+    <g class="${added?'pop':''}">
+      <rect x="-140" y="-63" width="280" height="132" rx="16" fill="#439e93" stroke="#247f79" stroke-width="4"/>
+      <rect x="-140" y="-69" width="280" height="130" rx="16" fill="url(#plank)" stroke="#30928a" stroke-width="4"/>
+      <path d="M-131-40V-49Q-131-60-120-60H121" fill="none" stroke="#d5fff2" stroke-width="5"/>
+      <path d="M-123-12Q-93-25-49-12T50-12T123-10M-90 18Q-60 7-25 18T73 18"
+        fill="none" stroke="#419c92" opacity=".32" stroke-width="4"/>
+      <ellipse cx="43" cy="2" rx="17" ry="7" fill="none" stroke="#54b9a8" stroke-width="4"/>
+      <use href="#nail" x="-114" y="-42"/><use href="#nail" x="114" y="35"/>
+    </g>
+  </g>`;
+}
+function draw(placed=false) {
+  const glow=isolated(), free=empty();
+  $('cells').innerHTML=ids.map(i=>`<g data-cell="${i}" transform="translate(${x(i)} ${y(i)})"
+      aria-label="${row(i)+1}ぎょう ${col(i)+1}れつ" data-empty="${free.includes(i)}">
+    <rect x="-69" y="-69" width="138" height="138" rx="13" fill="#fff7d9"/>
+    ${i===rounds[index].stone?'<use href="#rock"/>':''}
+    ${glow.includes(i)?'<rect class="glow" x="-63" y="-63" width="126" height="126" rx="12"/>':''}
+    ${i===selected?'<rect class="focus" x="-58" y="-58" width="116" height="116" rx="11"/>':''}
+  </g>`).join('');
+  $('boards').innerHTML=boards.map((pair,i)=>board(pair,i,placed && i===boards.length-1)).join('');
+  if (phase!=='play') return;
+  bind('[data-empty=true]',el=>choose(Number(el.dataset.cell)));
+  bind('[data-board]',el=>{
+    if (phase!=='play') return;
+    selected=null;
+    boards.splice(Number(el.dataset.board),1);
+    draw();
+  });
+}
+function choose(i) {
+  if (phase!=='play') return;
+  if (selected!==null && adjacent(selected,i)) {
+    boards.push([selected,i]);
+    selected=null;
+    draw(true);
+    if (empty().length===0) celebrate(590,365);
+  } else {
+    selected=selected===i?null:i;
+    draw();
+  }
+}
+
+$('cannot').onclick=async ()=>{
+  if (phase!=='play') return;
+  selected=null;
+  const demo=tilings[rounds[index].stone][0];
+  if (!demo) {
+    draw();
+    celebrate(590,365);
+    return;
+  }
+  phase='demo';
+  $('cannot').disabled=true;
+  boards=[];
+  draw();
+  for (const piece of demo) {
+    await pause(475);
+    boards.push(piece);
+    draw(true);
+  }
+  await pause(1100);
+  start(index+1);
+};
+
+window.__PROTO__ = Object.freeze({
+  list: () => copy(rounds),
+  state: () => copy({index, number:index+1, phase, ...rounds[index], ...position()})
+});
+start(0);
+</script>
+</body>
+</html>
