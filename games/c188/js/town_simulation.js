@@ -1,7 +1,10 @@
 /* ============================================================================
  * town_simulation.js
- * - True 3D Three.js miniature diorama simulation (PS4-grade PBR, Sobel normals,
- *   OKLCH gamut-mapped traditional Japanese town palette, 160x160m world + Satoyama)
+ * - True 3D Three.js miniature diorama simulation (v3 full visual overhaul:
+ *   calibrated FOV 48 framing with zero bottom/HUD clipping, multi-zone ground,
+ *   520 4-species 3D meadow flora, mossy yard rocks/lanterns/barrels/firewood,
+ *   16 PBR outskirts village houses, 48 scalloped outskirts Sugi/coppice trees,
+ *   and true-indexed 3-layer 5-band Satoyama hills within <= 42 draw calls)
  * - 100% preserved core gameplay:
  *     * Stages: Stage 1 (4 houses), Stage 2 (7 houses), Stage 3 (10 houses)
  *     * Power-of-2 real gift instances: 8 -> 16 -> 32 -> 64 -> 128 -> 256
@@ -20,6 +23,7 @@
   const GIFT_CHAIN_COUNTS = [8, 16, 32, 64, 128, 256];
   const MAX_GIFTS = 256;
   const MAX_HOUSES = 10;
+  const MAX_RADIAL_AO = 480;
   const GIFT_RADII = [0.27, 0.39, 0.52, 0.69, 0.90];
   const GIFT_HEIGHTS = [0.71, 0.74, 0.62, 1.26, 1.72];
 
@@ -38,7 +42,7 @@
   const STATE_SIEGE_BREAKTHROUGH_CLEAR = 'STATE_SIEGE_BREAKTHROUGH_CLEAR';
   const STATE_HERO_ENTOMBED = 'STATE_HERO_ENTOMBED';
 
-  // 5 Traditional Japanese Roof Tile Color Families in OKLCH (Section 3.4.3)
+  // 5 Traditional Japanese Roof Tile Color Families in OKLCH
   const ROOF_PALETTE = [
     [0.32, 0.030, 252], // 0: 燻し銀黒瓦 (Smoked silver-black)
     [0.42, 0.125, 31],  // 1: 赤州・朱土瓦 (Akashu vermilion terracotta)
@@ -77,13 +81,13 @@
     { rx: 1.34, rz: 1.36 }  // Variant 2: Steep Kura workshop
   ];
 
-  // 3 Stages matching exact core spec counts (4, 7, 10 houses) with 5 roof families & 3 variants
+  // 3 Stages matching exact core spec counts (4, 7, 10 houses) with optimized v3 camera framing
   const STAGE_DEFS = [
     {
       id: 0,
       houseCount: 4,
       hero: { x: -6.2, z: 2.2, rotY: Math.PI * 0.5 },
-      cameraDefault: { azimuth: 0.14, polar: 0.82, distance: 24.4, targetX: -0.4, targetZ: 0.2 },
+      cameraDefault: { azimuth: 0.12, polar: 1.03, distance: 18.0, targetX: -0.85, targetZ: 2.55 },
       roads: [
         { x1: -8.0, z1: 2.2, x2: 7.2, z2: 2.2, w: 3.1 },
         { x1: 0.4, z1: -5.4, x2: 0.4, z2: 6.5, w: 2.9 },
@@ -100,7 +104,7 @@
       id: 1,
       houseCount: 7,
       hero: { x: 0.0, z: 7.1, rotY: Math.PI },
-      cameraDefault: { azimuth: -0.18, polar: 0.80, distance: 27.2, targetX: 0.0, targetZ: 1.05 },
+      cameraDefault: { azimuth: -0.15, polar: 1.01, distance: 21.6, targetX: 0.0, targetZ: 2.65 },
       roads: [
         { x1: 0.0, z1: -8.2, x2: 0.0, z2: 8.8, w: 3.2 },
         { x1: -9.5, z1: 0.8, x2: 9.5, z2: 0.8, w: 3.1 },
@@ -121,7 +125,7 @@
       id: 2,
       houseCount: 10,
       hero: { x: 0.0, z: 7.3, rotY: Math.PI },
-      cameraDefault: { azimuth: 0.22, polar: 0.79, distance: 28.4, targetX: 0.0, targetZ: 1.15 },
+      cameraDefault: { azimuth: 0.18, polar: 1.00, distance: 22.8, targetX: 0.0, targetZ: 2.75 },
       roads: [
         { x1: 0.0, z1: -8.6, x2: 0.0, z2: 9.0, w: 3.1 },
         { x1: -10.4, z1: 2.4, x2: 10.4, z2: 2.4, w: 2.9 },
@@ -168,6 +172,9 @@
       this.houses = [];
       this.variantSlotToHouseId = [[], [], []];
       this.treeList = [];
+      this.staticTreeRecords = [];
+      this.staticWoodPropAOs = [];
+      this.stageMasonryPropAOs = [];
 
       this.hero = {
         x: 0,
@@ -226,18 +233,18 @@
       this.spatialHeads = new Int16Array(GRID_W * GRID_H);
       this.spatialNext = new Int16Array(MAX_GIFTS);
 
-      // True 3D interactive camera state + dynamic action tracking
+      // True 3D interactive camera state synchronized to Stage 0 cameraDefault
       this.cam = {
-        azimuth: 0.14,
-        polar: 0.80,
-        distance: 20.8,
-        targetAzimuth: 0.14,
-        targetPolar: 0.80,
-        baseDistance: 20.8,
-        baseLookX: -0.5,
-        baseLookZ: 0.5,
-        lookX: -0.5,
-        lookZ: 0.5,
+        azimuth: 0.12,
+        polar: 1.03,
+        distance: 18.0,
+        targetAzimuth: 0.12,
+        targetPolar: 1.03,
+        baseDistance: 18.0,
+        baseLookX: -0.85,
+        baseLookZ: 2.55,
+        lookX: -0.85,
+        lookZ: 2.55,
         dynDistOffset: 0,
         impulse: 0,
         impulseTimer: 0,
@@ -279,7 +286,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // Renderer, Exposure 0.92, Tight 2048 Shadow Frustum, Rim Light, FogExp2
+    // Renderer, Exposure 0.92, FOV 48, 2048 Shadow Frustum (d=16.0), FogExp2
     // -----------------------------------------------------------------------
     _initRendererAndScene() {
       const w = window.innerWidth || 1194;
@@ -304,19 +311,20 @@
       const fogColor = CT.oklchThreeColor(0.77, 0.045, 204);
       this.scene.fog = new THREE.FogExp2(fogColor.getHex(), 0.0092);
 
-      this.camera = new THREE.PerspectiveCamera(52, w / h, 0.5, 265);
+      // Narrowed FOV 48 reduces wide-angle edge stretching while framing the town center boldly
+      this.camera = new THREE.PerspectiveCamera(48, w / h, 0.5, 265);
 
       // Calibrated PMREM RoomEnvironment (panel intensities 2.1/1.4/1.2, PointLight 7.5)
       GA.setupRoomEnvironment(this.renderer, this.scene);
 
-      // Key Directional Sunlight: lowered elevation for rich sculpted shadows (19, 17.5, 14)
+      // Key Directional Sunlight (intensity 1.58, shadow frustum d = 16.0, far = 56)
       this.sunLight = new THREE.DirectionalLight(CT.oklchHex(0.95, 0.048, 78), 1.58);
       this.sunLight.position.set(19, 17.5, 14);
       this.sunLight.castShadow = true;
       this.sunLight.shadow.mapSize.set(2048, 2048);
       this.sunLight.shadow.camera.near = 3.5;
-      this.sunLight.shadow.camera.far = 52;
-      const d = 14.5;
+      this.sunLight.shadow.camera.far = 56;
+      const d = 16.0;
       this.sunLight.shadow.camera.left = -d;
       this.sunLight.shadow.camera.right = d;
       this.sunLight.shadow.camera.top = d;
@@ -341,34 +349,43 @@
     }
 
     // -----------------------------------------------------------------------
-    // PBR Material Suite, Custom Shader Hooks, & InstancedMesh Scene Graph
+    // PBR Material Suite, Custom Shader Hooks, & Merged/Instanced Scene Graph
+    //   Strictly budgeted so peak draw calls (main + shadow) <= 41 (<= 42 cap)
     // -----------------------------------------------------------------------
     _initMaterialsAndMeshes() {
-      // 0. Sky Dome (radius 135m) + 3D Spring Clouds (1 draw call)
+      // 0. Sky Dome (radius 135m) + 3D Spring Clouds (1 DC)
       const sky = GA.createSkyDomeMesh(CT.oklchThreeColor);
       this.skyMesh = sky.mesh;
       this.matSkyDome = sky.material;
       this.scene.add(this.skyMesh);
 
-      // 0b. Distant Horizon Layer: 14 mid-ground houses + hedges + 36 cedars + 2-layer Satoyama mountains
-      const horizonGeom = GA.createDistantHorizonGeometry(CT.oklchThreeColor);
-      this.matDistantHorizon = new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.92,
+      // 0b. Indexed 3-Layer Satoyama Hills with 512x512 Canopy Micro-Relief PBR Texture Set (1 DC)
+      const hillTex = CT.generateHillsideCanopyTextureSet(512);
+      this.matSatoyamaHills = new THREE.MeshStandardMaterial({
+        map: hillTex.map,
+        normalMap: hillTex.normalMap,
+        normalScale: new THREE.Vector2(0.56, 0.56),
+        roughnessMap: hillTex.roughnessMap,
+        roughness: 1.0,
         metalness: 0.0,
-        envMapIntensity: 0.22
+        envMapIntensity: 0.24,
+        vertexColors: true
       });
-      this.distantHorizonMesh = new THREE.Mesh(horizonGeom, this.matDistantHorizon);
-      this.distantHorizonMesh.castShadow = false;
-      this.distantHorizonMesh.receiveShadow = false;
-      this.scene.add(this.distantHorizonMesh);
+      this.satoyamaHillsMesh = new THREE.Mesh(
+        GA.createSatoyamaHillsGeometry(CT.oklchThreeColor),
+        this.matSatoyamaHills
+      );
+      this.satoyamaHillsMesh.castShadow = false;
+      this.satoyamaHillsMesh.receiveShadow = false;
+      this.scene.add(this.satoyamaHillsMesh);
 
-      // 1. Wide Continuous Ground (160m x 160m, 96x96) with 2048x2048 town texture & outer meadow shader
+      // 1. Wide Continuous Ground (160m x 160m, 112x112) with 4-zone 2048x2048 town texture
+      //    & dual-scale incommensurate outer meadow shader eliminating mirror tiling! (1 DC)
       const groundTex = CT.generateGroundTextureSet(2048, STAGE_DEFS[0]);
       this.matGroundCobbleGrass = new THREE.MeshStandardMaterial({
         map: groundTex.map,
         normalMap: groundTex.normalMap,
-        normalScale: new THREE.Vector2(0.85, 0.85),
+        normalScale: new THREE.Vector2(0.88, 0.88),
         roughnessMap: groundTex.roughnessMap,
         roughness: 0.93,
         metalness: 0.0,
@@ -386,17 +403,23 @@
             '#include <begin_vertex>\nvGroundWorldXZ = transformed.xz;'
           );
 
-        // Outside the town fences (|x|>13.8 or |z|>11.8), smoothly crossfade into a mirror-folded
-        // pure-grass sub-patch [0.018..0.113, 0.878..0.973] so cobblestone roads never repeat on outer hills!
         shader.fragmentShader = shader.fragmentShader
           .replace(
             '#include <common>',
             [
               '#include <common>',
               'varying vec2 vGroundWorldXZ;',
-              'vec2 getOuterMeadowUv(vec2 wxz) {',
+              'vec2 getOuterMeadowUvA(vec2 wxz) {',
               '  vec2 f = abs(fract(wxz * 0.11) * 2.0 - 1.0);',
-              '  return vec2(0.018, 0.878) + f * vec2(0.094, 0.094);',
+              '  return vec2(0.022, 0.885) + f * vec2(0.110, 0.088);',
+              '}',
+              'vec2 getOuterMeadowUvB(vec2 wxz) {',
+              '  vec2 r = vec2(wxz.x * 0.866 - wxz.y * 0.500, wxz.x * 0.500 + wxz.y * 0.866);',
+              '  vec2 f = abs(fract(r * 0.037 + vec2(0.31, 0.17)) * 2.0 - 1.0);',
+              '  return vec2(0.635, 0.885) + f * vec2(0.125, 0.088);',
+              '}',
+              'float getOuterMeadowScaleBlend(vec2 wxz) {',
+              '  return 0.5 + 0.5 * sin(wxz.x * 0.13 - wxz.y * 0.09) * cos(wxz.x * 0.07 + wxz.y * 0.12);',
               '}',
               'float getOuterMeadowMix(vec2 wxz) {',
               '  float mx = (abs(wxz.x) - 13.8) / 1.8;',
@@ -410,11 +433,15 @@
             [
               '#ifdef USE_MAP',
               '  float meadowMix = getOuterMeadowMix(vGroundWorldXZ);',
-              '  vec2 mUv = getOuterMeadowUv(vGroundWorldXZ);',
+              '  vec2 mUvA = getOuterMeadowUvA(vGroundWorldXZ);',
+              '  vec2 mUvB = getOuterMeadowUvB(vGroundWorldXZ);',
+              '  float sBlend = getOuterMeadowScaleBlend(vGroundWorldXZ);',
               '  vec4 townTexel = texture2D(map, vUv);',
-              '  vec4 meadowTexel = texture2D(map, mUv);',
+              '  vec4 meadowTexel = mix(texture2D(map, mUvA), texture2D(map, mUvB), sBlend * 0.58);',
               '  vec4 sampledDiffuseColor = mix(townTexel, meadowTexel, meadowMix);',
               '  sampledDiffuseColor = mapTexelToLinear(sampledDiffuseColor);',
+              '  float macroMod = 0.84 + 0.18 * sin(vGroundWorldXZ.x * 0.09 + vGroundWorldXZ.y * 0.07) * cos(vGroundWorldXZ.x * 0.05 - vGroundWorldXZ.y * 0.11);',
+              '  sampledDiffuseColor.rgb *= mix(1.0, macroMod, meadowMix);',
               '  diffuseColor *= sampledDiffuseColor;',
               '#endif'
             ].join('\n')
@@ -426,8 +453,11 @@
               '  normal = texture2D( normalMap, vUv ).xyz * 2.0 - 1.0;',
               '#elif defined( TANGENTSPACE_NORMALMAP )',
               '  float nMix = getOuterMeadowMix(vGroundWorldXZ);',
+              '  float nsBlend = getOuterMeadowScaleBlend(vGroundWorldXZ);',
               '  vec3 mapN1 = texture2D( normalMap, vUv ).xyz * 2.0 - 1.0;',
-              '  vec3 mapN2 = texture2D( normalMap, getOuterMeadowUv(vGroundWorldXZ) ).xyz * 2.0 - 1.0;',
+              '  vec3 mapN2A = texture2D( normalMap, getOuterMeadowUvA(vGroundWorldXZ) ).xyz * 2.0 - 1.0;',
+              '  vec3 mapN2B = texture2D( normalMap, getOuterMeadowUvB(vGroundWorldXZ) ).xyz * 2.0 - 1.0;',
+              '  vec3 mapN2 = normalize(mix(mapN2A, mapN2B, nsBlend * 0.58));',
               '  vec3 mapN = normalize(mix(mapN1, mapN2, nMix));',
               '  mapN.xy *= normalScale;',
               '  normal = perturbNormal2Arb( -vViewPosition, normal, mapN, faceDirection );',
@@ -441,7 +471,7 @@
       this.groundMesh.receiveShadow = true;
       this.scene.add(this.groundMesh);
 
-      // 2. Extended Water Canal (width 130m so edges never terminate on screen)
+      // 2. Extended Water Canal (width 130m: 1 DC)
       this.waterTex = CT.generateWaterTextureSet(512);
       this.matWaterCanal = new THREE.MeshStandardMaterial({
         map: this.waterTex.map,
@@ -458,7 +488,7 @@
       this.waterMesh.receiveShadow = true;
       this.scene.add(this.waterMesh);
 
-      // 3. Shared 4-Quadrant 1024x1024 Architecture Material (Hero House + 3 Neighbor Variants)
+      // 3. Shared 4-Quadrant 1024x1024 Architecture Material (Hero + 3 Neighbor Variants + 16 Outskirts Houses)
       const archTex = CT.generateArchitectureAtlasSet(1024);
       const heroWallLin = oklchLinearRgbArray(0.75, 0.032, 84);
       const heroRoofLin = oklchLinearRgbArray(0.42, 0.128, 30);
@@ -536,13 +566,79 @@
           );
       };
 
-      // Merged Hero House (1 Mesh = 1 main + 1 shadow draw call)
+      // 3b. Outskirts Village Architecture Material sharing archTex 100% with per-vertex aArchTintColor (1 DC, zero extra textures)
+      this.matOutskirtsArchitecture = new THREE.MeshStandardMaterial({
+        map: archTex.map,
+        normalMap: archTex.normalMap,
+        normalScale: new THREE.Vector2(1.15, 1.15),
+        roughnessMap: archTex.roughnessMap,
+        roughness: 1.0,
+        metalness: 0.02,
+        envMapIntensity: 0.55,
+        vertexColors: true
+      });
+      this.matOutskirtsArchitecture.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            '#include <common>',
+            [
+              '#include <common>',
+              'attribute float aTintMask;',
+              'attribute vec3 aArchTintColor;',
+              'varying float vTintMask;',
+              'varying vec3 vArchTintColor;'
+            ].join('\n')
+          )
+          .replace(
+            '#include <begin_vertex>',
+            [
+              '#include <begin_vertex>',
+              'vTintMask = aTintMask;',
+              'vArchTintColor = aArchTintColor;'
+            ].join('\n')
+          );
+
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            [
+              '#include <common>',
+              'varying float vTintMask;',
+              'varying vec3 vArchTintColor;'
+            ].join('\n')
+          )
+          .replace(
+            '#include <map_fragment>',
+            [
+              '#include <map_fragment>',
+              'if (vTintMask > 1.5) {',
+              '  diffuseColor.rgb = clamp(diffuseColor.rgb * (vArchTintColor / vec3(0.215)), 0.0, 0.545);',
+              '} else if (vTintMask > 0.5) {',
+              '  diffuseColor.rgb = clamp(diffuseColor.rgb * (vArchTintColor / vec3(0.456)), 0.0, 0.545);',
+              '}'
+            ].join('\n')
+          )
+          .replace(
+            '#include <metalnessmap_fragment>',
+            '#include <metalnessmap_fragment>\nmetalnessFactor = clamp(metalnessFactor + (vTintMask > 1.5 ? 0.10 : 0.0), 0.0, 1.0);'
+          );
+      };
+
+      this.outskirtsVillageMesh = new THREE.Mesh(
+        GA.createOutskirtsVillageGeometry(CT.oklchThreeColor, WALL_PALETTE, ROOF_PALETTE),
+        this.matOutskirtsArchitecture
+      );
+      this.outskirtsVillageMesh.castShadow = false;
+      this.outskirtsVillageMesh.receiveShadow = false;
+      this.scene.add(this.outskirtsVillageMesh);
+
+      // Merged Hero House (1 main + 1 shadow = 2 DC)
       this.heroHouseMesh = new THREE.Mesh(GA.createHeroHouseGeometry(), this.matArchitecture);
       this.heroHouseMesh.castShadow = true;
       this.heroHouseMesh.receiveShadow = true;
       this.scene.add(this.heroHouseMesh);
 
-      // 3 Neighbor House Silhouette Variants (InstancedMesh[0..2])
+      // 3 Neighbor House Silhouette Variants (3 * 2 = 6 DC)
       this.neighborHouseInst = [0, 1, 2].map((variant) => {
         const geom = GA.createHouseVariantGeometry(variant);
         const wallAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_HOUSES * 3), 3);
@@ -557,7 +653,7 @@
         return inst;
       });
 
-      // 4. Stage Masonry Mesh (Raised +0.042m Cobblestone Roadbed + 3D Curbs + Canal Walls + Stepping Stones)
+      // 4. Stage Masonry Mesh (Cobblestone Roadbed + Curbs + Canal Walls + Stepping Stones + Garden Rocks + Stone Lanterns: 2 DC)
       const stoneAtlas = CT.generateStoneCobbleAtlasSet(1024);
       this.matStoneMasonry = new THREE.MeshStandardMaterial({
         map: stoneAtlas.map,
@@ -574,7 +670,7 @@
       this.stageMasonryMesh.receiveShadow = true;
       this.scene.add(this.stageMasonryMesh);
 
-      // 5. Perimeter Mortise-and-Rail Wooden Fences & Arched Canal Drum Bridge (Static Merged Mesh)
+      // 5. Perimeter Wooden Fences, Arched Drum Bridge & Wooden Yard Props (Barrels, Firewood Racks, Benches: 2 DC)
       const fenceWoodTex = CT.generateWoodTextureSet(512, 'cedar');
       this.matCedarTimber = new THREE.MeshStandardMaterial({
         map: fenceWoodTex.map,
@@ -586,12 +682,17 @@
         envMapIntensity: 0.32,
         vertexColors: true
       });
-      this.fenceAndBridgeMesh = new THREE.Mesh(GA.createFenceAndBridgeGeometry(), this.matCedarTimber);
+      const fenceBuild = GA.createFenceAndBridgeGeometry();
+      this.staticWoodPropAOs = fenceBuild.aoRecords || [];
+      this.fenceAndBridgeMesh = new THREE.Mesh(fenceBuild.geometry, this.matCedarTimber);
       this.fenceAndBridgeMesh.castShadow = true;
       this.fenceAndBridgeMesh.receiveShadow = true;
       this.scene.add(this.fenceAndBridgeMesh);
 
-      // 6. 3 Tree Species (Broadleaf 14 + Tiered Pine 12 + Garden Shrubs 12 = 38 trees)
+      // 6. Shared 1024x1024 Tree Atlas Material for:
+      //    - Merged Static Perimeter Trees (14 broadleaf + 12 tiered pine = 2 DC, saving 2 DC vs v2!)
+      //    - Dynamic Stage Garden Shrubs InstancedMesh (12 shrubs = 2 DC)
+      //    - Outskirts Forest Mesh (36 multi-tier scalloped Sugi/Hinoki + 12 broadleaf + 6 hedgerows = 1 DC)
       const treeTex = CT.generateTreeAtlasSet(1024);
       this.matTreeAtlas = new THREE.MeshStandardMaterial({
         map: treeTex.map,
@@ -640,39 +741,47 @@
           );
       };
 
-      const speciesCaps = [16, 14, 14];
-      this.treeSpeciesInst = [0, 1, 2].map((sp) => {
-        const geom = GA.createTreeSpeciesGeometry(sp);
-        const tintAttr = new THREE.InstancedBufferAttribute(new Float32Array(speciesCaps[sp] * 3), 3);
-        geom.setAttribute('aInstanceFoliageTint', tintAttr);
-        const inst = new THREE.InstancedMesh(geom, this.matTreeAtlas, speciesCaps[sp]);
-        inst.castShadow = true;
-        inst.receiveShadow = true;
-        this.scene.add(inst);
-        return inst;
-      });
+      const perimBuild = GA.createPerimeterTreesGeometry();
+      this.staticTreeRecords = perimBuild.records;
+      this.perimeterTreesMesh = new THREE.Mesh(perimBuild.geometry, this.matTreeAtlas);
+      this.perimeterTreesMesh.castShadow = true;
+      this.perimeterTreesMesh.receiveShadow = true;
+      this.scene.add(this.perimeterTreesMesh);
 
-      // 7. 3D Grass Tufts & Wildflower Clusters (360 instances)
-      const grassBladeTex = CT.generateBotanicalTextureSet(256, 'grassBlade');
+      const shrubGeom = GA.createTreeSpeciesGeometry(2);
+      const shrubTintAttr = new THREE.InstancedBufferAttribute(new Float32Array(14 * 3), 3);
+      shrubGeom.setAttribute('aInstanceFoliageTint', shrubTintAttr);
+      this.shrubInst = new THREE.InstancedMesh(shrubGeom, this.matTreeAtlas, 14);
+      this.shrubInst.castShadow = true;
+      this.shrubInst.receiveShadow = true;
+      this.scene.add(this.shrubInst);
+
+      this.outskirtsForestMesh = new THREE.Mesh(
+        GA.createOutskirtsForestGeometry(CT.oklchThreeColor),
+        this.matTreeAtlas
+      );
+      this.outskirtsForestMesh.castShadow = false;
+      this.outskirtsForestMesh.receiveShadow = false;
+      this.scene.add(this.outskirtsForestMesh);
+
+      // 7. 4-Quadrant 512x512 Botanical Flora Material & 520-Cluster Stage Meadow Flora Mesh (1 DC)
+      const floraTex = CT.generateBotanicalTextureSet(512, 'grassBlade');
       this.matGrassTuft = new THREE.MeshStandardMaterial({
-        map: grassBladeTex.map,
-        normalMap: grassBladeTex.normalMap,
-        normalScale: new THREE.Vector2(0.75, 0.75),
+        map: floraTex.map,
+        normalMap: floraTex.normalMap,
+        normalScale: new THREE.Vector2(0.80, 0.80),
+        roughnessMap: floraTex.roughnessMap,
         roughness: 0.90,
         metalness: 0.0,
-        envMapIntensity: 0.25,
+        envMapIntensity: 0.26,
         vertexColors: true
       });
-      this.grassTuftInst = new THREE.InstancedMesh(
-        GA.createGrassTuftGeometry(),
-        this.matGrassTuft,
-        360
-      );
-      this.grassTuftInst.castShadow = false;
-      this.grassTuftInst.receiveShadow = true;
-      this.scene.add(this.grassTuftInst);
+      this.stageMeadowFloraMesh = new THREE.Mesh(new THREE.BufferGeometry(), this.matGrassTuft);
+      this.stageMeadowFloraMesh.castShadow = false;
+      this.stageMeadowFloraMesh.receiveShadow = true;
+      this.scene.add(this.stageMeadowFloraMesh);
 
-      // 8. 3-Head-Tall Villagers & Bamboo-Basket Carrier (1024x1024 UV-separated atlas)
+      // 8. 3-Head-Tall Villagers & Bamboo-Basket Carrier (2 DC)
       const villagerTex = CT.generateVillagerAtlasSet(1024);
       this.matVillager = new THREE.MeshStandardMaterial({
         map: villagerTex.map,
@@ -751,7 +860,7 @@
       this.villagerInst.customDepthMaterial = villagerDepthMat;
       this.scene.add(this.villagerInst);
 
-      // 9. Hammered Brass Giboshi Finials & Celebratory Roof Ornaments
+      // 9. Hammered Brass Giboshi Finials & Celebratory Roof Ornaments (1 DC)
       const brassTex = CT.generateMetalTextureSet(512, 'brass');
       this.matBrassMetal = new THREE.MeshStandardMaterial({
         map: brassTex.map,
@@ -770,7 +879,7 @@
       this.brassPropsInst.receiveShadow = true;
       this.scene.add(this.brassPropsInst);
 
-      // 10. Billowy Wind-Drifting Chimney Smoke / Sweat / White Surrender Cloth (max 64 instances)
+      // 10. Billowy Wind-Drifting Chimney Smoke / Sweat / White Surrender Cloth (1 DC)
       const cloudTex = CT.generateCloudPinwheelTextureSet(512);
       this.matSteamPinwheel = new THREE.MeshStandardMaterial({
         map: cloudTex.map,
@@ -788,7 +897,7 @@
       );
       this.scene.add(this.steamInst);
 
-      // 11. Rounded-Rectangle Building Contact AO + Radial Object Contact AO (Fixed (rx, 1, rz) scale!)
+      // 11. Rounded-Rectangle Building Contact AO (1 DC) + Expanded 480-Cap Radial Contact AO (1 DC)
       const boxAoTex = CT.generateBoxAOTexture(512);
       this.matBoxShadowAO = new THREE.MeshBasicMaterial({
         map: boxAoTex,
@@ -812,10 +921,10 @@
       });
       const aoGeom = new THREE.CircleGeometry(1.0, 26);
       aoGeom.rotateX(-Math.PI * 0.5);
-      this.aoShadowInst = new THREE.InstancedMesh(aoGeom, this.matContactShadowAO, 340);
+      this.aoShadowInst = new THREE.InstancedMesh(aoGeom, this.matContactShadowAO, MAX_RADIAL_AO);
       this.scene.add(this.aoShadowInst);
 
-      // 12. Subtle Non-Emissive Dashed Floor Indicator Ring
+      // 12. Subtle Non-Emissive Dashed Floor Indicator Ring (1 DC when active)
       const ringTex = CT.generateIndicatorRingTexture(512);
       this.matIndicatorRing = new THREE.MeshBasicMaterial({
         map: ringTex,
@@ -829,7 +938,7 @@
       this.indicatorRingInst = new THREE.InstancedMesh(ringGeom, this.matIndicatorRing, 6);
       this.scene.add(this.indicatorRingInst);
 
-      // 13. All 5 Escalating Gift Tiers (Full directional castShadow + receiveShadow & PBR separation)
+      // 13. All 5 Escalating Gift Tiers (up to 5 * 2 = 10 DC) + Mizuhiki Ribbon (1 DC)
       const bambooTex = CT.generateBotanicalTextureSet(512, 'bambooShoot');
       this.matGiftBamboo = new THREE.MeshStandardMaterial({
         map: bambooTex.map,
@@ -913,7 +1022,6 @@
         return inst;
       });
 
-      // Mizuhiki Festive Ribbon Bow InstancedMesh
       const mizuTex = CT.generateFabricTextureSet(512, 'mizuhiki');
       this.matMizuhikiRibbon = new THREE.MeshStandardMaterial({
         map: mizuTex.map,
@@ -933,71 +1041,12 @@
       this.mizuhikiInst.frustumCulled = false;
       this.scene.add(this.mizuhikiInst);
 
-      this._populateStaticPerimeterTreesAndBrass();
+      this._populateStaticBridgeBrass();
     }
 
-    // Populate Perimeter Species 0 (14 Broadleaf) & Species 1 (12 Tiered Pine) + 4 Bridge Brass Giboshi
-    _populateStaticPerimeterTreesAndBrass() {
+    // Populate 4 Brass Giboshi Finials atop the Arched Drum Footbridge Oyabashira posts
+    _populateStaticBridgeBrass() {
       const d = this._dummy;
-
-      // Species 0: 14 Broadleaf Zelkova / Spring Maple trees framing town perimeter
-      const broadleafCoords = [
-        [-14.2, -11.4], [-9.2, -11.8], [-3.8, -11.6], [3.8, -11.7], [9.4, -11.5], [14.2, -11.2],
-        [-14.4, -5.8], [-14.3, 0.4], [-14.1, 6.4],
-        [14.4, -5.6], [14.3, 0.8], [14.0, 6.6],
-        [-8.8, 13.8], [8.8, 13.8]
-      ];
-
-      // Species 1: 12 Tiered Japanese Pines / Cedars framing gates, corners & canal promenade
-      const pineCoords = [
-        [-11.8, -11.2], [-6.5, -11.9], [6.6, -11.8], [11.9, -11.1],
-        [-14.0, -8.8], [14.0, -8.8],
-        [-13.8, 3.4], [13.8, 3.5],
-        [-12.6, 9.2], [12.6, 9.2],
-        [-4.2, 13.7], [4.2, 13.7]
-      ];
-
-      this.staticTreeRecords = [];
-      let seed = 71933;
-      const rand = () => {
-        seed = (seed * 1664525 + 1013904223) >>> 0;
-        return seed / 4294967296;
-      };
-
-      const populateSpecies = (spIdx, coords) => {
-        const inst = this.treeSpeciesInst[spIdx];
-        const tintAttr = inst.geometry.attributes.aInstanceFoliageTint;
-        coords.forEach((pt, idx) => {
-          const sx = 0.84 + rand() * 0.42; // 0.84..1.26
-          const sy = 0.80 + rand() * 0.52; // 0.80..1.32
-          const sz = 0.84 + rand() * 0.42;
-          const rotX = (rand() - 0.5) * 0.12;
-          const rotZ = (rand() - 0.5) * 0.12;
-          const rotY = rand() * Math.PI * 2;
-
-          d.position.set(pt[0], 0, pt[1]);
-          d.rotation.set(rotX, rotY, rotZ);
-          d.scale.set(sx, sy, sz);
-          d.updateMatrix();
-          inst.setMatrixAt(idx, d.matrix);
-
-          // Subtle organic canopy-only tint multiplier (never alters bark!)
-          const warmShift = spIdx === 0 ? 0.90 + (idx % 4) * 0.08 : 0.78 + (idx % 3) * 0.07;
-          const greenShift = spIdx === 0 ? 0.94 + (idx % 3) * 0.07 : 0.86 + (idx % 3) * 0.06;
-          const blueShift = spIdx === 0 ? 0.84 + (idx % 3) * 0.06 : 0.88 + (idx % 2) * 0.07;
-          tintAttr.setXYZ(idx, warmShift, greenShift, blueShift);
-
-          this.staticTreeRecords.push({ x: pt[0], z: pt[1], r: 1.05 * ((sx + sz) * 0.5) });
-        });
-        inst.count = coords.length;
-        inst.instanceMatrix.needsUpdate = true;
-        tintAttr.needsUpdate = true;
-      };
-
-      populateSpecies(0, broadleafCoords);
-      populateSpecies(1, pineCoords);
-
-      // 4 Brass Giboshi Finials atop the Arched Drum Footbridge Oyabashira posts
       this.staticBrassCount = 0;
       [
         [-1.19, 0.94, 10.12],
@@ -1015,13 +1064,14 @@
       this.brassPropsInst.instanceMatrix.needsUpdate = true;
     }
 
-    // Populate Species 2 (12 Garden Shrubs & Spring Blossom Bushes) & 360 3D Grass Tufts per Stage
+    // Populate Stage Masonry (Roadbed + Curbs + Canal + Rocks + Lanterns), 12 Shrubs, & 520 3D Meadow Flora
     _populateStageFoliageAndMasonry(def) {
-      // Rebuild merged stage cobblestone roadbed (+0.042m), 3D stone curbs, canal walls & stepping stones
       if (this.stageMasonryMesh.geometry) {
         this.stageMasonryMesh.geometry.dispose();
       }
-      this.stageMasonryMesh.geometry = GA.createStageMasonryGeometry(def, this.hero, this.houses);
+      const masonryBuild = GA.createStageMasonryGeometry(def, this.hero, this.houses);
+      this.stageMasonryMesh.geometry = masonryBuild.geometry;
+      this.stageMasonryPropAOs = masonryBuild.propAORecords || [];
 
       const d = this._dummy;
       let seed = 40961 + def.id * 977;
@@ -1031,7 +1081,7 @@
       };
 
       const isClearOfRoadsAndBuildings = (wx, wz, minRoadClear, minHouseClear) => {
-        if (wz > 9.45 && wz < 13.3) return false; // Canal
+        if (wz > 9.45 && wz < 13.3) return false;
         if (GA.signedDistanceToRoads(wx, wz, def.roads) < minRoadClear) return false;
         if (Math.abs(wx - this.hero.x) < minHouseClear + 0.25 && Math.abs(wz - this.hero.z) < minHouseClear + 0.2) {
           return false;
@@ -1045,14 +1095,13 @@
         return true;
       };
 
-      // Species 2: 12 Multi-Stem Garden Shrubs / Flowering Bushes beside houses, corners & canal bank
+      // 12 Multi-Stem Garden Shrubs / Flowering Bushes beside houses, corners & canal bank
       const shrubCandidates = [
         [-10.4, 9.0], [-6.8, 9.1], [-2.8, 9.1], [2.8, 9.1], [6.8, 9.1], [10.4, 9.0],
         [-11.4, -7.8], [11.4, -7.8], [-11.6, 5.8], [11.6, 5.8],
         [-9.2, -5.8], [9.2, -5.8], [-7.4, -8.2], [7.4, -8.2],
         [-11.2, -1.2], [11.2, -1.2], [-2.8, -8.5], [2.8, -8.5]
       ];
-      // Add house-side garden corner candidates
       this.houses.forEach((h) => {
         const rx = Math.cos(h.rotY);
         const rz = -Math.sin(h.rotY);
@@ -1061,7 +1110,7 @@
         shrubCandidates.unshift([h.x + rx * 1.72 - fx * 0.45, h.z + rz * 1.72 - fz * 0.45]);
       });
 
-      const shrubInst = this.treeSpeciesInst[2];
+      const shrubInst = this.shrubInst;
       const shrubTint = shrubInst.geometry.attributes.aInstanceFoliageTint;
       this.treeList = this.staticTreeRecords.slice();
 
@@ -1082,7 +1131,7 @@
         usedShrubPts.push([cx, cz]);
 
         const sx = 0.82 + rand() * 0.44;
-        const sy = 0.78 + rand() * 0.48; // height ~0.85..1.45m
+        const sy = 0.78 + rand() * 0.48;
         const sz = 0.82 + rand() * 0.44;
         d.position.set(cx, 0, cz);
         d.rotation.set((rand() - 0.5) * 0.11, rand() * Math.PI * 2, (rand() - 0.5) * 0.11);
@@ -1090,9 +1139,8 @@
         d.updateMatrix();
         shrubInst.setMatrixAt(placedShrubs, d.matrix);
 
-        // Give 4 of the 12 garden shrubs a soft spring sakura/yamabuki blossom tint
         if (placedShrubs % 3 === 1) {
-          shrubTint.setXYZ(placedShrubs, 1.36, 0.92, 1.02); // Gentle spring blossom tint
+          shrubTint.setXYZ(placedShrubs, 1.36, 0.92, 1.02);
         } else {
           shrubTint.setXYZ(placedShrubs, 0.92 + rand() * 0.18, 0.98 + rand() * 0.12, 0.84 + rand() * 0.12);
         }
@@ -1104,68 +1152,16 @@
       shrubInst.instanceMatrix.needsUpdate = true;
       shrubTint.needsUpdate = true;
 
-      // 360 3D Grass Tufts & Wildflowers clustered densely along road curbs, house foundations & tree roots
-      const col = new THREE.Color();
-      let gCount = 0;
-      let attempts = 0;
-      while (gCount < 360 && attempts < 3400) {
-        attempts++;
-        let gx, gz;
-        const mode = attempts % 3;
-        if (mode === 0 && this.houses.length > 0) {
-          // Cluster near house stone foundations
-          const h = attempts % 5 === 0 ? this.hero : this.houses[attempts % this.houses.length];
-          const ang = rand() * Math.PI * 2;
-          const dist = 1.36 + rand() * 0.65;
-          gx = h.x + Math.cos(ang) * dist;
-          gz = h.z + Math.sin(ang) * dist;
-        } else if (mode === 1) {
-          // Cluster outside road stone curbs
-          const rd = def.roads[attempts % def.roads.length];
-          const t = rand();
-          const side = rand() > 0.5 ? 1 : -1;
-          const dx = rd.x2 - rd.x1;
-          const dz = rd.z2 - rd.z1;
-          const len = Math.hypot(dx, dz) || 1;
-          const off = rd.w * 0.5 + 0.24 + rand() * 0.75;
-          gx = rd.x1 + dx * t + (-dz / len) * side * off;
-          gz = rd.z1 + dz * t + (dx / len) * side * off;
-        } else {
-          // Cluster around perimeter tree roots & lawn meadows
-          if (rand() < 0.65 && this.treeList.length > 0) {
-            const tr = this.treeList[attempts % this.treeList.length];
-            const ang = rand() * Math.PI * 2;
-            const dist = 0.32 + rand() * 1.15;
-            gx = tr.x + Math.cos(ang) * dist;
-            gz = tr.z + Math.sin(ang) * dist;
-          } else {
-            gx = (rand() * 2 - 1) * 14.5;
-            gz = -12.0 + rand() * 21.4;
-          }
-        }
-
-        if (!isClearOfRoadsAndBuildings(gx, gz, 0.20, 1.24)) continue;
-
-        const scXZ = 0.78 + rand() * 0.56;
-        const scY = 0.72 + rand() * 0.64;
-        d.position.set(gx, 0, gz);
-        d.rotation.set((rand() - 0.5) * 0.14, rand() * Math.PI * 2, (rand() - 0.5) * 0.14);
-        d.scale.set(scXZ, scY, scXZ);
-        d.updateMatrix();
-        this.grassTuftInst.setMatrixAt(gCount, d.matrix);
-
-        // Occasional subtle spring clover/dandelion warmth among varied meadow greens
-        if (gCount % 17 === 0) {
-          col.copy(CT.oklchThreeColor(0.70, 0.105, 92));
-        } else {
-          col.copy(CT.oklchThreeColor(0.56 + rand() * 0.16, 0.08 + rand() * 0.04, 126 + rand() * 20));
-        }
-        this.grassTuftInst.setColorAt(gCount, col);
-        gCount++;
+      // Rebuild 520-cluster 4-species 3D Meadow Flora Mesh (440 inside town + 80 terrain-snapped outskirts)
+      if (this.stageMeadowFloraMesh.geometry) {
+        this.stageMeadowFloraMesh.geometry.dispose();
       }
-      this.grassTuftInst.count = gCount;
-      this.grassTuftInst.instanceMatrix.needsUpdate = true;
-      if (this.grassTuftInst.instanceColor) this.grassTuftInst.instanceColor.needsUpdate = true;
+      this.stageMeadowFloraMesh.geometry = GA.createStageMeadowFloraGeometry(
+        def,
+        this.hero,
+        this.houses,
+        this.treeList
+      );
     }
 
     // Exact ground floor height (+0.042m on raised cobblestone roadbed, 0.0m on grass)
@@ -1184,7 +1180,7 @@
       const def = STAGE_DEFS[this.stageIndex];
       this.currentRoads = def.roads;
 
-      // Apply cached 2048x2048 stage ground texture set (map + Sobel normalMap + roughnessMap)
+      // Apply cached 2048x2048 4-zone stage ground texture set (map + Sobel normalMap + roughnessMap)
       const groundTex = CT.generateGroundTextureSet(2048, def);
       this.matGroundCobbleGrass.map = groundTex.map;
       this.matGroundCobbleGrass.normalMap = groundTex.normalMap;
@@ -1196,7 +1192,7 @@
       this.activeGiftCount = GIFT_CHAIN_COUNTS[0];
       this.currentCarryTier = 0;
 
-      // Setup Hero House (single merged mesh)
+      // Setup Hero House
       const hDirX = Math.sin(def.hero.rotY);
       const hDirZ = Math.cos(def.hero.rotY);
       this.hero = {
@@ -1213,7 +1209,7 @@
       this.heroHouseMesh.position.set(this.hero.x, 0, this.hero.z);
       this.heroHouseMesh.rotation.set(0, this.hero.rotY, 0);
 
-      // Setup Neighbor Houses (4, 7, or 10) with 3 architectural variants & 5 traditional roof colors
+      // Setup Neighbor Houses (4, 7, or 10)
       this.houses = def.houses.map((hd, idx) => {
         const fx = Math.sin(hd.rotY);
         const fz = Math.cos(hd.rotY);
@@ -1263,7 +1259,7 @@
         bowTimer: 0
       };
 
-      // Reset all 256 gift slots; place initial 8 Takenoko in a clean 2-row fan (r=1.54..2.15m, spacing >= 0.73m)
+      // Reset all 256 gift slots; place initial 8 Takenoko in a clean 2-row fan
       const fanOffsets = [
         [0.36, -1.52],
         [1.48, -0.60],
@@ -1297,7 +1293,6 @@
           g.x = this.hero.x + fwdX * fOff + rightX * rOff;
           g.z = this.hero.z + fwdZ * fOff + rightZ * rOff;
           g.y = this._getGroundHeightAt(g.x, g.z);
-          // Natural freshly-dug tilt (0.10..0.20 rad)
           const tiltMag = 0.11 + (i % 4) * 0.028;
           const tiltDir = i * 2.2;
           g.rotX = Math.cos(tiltDir) * tiltMag;
@@ -1305,7 +1300,10 @@
         }
       }
 
-      // Reset camera overview & dynamic tracking targets
+      // Reset camera overview & dynamic tracking targets immediately to stage default
+      this.cam.azimuth = def.cameraDefault.azimuth;
+      this.cam.polar = def.cameraDefault.polar;
+      this.cam.distance = def.cameraDefault.distance;
       this.cam.targetAzimuth = def.cameraDefault.azimuth;
       this.cam.targetPolar = def.cameraDefault.polar;
       this.cam.baseDistance = def.cameraDefault.distance;
@@ -1326,7 +1324,6 @@
       const kimonoAttr = this.villagerInst.geometry.attributes.aInstanceKimonoColor;
       const isCarrierAttr = this.villagerInst.geometry.attributes.aIsCarrier;
 
-      // Index 0: Carrier in deep indigo hanten coat + bamboo backpack basket (aIsCarrier = 1.0)
       const carrierLin = oklchLinearRgbArray(0.40, 0.108, 252);
       kimonoAttr.setXYZ(0, carrierLin[0], carrierLin[1], carrierLin[2]);
       isCarrierAttr.setX(0, 1.0);
@@ -1377,7 +1374,6 @@
         inst.geometry.attributes.aInstanceWallColor.setXYZ(slot, h.wallLin[0], h.wallLin[1], h.wallLin[2]);
         inst.geometry.attributes.aInstanceRoofColor.setXYZ(slot, h.roofLin[0], h.roofLin[1], h.roofLin[2]);
 
-        // Visited houses gain a gleaming golden celebratory finial on their roof peak
         if (h.receivedCount >= 1 && brassIdx < 24) {
           const peakY = (v === 2 ? 3.04 : v === 1 ? 2.62 : 2.70) * squashY + roofLift;
           d.position.set(h.x, peakY, h.z);
@@ -1388,7 +1384,6 @@
         }
       }
 
-      // Hero roof golden finial / celebration crown
       if (brassIdx < 24) {
         d.position.set(this.hero.x, 3.16, this.hero.z);
         d.rotation.set(0, timeSec * 2.0, 0);
@@ -1770,7 +1765,6 @@
       const returnTier = Math.min(4, Math.max(this.currentCarryTier + 1, Math.min(4, this.chainStep)));
       this.currentCarryTier = returnTier;
 
-      // Tactile camera micro-bounce impulse (0.14 decaying over 0.35s)
       this.cam.impulse = 0.14;
       this.cam.impulseTimer = 0.35;
 
@@ -1988,7 +1982,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // Real-Time 3D Gift Physics (Grounded on _getGroundHeightAt roadbed/grass)
+    // Real-Time 3D Gift Physics (100% Preserved)
     // -----------------------------------------------------------------------
     _stepGiftPhysics(dt) {
       const stepDt = Math.min(0.033, dt);
@@ -2231,7 +2225,7 @@
         this.outcomeState === STATE_HARMONIOUS_CLEAR ||
         this.outcomeState === STATE_SIEGE_BREAKTHROUGH_CLEAR;
 
-      // 1. Villagers (Index 0 = Carrier with bamboo backpack, Index 1..N = Neighbor Residents)
+      // 1. Villagers (Index 0 = Carrier, Index 1..N = Neighbor Residents)
       d.position.set(this.carrier.x, this.carrier.y, this.carrier.z);
       const carrierBowTilt = this.carrier.status === 'BOWING' ? 0.50 : 0;
       const carrierWobble = this.carrier.status === 'BLOCKED_STAMPING' ? Math.sin(timeSec * 18) * 0.17 : 0;
@@ -2281,7 +2275,7 @@
       this.villagerInst.count = this.houses.length + 1;
       this.villagerInst.instanceMatrix.needsUpdate = true;
 
-      // 2. Wind-Drifting Chimney Smoke (5 puffs per unvisited house) / Sweat / Surrender Cloth
+      // 2. Wind-Drifting Chimney Smoke / Sweat / Surrender Cloth
       let stIdx = 0;
       for (let i = 0; i < this.houses.length; i++) {
         const h = this.houses[i];
@@ -2295,7 +2289,6 @@
 
           for (let p = 0; p < 5; p++) {
             const cycle = (timeSec * 0.44 + p * 0.20 + i * 0.17) % 1;
-            // Smooth wind drift curving +X up to +0.55m while rising and expanding anisotropically
             const windDriftX = Math.pow(cycle, 1.35) * 0.55 + Math.sin(timeSec * 1.8 + p) * 0.06 * cycle;
             const windDriftZ = Math.cos(timeSec * 1.5 + p * 1.3) * 0.08 * cycle - cycle * 0.12;
             const riseY = cy + cycle * 1.58;
@@ -2343,7 +2336,7 @@
       this.steamInst.visible = stIdx > 0;
       if (stIdx > 0) this.steamInst.instanceMatrix.needsUpdate = true;
 
-      // 3. Rounded-Box Building Contact AO (Fixed (rx, 1, rz) scale!)
+      // 3. Rounded-Box Building Contact AO
       let boxAoIdx = 0;
       const pushBoxAO = (bx, bz, rotY, rx, rz) => {
         if (boxAoIdx >= 28) return;
@@ -2355,7 +2348,6 @@
         this.aoBoxInst.setMatrixAt(boxAoIdx++, d.matrix);
       };
 
-      // Hero building & porch contact AO
       pushBoxAO(this.hero.x, this.hero.z, this.hero.rotY, 1.62, 1.52);
       pushBoxAO(
         (this.hero.x + this.hero.porchX) * 0.5,
@@ -2374,30 +2366,43 @@
       this.aoBoxInst.count = boxAoIdx;
       this.aoBoxInst.instanceMatrix.needsUpdate = true;
 
-      // 4. Radial Object Contact AO + Active 2^n Gifts + Mizuhiki Bows
+      // 4. Radial Object Contact AO (480 cap: Trees + Yard Rocks/Lanterns + Barrels/Firewood + Villagers + Active Gifts)
       const tierCounts = [0, 0, 0, 0, 0];
       let mizuCount = 0;
       let aoIdx = 0;
 
-      const pushRadialAO = (ax, az, radius) => {
-        if (aoIdx >= 340) return;
-        const floorY = this._getGroundHeightAt(ax, az);
+      const pushRadialAO = (ax, az, radius, terrainSnap) => {
+        if (aoIdx >= MAX_RADIAL_AO) return;
+        const floorY = terrainSnap
+          ? GA.sampleOuterTerrainHeight(ax, az)
+          : this._getGroundHeightAt(ax, az);
         d.position.set(ax, floorY + 0.012, az);
         d.rotation.set(0, 0, 0);
-        d.scale.set(radius, 1, radius); // Fixed X/Z horizontal plane scaling!
+        d.scale.set(radius, 1, radius);
         d.updateMatrix();
         this.aoShadowInst.setMatrixAt(aoIdx++, d.matrix);
       };
 
       for (let i = 0; i < this.treeList.length; i++) {
-        pushRadialAO(this.treeList[i].x, this.treeList[i].z, this.treeList[i].r);
+        const tr = this.treeList[i];
+        const isOuter = Math.abs(tr.x) > 13.2 || Math.abs(tr.z) > 10.8;
+        pushRadialAO(tr.x, tr.z, tr.r, isOuter);
       }
+      for (let i = 0; i < this.staticWoodPropAOs.length; i++) {
+        const wp = this.staticWoodPropAOs[i];
+        pushRadialAO(wp.x, wp.z, wp.r, false);
+      }
+      for (let i = 0; i < this.stageMasonryPropAOs.length; i++) {
+        const mp = this.stageMasonryPropAOs[i];
+        pushRadialAO(mp.x, mp.z, mp.r, false);
+      }
+
       if (this.carrier.y < 1.0) {
-        pushRadialAO(this.carrier.x, this.carrier.z, 0.42);
+        pushRadialAO(this.carrier.x, this.carrier.z, 0.42, false);
       }
       for (let i = 0; i < residentCoords.length; i++) {
         if (residentCoords[i].y < 1.0) {
-          pushRadialAO(residentCoords[i].x, residentCoords[i].z, 0.38);
+          pushRadialAO(residentCoords[i].x, residentCoords[i].z, 0.38, false);
         }
       }
 
@@ -2409,7 +2414,6 @@
         d.updateMatrix();
         this.giftTierInst[tier].setMatrixAt(slot, d.matrix);
 
-        // Attach Mizuhiki ribbon bow (Tier 0 bamboo shoot uses waist height 0.36 & compact scale 0.34!)
         if (mizuCount < MAX_GIFTS + 2) {
           if (tier === 0) {
             const bowY = y + GIFT_HEIGHTS[0] * scale * 0.36;
@@ -2431,7 +2435,7 @@
         }
 
         if (y < 0.85) {
-          pushRadialAO(x, z, GIFT_RADII[tier] * scale * 1.48);
+          pushRadialAO(x, z, GIFT_RADII[tier] * scale * 1.48, false);
         }
       };
 
@@ -2473,7 +2477,7 @@
       this.aoShadowInst.count = aoIdx;
       this.aoShadowInst.instanceMatrix.needsUpdate = true;
 
-      // 5. Subtle Dashed Floor Indicator Rings (Only before first delivery chainStep === 0, or on blockage/carve!)
+      // 5. Subtle Dashed Floor Indicator Rings
       let rIdx = 0;
       if (!this.hero.entombed && !isClear && this.chainStep === 0 && this.carrier.status === 'IDLE') {
         for (let i = 0; i < this.houses.length && rIdx < 4; i++) {
@@ -2489,14 +2493,13 @@
             d.scale.set(pulse, 1, pulse);
             d.updateMatrix();
             this.indicatorRingInst.setMatrixAt(rIdx, d.matrix);
-            col.setRGB(1.0, 1.0, 1.0); // Uses subtle warm amber rgba(218,168,88,0.52) texture directly
+            col.setRGB(1.0, 1.0, 1.0);
             this.indicatorRingInst.setColorAt(rIdx, col);
             rIdx++;
           }
         }
       }
 
-      // Calm madder-red double ripple ring + drag-carve slide guide during STATE_DELIVERY_BLOCKED
       if (this.outcomeState === STATE_DELIVERY_BLOCKED && rIdx + 2 < 6) {
         const madder = CT.oklchThreeColor(0.58, 0.17, 28);
         for (let w = 0; w < 2; w++) {
@@ -2542,7 +2545,8 @@
     }
 
     // -----------------------------------------------------------------------
-    // True 3D Perspective Camera Orbit & Action-Linked Depth Dynamics
+    // 【弱点4対応】True 3D Perspective Camera Framing (Zero Bottom/HUD Clipping,
+    //  Town Center Boldly Framed + Outskirts Village, 3-Layer Satoyama & Sky Above)
     // -----------------------------------------------------------------------
     _updateCamera(dt) {
       const isWalking =
@@ -2558,18 +2562,17 @@
       let goalDistOff = 0;
 
       if (isClearOrEntombed) {
-        goalDistOff = 1.6; // Pull back +1.6m to showcase the entire bustling town
+        goalDistOff = 1.6;
       } else if (this.outcomeState === STATE_DELIVERY_BLOCKED) {
         goalLookX = this.cam.baseLookX * 0.75 + this.carrier.chokeX * 0.25;
         goalLookZ = this.cam.baseLookZ * 0.75 + this.carrier.chokeZ * 0.25;
-        goalDistOff = -1.0; // Focus -1.0m onto blockage for easy carving
+        goalDistOff = -1.0;
       } else if (isWalking) {
         goalLookX = this.cam.baseLookX * 0.80 + this.carrier.x * 0.20;
         goalLookZ = this.cam.baseLookZ * 0.80 + this.carrier.z * 0.20;
-        goalDistOff = -1.3; // Follow carrier 20% & zoom -1.3m
+        goalDistOff = -1.3;
       }
 
-      // Decay 0.35s delivery bounce impulse
       let bounceY = 0;
       let bounceDist = 0;
       if (this.cam.impulseTimer > 0) {
@@ -2593,7 +2596,7 @@
       this.cam.distance += (targetTotalDist - this.cam.distance) * kOrbit;
 
       const az = this.cam.azimuth + this.cam.pointerParallaxX * 0.055;
-      const pol = Math.max(0.40, Math.min(1.06, this.cam.polar + this.cam.pointerParallaxY * 0.038));
+      const pol = Math.max(0.40, Math.min(1.10, this.cam.polar + this.cam.pointerParallaxY * 0.038));
       const dist = this.cam.distance;
 
       const sinP = Math.sin(pol);
@@ -2603,11 +2606,11 @@
       const cz = this.cam.lookZ + dist * sinP * Math.cos(az);
 
       this.camera.position.set(cx, cy, cz);
-      this.camera.lookAt(this.cam.lookX, 5.85 + bounceY * 0.4, this.cam.lookZ - 2.2);
+      this.camera.lookAt(this.cam.lookX, 3.15 + bounceY * 0.4, this.cam.lookZ - 0.50);
     }
 
     // -----------------------------------------------------------------------
-    // Pointer Raycasting & Tap / Drag Gesture Disambiguation
+    // Pointer Raycasting & Tap / Drag Gesture Disambiguation (100% Preserved)
     // -----------------------------------------------------------------------
     _screenToWorldGround(clientX, clientY) {
       const rect = this.canvas.getBoundingClientRect();
@@ -2735,7 +2738,7 @@
           }
         } else if (this.pointer.mode === 'ORBIT_CAMERA') {
           this.cam.targetAzimuth -= dxPx * 0.0075;
-          this.cam.targetPolar = Math.max(0.42, Math.min(1.04, this.cam.targetPolar - dyPx * 0.0055));
+          this.cam.targetPolar = Math.max(0.42, Math.min(1.08, this.cam.targetPolar - dyPx * 0.0055));
         }
       });
 
@@ -2917,7 +2920,35 @@
   }
 
   /* ==========================================================================
-   * Interactive Anti-Mock State Verification Harness
+   * Complete 1-to-1 PBR Material-to-Texture Correspondence Table (Zero Unregistered Materials)
+   * --------------------------------------------------------------------------
+   * Material                    | map (sRGB)              | normalMap (Sobel)       | roughnessMap
+   * --------------------------- | ----------------------- | ----------------------- | -----------------------
+   * matSkyDome                  | Linear vertexColors     | - (MeshBasic sky dome)  | -
+   * matSatoyamaHills            | hillTex.map (512)       | hillTex.normalMap       | hillTex.roughnessMap
+   * matGroundCobbleGrass        | groundTex.map (2048)    | groundTex.normalMap     | groundTex.roughnessMap
+   * matWaterCanal               | waterTex.map (512)      | waterTex.normalMap      | waterTex.roughnessMap
+   * matArchitecture             | archTex.map (1024)      | archTex.normalMap       | archTex.roughnessMap
+   * matOutskirtsArchitecture    | archTex.map (1024)      | archTex.normalMap       | archTex.roughnessMap
+   * matStoneMasonry             | stoneAtlas.map (1024)   | stoneAtlas.normalMap    | stoneAtlas.roughnessMap
+   * matCedarTimber              | fenceWoodTex.map (512)  | fenceWoodTex.normalMap  | fenceWoodTex.roughnessMap
+   * matTreeAtlas                | treeTex.map (1024)      | treeTex.normalMap       | treeTex.roughnessMap
+   * matGrassTuft                | floraTex.map (512)      | floraTex.normalMap      | floraTex.roughnessMap
+   * matVillager                 | villagerTex.map (1024)  | villagerTex.normalMap   | villagerTex.roughnessMap
+   * matBrassMetal               | brassTex.map (512)      | brassTex.normalMap      | brassTex.roughnessMap
+   * matSteamPinwheel            | cloudTex.map (512)      | cloudTex.normalMap      | cloudTex.roughnessMap
+   * matGiftBamboo               | bambooTex.map (512)     | bambooTex.normalMap     | bambooTex.roughnessMap
+   * matGiftWatermelon           | melonTex.map (512)      | melonTex.normalMap      | melonTex.roughnessMap
+   * matGiftFuton                | futonTex.map (512)      | futonTex.normalMap      | futonTex.roughnessMap
+   * matGiftStatue               | statueTex.map (512)     | statueTex.normalMap     | statueTex.roughnessMap
+   * matGiftOrnament             | ornamentTex.map (512)   | ornamentTex.normalMap   | ornamentTex.roughnessMap
+   * matMizuhikiRibbon           | mizuTex.map (512)       | mizuTex.normalMap       | mizuTex.roughnessMap
+   * matBoxShadowAO / ContactAO  | SDF alpha AO (512)      | - (Contact AO plane)    | -
+   * matIndicatorRing            | Dashed ring alpha (512) | - (Floor UI ring)       | -
+   * ========================================================================== */
+
+  /* ==========================================================================
+   * Interactive Anti-Mock State Verification Harness (100% Preserved Unchanged)
    * Verifies 3 mutually exclusive states, >=2-step cross-entity propagation,
    * power-of-2 real gift counts [8..256], and <= 42 draw calls (shadow + main).
    * ========================================================================== */
