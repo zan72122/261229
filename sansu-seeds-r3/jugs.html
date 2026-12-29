@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>みずを はかる</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;margin:0;overflow:hidden;touch-action:none;overscroll-behavior:none}
+body{--base:#239ccd;--edge:#1576a6;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP",sans-serif;display:grid;grid-template-rows:clamp(42px,7.4vh,78px) minmax(0,1fr);background:#d9f7ff}
+header{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;background:linear-gradient(#ffffff19,transparent),var(--base);box-shadow:inset 0 -3px var(--edge),0 2px #ffffffab,0 5px 10px #30507315}
+h1{margin:0 0 3px;display:flex;align-items:center;gap:.54em;font-size:min(3.55vh,4.1vw);font-weight:900;letter-spacing:.065em;line-height:1;color:#fff;-webkit-text-stroke:.028em;text-shadow:0 .09em var(--edge);white-space:pre}
+h1 svg{height:.86em;width:.72em;overflow:visible}
+h1 svg:last-child{transform:scaleX(-1)}
+#steps{position:absolute;left:max(env(safe-area-inset-left),2.8vw);width:min(23vw,21vh);height:auto}
+main{overflow:hidden}
+#scene{width:100%;height:100%;display:block;overflow:visible;stroke-linecap:round;stroke-linejoin:round}
+#finish,#fx,#float,#back,.art{pointer-events:none}
+#again,[data-hit]{cursor:pointer;pointer-events:all}
+#again:active .press{transform:translateY(5px)}
+#board.win{pointer-events:none}
+.shake,.hop,.pop,.press,.burst,.spark,.enter,.pulse,.prize,.bob{transform-box:fill-box;transform-origin:center}
+.shake{animation:shake .34s ease-out}
+.pop{animation:pop .29s ease-out}
+.win .hop{animation:hop .67s ease-in-out var(--wait,0ms)}
+.burst{animation:burst 1.35s cubic-bezier(.14,.6,.24,1) var(--delay) both}
+.spark{animation:spark .76s ease-in-out var(--delay) both}
+.enter{animation:enter .32s ease-out}
+.pulse{animation:pulse 1.25s ease-in-out infinite}
+.prize{animation:pop .56s ease-out}
+.bob{animation:bob 3.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes shake{20%,60%{transform:translateX(-7px) rotate(-3deg)}40%,80%{transform:translateX(7px) rotate(3deg)}}
+@keyframes hop{18%{transform:scale(1.03,.96)}48%{transform:translateY(-17px) scale(1.05) rotate(3deg)}75%{transform:translateY(2px) scale(1.01,.98)}}
+@keyframes pop{0%{transform:scale(.72)}60%{transform:scale(1.08)}85%{transform:scale(.98)}}
+@keyframes enter{0%{transform:scale(.95)}62%{transform:scale(1.01)}}
+@keyframes pulse{50%{transform:scale(1.06)}}
+@keyframes burst{0%{transform:scale(.2)}65%{transform:translate(var(--x),var(--y)) rotate(205deg) scale(.76)}100%{transform:translate(var(--x),var(--y)) rotate(235deg) scale(0)}}
+@keyframes spark{0%,100%{transform:scale(0)}35%{transform:rotate(45deg) scale(1)}}
+.trickle{transform-origin:top center;transform-box:fill-box;animation:trickle 1.9s infinite}
+@keyframes trickle{0%,100%{transform:scale(.65)}70%{transform:scale(1)}}
+#board.win .goal{animation:pulse .42s 2;transform-origin:center;transform-box:fill-box}
+</style>
+</head>
+<body>
+<header><svg id="steps" viewBox="0 0 180 30" aria-label="すすみぐあい"></svg><h1><svg viewBox="0 0 26 30" fill="#fffacc" aria-hidden="true"><path d="M10 0Q12 12 20 13Q12 15 10 26Q8 15 0 13Q8 12 10 0"/><path d="M22 18L24 23L27 24L24 25L22 30L20 25L17 24L20 23Z"/></svg>みずを はかる<svg viewBox="0 0 26 30" fill="#fffacc" aria-hidden="true"><path d="M10 0Q12 12 20 13Q12 15 10 26Q8 15 0 13Q8 12 10 0"/><path d="M22 18L24 23L27 24L24 25L22 30L20 25L17 24L20 23Z"/></svg></h1></header>
+<main>
+<svg id="scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" aria-label="みずを はかる">
+<defs id="defs">
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff88a"/><stop offset=".53" stop-color="#ffda39"/><stop offset="1" stop-color="#ffa825"/></linearGradient>
+<path id="star" d="M-8 -40 Q0 -57 8 -40 L17 -21 39 -18 Q57 -16 43 -2 L28 12 32 34 Q35 51 19 43 L0 33 -19 43 Q-35 51 -32 34 L-28 12 -43 -2 Q-57 -16 -39 -18 L-17 -21Z"/>
+<path id="gleam" d="M0 -16Q2 -2 13 0Q2 2 0 16Q-2 2 -13 0Q-2 -2 0 -16Z"/>
+</defs>
+<g id="back"></g><g id="board"></g><g id="float"></g><g id="fx"></g><g id="finish"></g>
+</svg>
+</main>
+<script>
+'use strict';
+const levels=[
+  [5,3,5],
+  [7,2,4],
+  [5,3,2],
+  [3,5,1],
+  [5,3,4],
+  [7,4,2]
+];
+const $=s=>document.querySelector(s);
+const scene=$('#scene'),board=$('#board'),back=$('#back'),fx=$('#fx'),floating=$('#float'),finish=$('#finish');
+const all=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const at=(x,y,body,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
+const use=(id,x=0,y=0,s=1,more='')=>`<use href="#${id}" transform="translate(${x} ${y}) scale(${s})" ${more}/>`;
+const grad=(id,...colors)=>`<linearGradient id="${id}" x2="0" y2="1">${colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+const hit=(key,x,y,w,h,r=10)=>`<rect data-hit="${key}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="transparent"/>`;
+const sparkle=(x,y,s=1,c='#fff')=>use('gleam',x,y,s,`fill="${c}"`);
+let level,q,busy=false,pointer=null;
+function dots(done=false){
+  $('#steps').innerHTML=all(levels.length,i=>{
+    const active=!done&&i===level;
+    return `<circle cx="${15+30*i}" cy="16" r="${active?11:7.4}" fill="var(--edge)" opacity=".55"/><circle cx="${15+30*i}" cy="14" r="${active?11:7.4}" fill="${active?'#ffe450':'white'}" opacity="${done||i<=level?1:.41}"/>`+(active?`<ellipse cx="${12+30*i}" cy="10" rx="4" ry="2.5" fill="#fff9ad"/>`:'');
+  });
+}
+function shake(node){
+  if(!node)return;
+  node.classList.remove('shake');
+  node.getBoundingClientRect();
+  node.classList.add('shake');
+}
+function start(i){
+  level=i;q=levels[i];busy=false;pointer=null;dots();
+  fx.innerHTML=floating.innerHTML=finish.innerHTML='';
+  board.setAttribute('class','');
+  setup();
+  board.getBoundingClientRect();
+  board.classList.add('enter');
+}
+function win(){
+  busy=true;
+  board.classList.remove('enter');
+  board.classList.add('win');
+  fx.innerHTML=all(16,i=>{
+    const a=i*Math.PI/8;
+    return at(500+Math.cos(a)*(400+35*(i%2)),347+Math.sin(a)*(249+45*(i%2)),`<g class="spark" style="--delay:${i%4*48}ms">${sparkle(0,0,1.75,'#fff')}${sparkle(0,0,1.2,'#ffcc25')}</g>`);
+  });
+  setTimeout(()=>level+1<levels.length?start(level+1):celebrate(),1100);
+}
+function celebrate(){
+  dots(true);fx.innerHTML='';
+  finish.innerHTML=`<rect x="-1500" y="-1200" width="4000" height="3200" fill="#263758" opacity=".40"/>`+
+    all(45,i=>{
+      const a=i*2.4,d=260+i%8*52;
+      return at(500,300,`<g class="burst" style="--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d*.79}px;--delay:${i%6*95}ms">${use('star',0,0,.26+(i%5)*.063,`fill="${['#fff','#ffdd41','#ffaac9','#8bfff8'][i%4]}"`)}</g>`);
+    })+at(500,272,`<g class="prize">
+      ${[-1,1].map(d=>`<g transform="translate(${d*174} 43) rotate(${d*15})">${use('star',0,0,1.44,'fill="url(#gold)" stroke="#fff" stroke-width="6"')}</g>`).join('')}
+      ${use('star',0,0,3.08,'stroke="white" stroke-width="9"')}${use('star',0,0,3.08,'fill="url(#gold)" stroke="#f79016" stroke-width="3"')}
+      <path d="M-97 -32 L-40 -41 -7 -106" stroke="#fffbc3" stroke-width="15" fill="none"/>
+      ${sparkle(65,4,2.1)}${sparkle(-38,60,1.2)}
+    </g>`)+`<g id="again" role="button" aria-label="もういちど" tabindex="0">
+      <g class="press"><rect x="312" y="467" width="376" height="109" rx="54" fill="var(--edge)" stroke="white" stroke-width="8"/>
+      <rect x="316" y="468" width="368" height="94" rx="47" fill="var(--base)"/>
+      <path d="M368 479H632" stroke="#fff" opacity=".34" stroke-width="6"/>
+      <text x="500" y="530" fill="white" font-weight="900" font-size="43" letter-spacing="3" text-anchor="middle">もういちど</text></g></g>`;
+  const again=$('#again');
+  again.onclick=()=>start(0);
+  again.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();start(0)}};
+}
+function point(e){
+  const pt=scene.createSVGPoint();
+  pt.x=e.clientX;pt.y=e.clientY;
+  return pt.matrixTransform(scene.getScreenCTM().inverse());
+}
+function target(node){return node?.closest('[data-hit]')?.dataset.hit}
+function move(e){
+  if(pointer?.id!==e.pointerId)return;
+  const p=point(e),t=pointer;
+  if(!t.tried && Math.hypot(p.x-t.x,p.y-t.y)>11 && typeof pickup==='function'){
+    t.tried=true;
+    t.drag=pickup(t.key);
+  }
+  if(t.drag){
+    floating.setAttribute('transform',`translate(${p.x} ${p.y-22})`);
+    if(typeof hover==='function')hover(p);
+  }
+}
+scene.addEventListener('pointerdown',e=>{
+  const key=target(e.target);
+  if(busy||pointer||e.button!==0||!key)return;
+  const p=point(e);
+  pointer={key,x:p.x,y:p.y,id:e.pointerId};
+  scene.setPointerCapture(e.pointerId);
+});
+scene.addEventListener('pointermove',move);
+scene.addEventListener('pointerup',e=>{
+  if(pointer?.id!==e.pointerId)return;
+  move(e);
+  const t=pointer,p=point(e);
+  pointer=null;
+  floating.innerHTML='';
+  if(t.drag)drop(t.key,p,target(document.elementFromPoint(e.clientX,e.clientY)));
+  else if(Math.hypot(p.x-t.x,p.y-t.y)<38)tap(t.key);
+});
+function cancel(e){
+  if(!pointer || (e.pointerId!==undefined && pointer.id!==e.pointerId))return;
+  if(pointer.drag){floating.innerHTML='';draw()}
+  pointer=null;
+}
+scene.addEventListener('lostpointercapture',cancel);
+scene.addEventListener('pointercancel',cancel);
+window.addEventListener('blur',cancel);
+scene.oncontextmenu=e=>e.preventDefault();
+
+
+function water(q,a,i,action) {
+  const b=a.slice(), j=1-i;
+  if(action==='fill') b[i]=q[i];
+  if(action==='empty') b[i]=0;
+  if(action==='pour'){
+    const amount=Math.min(a[i],q[j]-a[j]);
+    b[i]-=amount;
+    b[j]+=amount;
+  }
+  return b;
+}
+function measured(q,a){return a.includes(q[2])}
+$('#defs').insertAdjacentHTML('beforeend',grad('wet','#68e4ff','#27bef6','#198dea')+grad('metal','#f7ffff','#c1e1ee','#8bbad6')+
+  grad('shelf','#c1f3fc','#6ccfe4')+grad('button','#fff','#e3f7fa')+`
+  <linearGradient id="glass"><stop stop-color="#91daed"/><stop offset=".16" stop-color="#ffffff"/><stop offset=".51" stop-color="#f5feff"/><stop offset=".94" stop-color="#cdeffa"/><stop offset="1" stop-color="#8ccbe8"/></linearGradient>
+  <pattern id="tiles" patternUnits="userSpaceOnUse" width="122" height="122">
+    <rect x="1" y="1" width="120" height="120" rx="14" fill="#e1fbff"/>
+    <path d="M8 37V16Q8 7 18 7H85" stroke="white" stroke-width="5" fill="none" opacity=".9"/>
+  </pattern>
+  <path id="drop" d="M0 -16C-5 -8 -13 0 -13 6A13 13 0 0 0 13 6C13 0 5 -8 0 -16Z" fill="url(#wet)" stroke="#1a8fcb" stroke-width="2.8"/>
+  <g id="faucet" stroke="#407a9e" stroke-width="5">
+    <rect x="-125" y="-57" width="37" height="75" rx="11" fill="url(#metal)"/>
+    <path d="M-102 -36H-20Q22 -36 22 2H-20Q-20 -1 -29 -1H-102Z" fill="url(#metal)"/>
+    <path d="M-92 -27H-20Q7 -26 10 -11" fill="none" stroke="#fff" stroke-width="7"/>
+    <rect x="-26" y="-5" width="52" height="20" rx="6" fill="url(#metal)"/>
+    <rect x="-75" y="-62" width="16" height="28" rx="4" fill="url(#metal)"/>
+    <rect x="-98" y="-76" width="63" height="21" rx="10" fill="#ff7b7f" stroke="#bc4e5e"/>
+    <path d="M-88 -69H-63" stroke="#ffd1b9" stroke-width="5"/>
+  </g>
+  <g id="cup" stroke="#356f96" stroke-width="5">
+    <path d="M-25 -31L-20 22Q-20 30 -12 30H12Q20 30 20 22L25 -31Z" fill="#d7f7ff"/>
+    <path d="M-18 -6H18L15 21Q15 25 10 25H-10Q-15 25 -15 21Z" fill="#3ecbff" stroke="none"/>
+    <path d="M-29 -31H29M-13 -17L-11 8" stroke="#356f96"/><path d="M-13 -17L-11 8" stroke="white"/>
+  </g>`);
+back.innerHTML=`<rect x="-1300" y="-900" width="3600" height="2400" fill="#beebf5"/>
+  <rect x="-1300" y="-900" width="3600" height="1370" fill="url(#tiles)"/>
+  <rect x="-1300" y="458" width="3600" height="1130" fill="#6ac9e4"/>
+  <rect x="-1300" y="456" width="3600" height="264" fill="url(#shelf)"/>
+  <path d="M-1400 457H2400" stroke="#fff" stroke-width="9"/>
+  ${[[50,88,26],[93,46,11],[489,232,21],[935,358,34],[888,400,12],[110,335,16],[543,335,12],[832,123,19],[873,96,10]].map(([x,y,r])=>at(x,y,`<circle r="26" fill="white" fill-opacity=".27" stroke="#8bd3e9" stroke-width="3"/><path d="M-18 -6Q-16 -15 -8 -17" stroke="white" stroke-width="7" fill="none"/>`,r/26)).join('')}
+  <path d="M-1300 548H2400" stroke="#439dc6" stroke-width="10"/>
+  <path d="M-1300 543H2400" stroke="#efffff" stroke-width="7"/>`;
+const X=[290,710],floor=480,unit=43,R=105;
+let a,selected;
+function setup(){a=[0,0];selected=0;draw()}
+function rim(i){return floor-unit*q[i]-10}
+function goal(i){
+  if(q[i]<q[2])return '';
+  const s=i===0?-1:1;
+  return at(X[i],floor-unit*q[2],`<g class="goal">
+    <ellipse rx="106" ry="11" fill="#ffafce" fill-opacity=".38"/>
+    <path d="M-102 0H102" stroke="#fff" stroke-width="8"/>
+    <path d="M-102 0H102" stroke="#e35182" stroke-width="5" stroke-dasharray="13 12"/>
+    <path d="M${s*123} 0l${s*25} -12v24Z" fill="#ec5884" stroke="#c34374" stroke-width="3"/>
+    ${use('star',s*173,0,.6,'fill="url(#gold)" stroke="#dd7557" stroke-width="6"')}
+   </g>`);
+}
+// A horizontal surface inside a rotating rectangle. The cross-section is
+// triangular near the bottom corner and trapezoidal above it.
+function surface(h,volume,angle){
+  const w=2*R*Math.sin(angle),v=h*Math.cos(angle);
+  const f=volume*unit/h,area=Math.min(f,1-f)*w*v;
+  const lo=Math.min(w,v),hi=Math.max(w,v);
+  const depth=area<lo*lo/2?Math.sqrt(2*area):Math.min(f,1-f)*hi+lo/2;
+  return f<=.5?v-depth:depth-w;
+}
+function glass(i,volume,angle=0,lift=0){
+  const dir=i? -1:1,h=floor-rim(i),deg=angle*180/Math.PI;
+  const maxY=rim(1-i)-38;
+  const scale=1-lift*(1-Math.min(.95,(maxY-20)/225));
+  const x=X[i]+dir*R+lift*(X[1-i]-dir*93-X[i]-dir*R);
+  const y=rim(i)+lift*(Math.min(maxY,224)-rim(i));
+  const waterY=surface(h,volume,angle);
+  const shape=`M-210 0V${h-22}Q-210 ${h} -188 ${h}H-22Q0 ${h} 0 ${h-22}V0Z`;
+  return `<g id="glass${i}" transform="translate(${x} ${y}) scale(${dir*scale} ${scale}) rotate(${deg})">
+    <g class="hop">
+    <path d="${shape}" fill="url(#glass)" fill-opacity=".83" stroke="#378caf" stroke-width="8"/>
+    <clipPath id="clip${i}"><path d="${shape}"/></clipPath>
+    <ellipse cx="-105" rx="118" ry="12" fill="#dcf9ff" stroke="#3888ac" stroke-width="5"/>
+    ${volume>0?`<g clip-path="url(#clip${i})">
+      <g transform="rotate(${-deg}) translate(0 ${waterY})">
+        <rect x="-540" width="1080" height="420" fill="url(#wet)"/>
+        <path d="M-500 0H500" stroke="#109ad9" stroke-width="5"/>
+        <path d="M-500 5H500" stroke="#affaff" stroke-width="5"/>
+        <g fill="#c5faff" opacity=".66">${all(9,j=>`<circle cx="${-186+(j*59)%144}" cy="${18+(j*43)%162}" r="${3+j%4}"/>`)}</g>
+      </g></g>`:''}
+    <path d="M-210 0V${h-22}Q-210 ${h} -188 ${h}H-22Q0 ${h} 0 ${h-22}V0" stroke="#378caf" stroke-width="6" fill="none"/>
+    <path d="M-222 0A117 12 0 0 0 12 0" stroke="#3888ac" fill="none" stroke-width="5"/>
+    <path d="M-209 1Q-139 13 -78 8" stroke="#fff" stroke-width="6" fill="none"/>
+    <path d="M-190 28V${h*.56}M-190 ${h*.7}v6" stroke="#fff" opacity=".88" stroke-width="12"/>
+    <path d="M-14 ${h-18}q-3 7 -19 7h-25" stroke="#fff" opacity=".76" stroke-width="7" fill="none"/>
+    </g></g>`;
+}
+function buttons(){
+  const icons=[
+    use('faucet',33,10,.7)+use('drop',32,35,.57),
+    `<g transform="translate(-17 -15) rotate(75)">${use('cup',0,0,.92)}</g>
+     ${use('drop',23,15,.58)}${use('drop',37,3,.37)}
+     <ellipse cy="39" rx="42" ry="10" fill="#9fcdd8" stroke="#397f98" stroke-width="4"/><path d="M-20 38H20" stroke="#397f98" stroke-width="6"/>`,
+    `<g transform="translate(-33 -17) rotate(62)">${use('cup',0,0,.82)}</g>
+     ${use('drop',19,-17,.47)}${use('cup',32,22,.8)}`
+  ];
+  return ['fill','empty','pour'].map((name,i)=>at(288+212*i,625,`<g id="${name}">
+   <rect x="-86" y="-58" width="172" height="130" rx="52" fill="#428db5" stroke="#2779a1" stroke-width="5"/>
+   <rect x="-86" y="-60" width="172" height="121" rx="52" fill="url(#button)" stroke="#2779a1" stroke-width="5"/>
+   <path d="M-58 -35Q-50 -46 -30 -46H30" fill="none" stroke="#fff" stroke-width="8"/>
+   ${icons[i]}${hit(name,-86,-60,172,132,52)}</g>`)).join('');
+}
+function stream(x,y,u,v,w){
+  return `<path d="M${x} ${y}Q${u} ${y} ${u} ${v}" stroke="#22bbf5" fill="none" stroke-width="${w}"/>
+  <path d="M${x-2} ${y}Q${u-2} ${y} ${u-2} ${v}" stroke="#adf7ff" fill="none" stroke-width="${w*.28}"/>`;
+}
+function draw(action='',f=0,end=a){
+  const i=selected,j=1-i,lifting=action==='pour';
+  const smooth=t=>t*t*(3-2*t);
+  const t=lifting?smooth(Math.max(0,Math.min(1,(f-.25)/.5))):smooth(f);
+  const lift=lifting?smooth(Math.min(1,f*4,(1-f)*4)):0;
+  const amounts=a.map((v,k)=>v+(end[k]-v)*t);
+  const h=floor-rim(i),z=amounts[i]*unit;
+  const tilt=lift*(z>=h/2?Math.atan((h-z)/R):Math.atan2(h*h,4*R*z));
+  let flow='';
+  if(lifting&&t>0&&t<1)flow=stream(X[j]-(i?-1:1)*93,Math.min(rim(j)-38,224),X[j],floor-amounts[j]*unit,13);
+  if(action==='fill')flow=stream(X[i],94,X[i],floor-amounts[i]*unit,20);
+  board.innerHTML=X.map((x,k)=>at(x,492,`<ellipse rx="154" ry="32" fill="#3d96c2" opacity=".31"/>
+    <ellipse cy="-7" rx="144" ry="32" fill="${i===k?'#ffda62':'#ecfeff'}" stroke="${i===k?'#e2a126':'#56abca'}" stroke-width="5"/>
+    <ellipse cy="-9" rx="128" ry="23" fill="${i===k?'#fff4ac':'#b4e7f3'}"/>`)).join('')+
+    at(X[i],80,`<g id="taps" opacity="${lifting?1-lift:1}">${use('faucet')}${action===''?`<g class="trickle">${use('drop',0,30,.74)}</g>`:''}
+    ${hit('fill',-132,-78,174,119)}</g>`)+
+    glass(j,amounts[j])+goal(j)+flow+glass(i,amounts[i],tilt,lift)+
+    (lifting&&lift>.04?'':goal(i))+
+    (action==='empty'?at(X[i],503,`<ellipse rx="48" ry="11" fill="#4f7b9f"/>${all(3,n=>use('drop',-17+n*17,-13+13*Math.sin(18*f+n),.59))}`):'')+
+    X.map((x,k)=>hit('j'+k,x-160,Math.min(245,rim(k)-18),320,531-Math.min(245,rim(k)-18),40)).join('')+buttons();
+}
+function act(action){
+  const end=water(q,a,selected,action);
+  if(a[selected]===end[selected]){shake($('#'+action));return}
+  busy=true;
+  const begin=performance.now(),duration=action==='pour'?870:520;
+  function frame(now){
+    const f=Math.max(0,Math.min(1,(now-begin)/duration));
+    if(f<1){draw(action,f,end);requestAnimationFrame(frame)}
+    else{
+      a=end;draw();
+      if(measured(q,a))win();else busy=false;
+    }
+  }
+  requestAnimationFrame(frame);
+}
+function tap(key){
+  if(key[0]==='j'){selected=+key[1];draw();$('#glass'+selected+' .hop').classList.add('pop')}
+  else act(key);
+}
+function pickup(key){
+  if(key[0]!=='j')return false;
+  selected=+key[1];draw();
+  if(!a[selected]){shake($('#glass'+selected+' .hop'));return false}
+  floating.innerHTML=use('cup',0,0,1.43);return true;
+}
+function drop(key,p,target){
+  if(target==='empty'||target==='fill')act(target);
+  else if(target==='pour'||(p.y<542&&Math.abs(p.x-X[1-selected])<199))act('pour');
+  else{draw();shake($('#glass'+selected+' .hop'))}
+}
+
+start(0);
+</script>
+</body>
+</html>
