@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  * { margin:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#AFEBF8 }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs>
+    <path id="cloud" d="M-74 0C-96-1-94-37-59-33C-49-72-4-76 16-47C36-58 57-41 57-29C89-32 95-1 72 0Z"/>
+    <path id="sprig" d="M-45 0C-65-29-34-49-16-21C-25-73 20-80 14-25C38-62 60-32 38 0Z"/>
+    <g id="daisy">
+      <path fill="#FFFADC" d="M13.0 -7.5C39.0 -22.5 39.0 22.5 13.0 7.5C39.0 22.5 0.0 45.0 0.0 15.0C0.0 45.0 -39.0 22.5 -13.0 7.5C-39.0 22.5 -39.0 -22.5 -13.0 -7.5C-39.0 -22.5 -0.0 -45.0 -0.0 -15.0C-0.0 -45.0 39.0 -22.5 13.0 -7.5Z"/>
+      <ellipse cx="0" cy="0" rx="12" ry="12" fill="#FFB620"/>
+    </g>
+    <g id="sock">
+      <path fill="#F7375D" d="M-54 17H54V117Q54 126 62 126H93A50 50 0 0 1 93 226H-1C-34 226-54 205-54 171Z"/>
+      <path fill="#FFAB32" d="M-54 160Q10 161 10 226H-1C-34 226-54 205-54 171Z"/>
+      <path fill="#FFAB32" d="M90 126H93A50 50 0 0 1 93 226H90Q58 177 90 126Z"/>
+      <rect fill="#FFAB32" x="-61" y="0" width="122" height="36" rx="11"/>
+    </g>
+    <g id="flowerSock">
+      <use href="#sock"/>
+      <use href="#daisy" transform="translate(0 93) rotate(-8)"/>
+    </g>
+    <g id="stripedSock">
+      <use href="#sock"/>
+      <path fill="#FFFADC" d="M-54 63H54V82H-54ZM-54 100H54V119H-54Z"/>
+    </g>
+    <g id="clip">
+      <rect x="-12" y="-30" width="24" height="55" rx="7" fill="#25898C"/>
+      <circle r="7" fill="#95F1D0"/>
+    </g>
+    <path id="leaf" d="M-21 0Q-4-23 21 0Q-1 25-21 0Z"/>
+  </defs>
+  <rect x="0" y="0" width="960" height="540" fill="#AFEBF8"/>
+  <g id="sky" fill="#FDFEEC">
+    <use href="#cloud" transform="translate(-28 126) scale(1.42)"/>
+    <use href="#cloud" transform="translate(272 144) scale(0.65)"/>
+    <use href="#cloud" transform="translate(594 215) scale(0.82)"/>
+    <use href="#cloud" transform="translate(853 48) scale(1.28)"/>
+  </g>
+  <path fill="#6DD5E6" d="M0 206Q47 152 140 229C231 182 303 203 397 264Q486 218 592 255Q774 149 936 216L960 198V374H0Z"/>
+  <path fill="#35BEA2" d="M0 248Q72 195 162 265Q326 225 420 304Q558 270 697 286Q799 198 928 251L960 255V398H0Z"/>
+  <path fill="#119E87" d="M0 289Q56 251 103 297C149 239 214 260 237 303Q281 267 341 308C390 296 422 308 460 324Q525 289 588 316Q656 277 708 328C757 292 845 298 858 313Q891 255 960 286V418H0Z"/>
+  <rect x="0" y="366" width="960" height="176" fill="#90DE84"/>
+  <path fill="#ADDF71" d="M0 396Q158 368 407 397T960 381V540H0Z"/>
+  <path fill="#6DCD6C" d="M0 481C200 521 268 482 415 495S769 541 960 470V540H0Z"/>
+  <g fill="#40B46C">
+    <use href="#sprig" transform="translate(312 408) scale(0.65)"/>
+    <use href="#sprig" transform="translate(946 423) scale(1.4)"/>
+    <use href="#sprig" transform="translate(28 397) scale(0.95)"/>
+    <use href="#sprig" transform="translate(484 392) scale(0.51)"/>
+  </g>
+  <g fill="#169962">
+    <use href="#sprig" transform="translate(23 565) scale(1.8)"/>
+    <use href="#sprig" transform="translate(996 571) scale(2)"/>
+    <use href="#sprig" transform="translate(454 566) scale(0.87)"/>
+  </g>
+  <g fill="#41B768">
+    <use href="#sprig" transform="translate(74 569) scale(1.34)"/>
+    <use href="#sprig" transform="translate(919 549) scale(1.25)"/>
+  </g>
+  <rect x="901" y="26" width="34" height="382" rx="13" fill="#BD6D43"/>
+  <rect x="894" y="23" width="48" height="25" rx="12" fill="#D78A48"/>
+  <path fill="#98503B" d="M-15 6Q439 106 917 62Q926 66 917 71Q439 116-15 15Z"/>
+  <g id="near">
+    <use href="#flowerSock"/>
+  </g>
+  <g id="fold">
+    <rect x="-16" y="10" width="32" height="203" rx="14" fill="#F7375D"/>
+    <rect x="-19" y="0" width="38" height="36" rx="10" fill="#FFAB32"/>
+    <path fill="#FFAB32" d="M-16 175Q5 179 16 199V206Q16 222 0 222Q-16 222-16 205Z"/>
+  </g>
+  <g id="far">
+    <use href="#flowerSock"/>
+  </g>
+  <rect x="537" y="390" width="297" height="62" rx="19" fill="#AE5635"/>
+  <path fill="#8168D1" d="M551 423Q546 381 594 386Q622 357 652 399Q707 367 748 402Q795 363 819 418Z"/>
+  <g id="stripes">
+    <use href="#stripedSock"/>
+  </g>
+  <path fill="#E99032" d="M539 410H831L813 485Q811 497 796 497H577Q563 497 560 486Z"/>
+  <rect x="587" y="439" width="18" height="34" rx="9" fill="#BE662E"/>
+  <rect x="629" y="439" width="18" height="34" rx="9" fill="#BE662E"/>
+  <rect x="671" y="439" width="18" height="34" rx="9" fill="#BE662E"/>
+  <rect x="713" y="439" width="18" height="34" rx="9" fill="#BE662E"/>
+  <rect x="755" y="439" width="18" height="34" rx="9" fill="#BE662E"/>
+  <rect x="526" y="396" width="317" height="29" rx="13" fill="#FFC245"/>
+  <g id="pinL">
+    <use href="#clip"/>
+  </g>
+  <g id="pinR">
+    <use href="#clip"/>
+  </g>
+  <g fill="#5CC959">
+    <use href="#leaf" id="leaf0"/>
+    <use href="#leaf" id="leaf1"/>
+    <use href="#leaf" id="leaf2"/>
+  </g>
+  <g id="princess">
+    <g id="hair">
+      <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+      <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+    </g>
+    <g id="shoes">
+      <g id="shoeL">
+        <path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z"/>
+        <path fill="#3643A5" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253Z"/>
+      </g>
+      <g id="shoeR">
+        <path fill="#FFE8CD" d="M5 233 H33 V261 H5Z"/>
+        <path fill="#3643A5" d="M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253Z"/>
+      </g>
+    </g>
+    <g id="dress">
+      <path fill="#3578E8" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+      <path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+      <circle cy="155" r="5.8" fill="#FFCA39"/>
+    </g>
+    <g id="head">
+      <g fill="#FFBD80">
+        <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+        <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+      </g>
+      <path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+      <g id="look" fill="#301E2B">
+        <g id="eyes">
+          <ellipse cx="-24" rx="6.9" ry="9.8"/>
+          <ellipse cx="24" rx="6.9" ry="9.8"/>
+        </g>
+        <path id="mouth" fill="#702D34"/>
+      </g>
+      <path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+      <path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+      <g fill="#FFCE34">
+        <circle cy="5" r="5"/>
+        <circle cx="-33.5" cy="14.5" r="4.7"/>
+        <circle cx="33.5" cy="14.5" r="4.7"/>
+      </g>
+      <path fill="#3643A5" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+    </g>
+    <g>
+      <path id="leftArm" fill="#FFCB89"/>
+      <g id="leftSleeve" fill="#3578E8">
+        <path d="M-13 -7C-17 6 -14 20 0 21C14 20 17 6 13 -7Q0 -15 -13 -7Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="leftHand" fill="#FFCB89">
+        <ellipse rx="11" ry="12"/>
+        <circle cx="8" cy="-2" r="4.8"/>
+      </g>
+    </g>
+    <g>
+      <path id="rightArm" fill="#FFCB89"/>
+      <g id="rightSleeve" fill="#3578E8">
+        <path d="M-13 -7C-17 6 -14 20 0 21C14 20 17 6 13 -7Q0 -15 -13 -7Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="rightHand" fill="#FFCB89">
+        <ellipse rx="11" ry="12"/>
+        <circle cx="8" cy="-2" r="4.8"/>
+      </g>
+    </g>
+  </g>
+  <g id="linen">
+    <path fill="#FFF9DA" d="M0-35H1200Q1260 126 1190 331T1210 601H-5Q41 369-2 201T0-35Z"/>
+    <path fill="#FFC973" d="M35-35H72Q38 34 70 201T78 601H41Q70 375 33 201T35-35ZM1114-35H1151Q1220 126 1146 331T1161 601H1124Q1043 502 1109 331T1114-35Z"/>
+  </g>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const duration=16.96;
+  const get = id => document.getElementById(id);
+  const set = (id,name,value) => get(id).setAttribute(name, value);
+  const tr = (id,value) => set(id,'transform',value);
+  const move = (id,x,y,a=0,s=1,sy=s) =>
+    tr(id,`translate(${x} ${y}) rotate(${a}) scale(${s} ${sy})`);
+  const visible = (id,on) => set(id,'display',on?'inline':'none');
+  const mix = (a,b,u) => a+(b-a)*u;
+  const clamp = v => Math.max(0,Math.min(1,v));
+  const ramp = (t,a,b) => clamp((t-a)/(b-a));
+  const ease = u => u*u*(3-2*u);
+  const step = (t,a,b) => ease(ramp(t,a,b));
+  const hold = (t,a,b,c,d) => step(t,a,b)-step(t,c,d);
+  const arc = u => 4*u*(1-u);
+  const bump = (t,a,b) => arc(step(t,a,b));
+  function keys(t,points) {
+    let [a,v] = points[0];
+    for (let i=1; i<points.length; i++) {
+      let [b,w] = points[i];
+      if (t<=b) return mix(v,w,step(t,a,b));
+      a=b; v=w;
+    }
+    return v;
+  }
+  function blink(t,...at) {
+    return 1 - .94*Math.max(0,...at.map(b=>hold(t,b-.11,b-.018,b+.018,b+.12)));
+  }
+
+  // Coordinates for hands are relative to the top of the crown.
+  function arm(side,[x,y]) {
+    const id=side<0?'left':'right', ax=side*36, ay=158;
+    const a=Math.atan2(ax-x,y-ay)*180/Math.PI;
+    const len=Math.hypot(x-ax,y-ay)||1;
+    const dx=9*(y-ay)/len, dy=9*(ax-x)/len;
+    const ex=(x+ax)/2, ey=(ay+y)/2+Math.min(9,len*.12);
+    set(id+'Arm','d',`M${ax+dx} ${ay+dy} Q${ex+dx} ${ey+dy} ${x+dx} ${y+dy}
+        L${x-dx} ${y-dy} Q${ex-dx} ${ey-dy} ${ax-dx} ${ay-dy}Z`);
+    move(id+'Sleeve',ax,ay,a);
+    move(id+'Hand',x,y,a,side,1);
+  }
+  function pose({x,y,s,tilt=0,look=0,down=0,eyes=1,smile=.55,
+                 left=[-67,190],right=[67,190],breath=0}) {
+    move('princess',x,y,0,s);
+    const nod = `translate(0 ${breath}) rotate(${tilt} 0 141)`;
+    tr('hair',nod); tr('head',nod);
+    move('look',look,down);
+    move('eyes',0,101,0,1,eyes);
+    const w=9+5*smile, y0=123-2*smile, depth=1+12*smile;
+    set('mouth','d',`M${-w} ${y0} q${w} ${depth} ${2*w} 0 a1.9 1.9 0 0 1 2.8 2.6
+       Q0 ${y0+depth+5} ${-w-2.8} ${y0+2.6} a1.9 1.9 0 0 1 2.8 -2.6Z`);
+    arm(-1,left); arm(1,right);
+  }
+
+  const wave = (t,n=1,offset=0) => Math.sin(2*Math.PI*(t*n/duration+offset));
+  function draw(t){
+    // A bedsheet on the nearer line crosses between repeats.
+    const pass=step(t,15.12,16.88);
+    move('linen',mix(-1310,1050,pass),0);
+    if(t>15.99) t-=duration;
+    move('sky',4*t,0);
+    const first=hold(t,2.74,3.93,3.96,5.15);
+    const second=hold(t,8.94,9.87,10.18,11.38);
+    const gust=first+second;
+    const pair=step(t,10.84,11.72);
+    for(let i=0;i<3;i++){
+      const start=t<7?2.32:8.48;
+      const u=ramp(t,start+i*.34,start+2.96+i*.34);
+      const y=[234,359,61][i];
+      move('leaf'+i,mix(-60,1020,u),y+37*Math.sin((2*u+i)*Math.PI),480*u+60*i,.91+.1*i);
+    }
+    const l=399,r=731;
+    const together=3*wave(t,6,.16)+3*wave(t,3);
+    const a=mix(3*wave(t,6)-14*gust+3*bump(t,4.61,5.45),together,pair);
+    const b=mix(2*wave(t,6,.24)-19*first-24*second+7*bump(t,10.49,11.2),together,pair);
+    // The striped sock slips away from under the peg into the open basket.
+    // The flower on the sock beneath is the same, but the two toes face each other.
+    const flip=hold(t,4.08,4.96,9.82,10.75);
+    const face=Math.cos(Math.PI*flip);
+    const yL=71+2*gust,yR=71+2*gust;
+    move('near',l,yL,a);
+    const hanging=1-.045*arc(flip);
+    // Seen edge-on, the folded fabric still has thickness.
+    move('fold',r,yR,b,.92*arc(flip),hanging);
+    move('far',r,yR,b,face,hanging);
+    move('pinL',l,yL,-5+.45*a);
+    move('pinR',r,yR,6+.43*b);
+    const slip=step(t,3.62,4.23);
+    const drop=ramp(t,4.08,6.49);
+    const spin=keys(t,[[4.08,0],[4.65,-18],[5.44,26],[6.18,-5],[6.49,-10]]);
+    const sx=r+16*slip-100*ease(drop)+21*Math.sin(2*Math.PI*drop);
+    const sy=yR+41*slip+332*drop*drop;
+    move('stripes',sx,sy,(1-slip)*b+spin,1-.18*drop,1-.69*step(t,5.68,6.42));
+    visible('stripes',t<6.48);
+
+    const doubt=hold(t,.57,1.77,3.18,4.26)+hold(t,6.68,7.88,9.41,10.77);
+    const follow=bump(t,4.48,6.97);
+    const hands=hold(t,10.84,11.8,14.16,15.38);
+    const nod=bump(t,11.98,12.67)+.7*bump(t,12.86,13.61);
+    const lean=keys(t,[[0,-3],[.86,4],[1.87,-9],[2.68,-6],[3.78,5],[4.72,0],[5.99,9],
+     [6.59,4],[7.35,-6],[8.28,8],[9.53,6],[10.69,-4],[11.77,3],[14.38,0],[15.6,-3]]);
+    const down=keys(t,[[0,-2],[1.15,-2],[2.05,0],[3.85,-2],[4.75,-1],[6.15,7],
+      [6.91,-2],[7.7,5],[8.73,4],[9.86,-3],[11.07,4],[11.55,-2],[14.43,1]]);
+    const look=keys(t,[[0,5],[1.03,9],[2.1,5],[2.9,9],[6.32,9],[7.24,5],[8.35,9],[10.42,9],[11.1,5],[11.66,9],[12.4,7]]);
+    pose({x:161+10*follow,y:55,s:1.55,tilt:lean+nod*4,down,look,
+      left:[-67+23*doubt+26*hands,190-58*doubt-55*hands],
+      right:[68+10*doubt-27*hands,190-28*doubt-54*hands-11*gust],
+      smile:.52-.47*doubt-.24*follow+.52*pair,breath:1.4*wave(t,8)+5*nod,
+      eyes:blink(t,.53,2.39,3.72,5.46,6.69,8.1,9.84,11.6,12.38,14.15,15.44)});
+  }
+
+  // Advance only while this page is visible, including when embedded in the app.
+  let origin=performance.now(), hiddenAt=document.hidden ? origin : null;
+  let handle;
+  function frame() {
+    draw(((performance.now()-origin)/1000)%duration);
+    handle=requestAnimationFrame(frame);
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden) {
+      hiddenAt=performance.now();
+      cancelAnimationFrame(handle);
+    } else if(hiddenAt!==null) {
+      origin+=performance.now()-hiddenAt;
+      hiddenAt=null;
+      frame();
+    }
+  });
+  draw(0);
+  if(hiddenAt===null) handle=requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
