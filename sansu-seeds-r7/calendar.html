@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>カレンダー</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center;
+    background:linear-gradient(#fff3c9,#fffaf0); font-family:"Hiragino Maru Gothic ProN",ui-rounded,"Hiragino Sans","Noto Sans CJK JP",sans-serif;
+    -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; padding:10px; }
+  main { width:min(1060px,97vw); }
+  #bar { display:flex; align-items:center; gap:10px; padding:4px 8px 8px; }
+  #dots { display:flex; gap:7px; }
+  #dots i { width:15px; height:15px; border-radius:50%; background:#ffffff88; display:block; }
+  #dots i.done { background:#fff; }
+  #dots i.now { background:#ffd93b; transform:scale(1.3); box-shadow:0 0 0 3px #ffffff99; }
+  h1 { flex:1; text-align:center; margin:0; font-size:clamp(20px,3.6vw,30px); color:#a35b00; letter-spacing:.08em; }
+  #stage { width:100%; height:auto; display:block; }
+  .tap { cursor:pointer; }
+  .shake { animation:shk .4s; transform-box:fill-box; transform-origin:center; }
+  @keyframes shk { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  .pop { animation:pop .5s; transform-box:fill-box; transform-origin:center; }
+  @keyframes pop { 0%{transform:scale(1)} 40%{transform:scale(1.2)} 100%{transform:scale(1)} }
+  text { pointer-events:none; }
+</style>
+</head>
+<body>
+<main>
+  <div id="bar"><div id="dots"></div><h1>カレンダー</h1><div style="width:120px"></div></div>
+  <svg id="stage" viewBox="0 0 1000 720"></svg>
+</main>
+<script>
+'use strict';
+// 1週間＝7匹の動物が順番に当番する
+const WEEK = ['🐰','🐻','🐱','🐶','🐦','🐵','🦊'];
+const PROBLEMS = [
+  { form:'after', today:0, days:1, choices:[1,2,6], answerAnimal:1 },
+  { form:'after', today:2, days:3, choices:[5,4,0], answerAnimal:5 },
+  { form:'after', today:4, days:7, choices:[4,5,3], answerAnimal:4 },
+  { form:'after', today:5, days:9, choices:[0,3,6], answerAnimal:0 },
+  { form:'grid', today:1, days:10, choices:[4,3,2], answerAnimal:4 },
+  { form:'until', today:3, target:6, choices:[3,2,5], answer:3 }
+];
+window.__MOCK__ = { id:'calendar', problems: PROBLEMS };
+const svg = document.getElementById('stage');
+const NS = 'http://www.w3.org/2000/svg';
+function el(name, attrs, parent){ const e=document.createElementNS(NS,name); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function txt(x,y,s,size,parent,anchor){ const t=el('text',{x,y,'font-size':size,'text-anchor':anchor||'middle'},parent); t.textContent=s; return t; }
+let idx = 0, P = null, locked = false;
+const dotsEl = document.getElementById('dots');
+function drawDots(){ dotsEl.innerHTML=''; PROBLEMS.forEach((_,i)=>{ const d=document.createElement('i'); if(i<idx)d.className='done'; if(i===idx)d.className='now'; dotsEl.appendChild(d); }); }
+function ribbon(y, weeks, todayAbs, targetAbs){
+  // 横一列のリボン。todayAbs は「今日」の絶対位置（0起点の日数）、targetAbs は覆う位置（-1ならなし）
+  const total = weeks*7, cell = 920/total, x0 = (1000-cell*total)/2;
+  for(let i=0;i<total;i++){
+    const x = x0 + i*cell;
+    const g = el('g',{transform:`translate(${x+cell/2},${y})`},svg);
+    el('rect',{x:-cell/2+3,y:-44,width:cell-6,height:88,rx:14,fill: i%2? '#fff':'#ffeec2', stroke:'#e3b959','stroke-width':2},g);
+    if(i===targetAbs){ txt(0,20,'❓',cell*0.62,g); }
+    else txt(0,20,WEEK[i%7],cell*0.62,g);
+    if(i===todayAbs){ el('circle',{cx:0,cy:0,r:cell*0.52,fill:'none',stroke:'#ff7b2e','stroke-width':5},g); txt(0,-58,'☀️',30,g); }
+  }
+}
+function sunCount(x, y, n, size){
+  for(let i=0;i<n;i++) txt(x+i*(size*0.92), y, '☀️', size, svg);
+}
+function choiceButton(x, y, content, isSun, onTap){
+  const g = el('g',{class:'tap',transform:`translate(${x},${y})`},svg);
+  el('rect',{x:-105,y:-52,width:210,height:104,rx:30,fill:'#ffffff',stroke:'#e3b959','stroke-width':4},g);
+  if(isSun){ const n=content; for(let i=0;i<n;i++) txt((i-(n-1)/2)*44, 16, '☀️', 40, g); }
+  else txt(0,26,content,64,g);
+  g.addEventListener('click', ()=>onTap(g));
+  return g;
+}
+function answer(ok, g){
+  if(locked) return;
+  if(ok){
+    locked = true; g.classList.add('pop');
+    setTimeout(()=>{ idx++; if(idx>=PROBLEMS.length) celebrate(); else render(); drawDots(); }, 950);
+  } else { g.classList.add('shake'); setTimeout(()=>g.classList.remove('shake'),450); }
+}
+function render(){
+  svg.innerHTML=''; locked=false;
+  el('rect',{x:0,y:0,width:1000,height:720,fill:'#fffaf0'},svg);
+  if(P.form==='after'){
+    txt(500,90,'☀️',44,svg);
+    sunCount(500-(P.days-1)*26, 150, P.days, 48);
+    // 今日を少し左に置いた3週間リボン。絶対位置 = 3 + today（最大で 3+5+9=17 マス先まで数えられる）
+    ribbon(300, 3, 3+P.today, -1);
+    P.choices.forEach((ci,i)=> choiceButton(250+i*250, 560, WEEK[ci], false, g=>answer(ci===P.answerAnimal, g)));
+  } else if(P.form==='grid'){
+    // 7列×3週の表。今日 = 1週目の today 列。目標セルは ? で覆う
+    const cell=118, x0=(1000-cell*7)/2, y0=120;
+    for(let w=0;w<3;w++) for(let d=0;d<7;d++){
+      const x=x0+d*cell+cell/2, y=y0+w*118+59;
+      const abs = w*7+d, todayAbs = P.today, targetAbs = P.today + P.days;
+      const g = el('g',{transform:`translate(${x},${y})`},svg);
+      el('rect',{x:-cell/2+4,y:-55,width:cell-8,height:110,rx:14,fill:(w%2? '#fff':'#ffeec2'),stroke:'#e3b959','stroke-width':2},g);
+      if(abs===targetAbs) txt(0,22,'❓',62,g);
+      else txt(0,22,WEEK[d],62,g);
+      if(abs===todayAbs){ el('rect',{x:-cell/2+4,y:-55,width:cell-8,height:110,rx:14,fill:'none',stroke:'#ff7b2e','stroke-width':5},g); txt(0,-72,'☀️',30,g); }
+    }
+    sunCount(500-(P.days-1)*26, 560, P.days, 48);
+    P.choices.forEach((ci,i)=> choiceButton(250+i*250, 650, WEEK[ci], false, g=>answer(ci===P.answerAnimal, g)));
+  } else { // until
+    txt(770,120,WEEK[P.target],84,svg);
+    txt(640,120,'❓',54,svg);
+    ribbon(300, 3, 3+P.today, -1);
+    P.choices.forEach((n,i)=> choiceButton(250+i*250, 560, n, true, g=>answer(n===P.answer, g)));
+  }
+}
+function celebrate(){
+  svg.innerHTML='';
+  el('rect',{x:0,y:0,width:1000,height:720,fill:'#fff7d6'},svg);
+  for(let i=0;i<14;i++) txt(80+(i*67)%860, 140+((i*137)%380), '⭐', 44, svg);
+  txt(500,330,'🎉',110,svg);
+  const b = el('g',{class:'tap'},svg);
+  el('rect',{x:380,y:430,width:240,height:76,rx:38,fill:'#ff9f2e'},b);
+  const t = txt(500,480,'もういちど',34,b); t.setAttribute('fill','#fff'); t.setAttribute('font-weight','700');
+  b.addEventListener('click', ()=>{ idx=0; render(); drawDots(); });
+}
+P = PROBLEMS[0];
+render(); drawDots();
+// idx が進むたびに P を差し替えるため render をラップ
+const _render = render;
+render = function(){ P = PROBLEMS[idx]; _render(); };
+</script>
+</body>
+</html>
