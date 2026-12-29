@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="-100 -15 200 300">
+<title>さんごいろの おひめさま ・ みぎあるき 3</title>
+  <g id="bob" transform="translate(5 0)">
+    <path fill="#743337" d="M-70 88 C-70 50 -44 29 -7 29 C37 29 59 61 51 105 L28 141 C16 165 -9 175 -37 162 C-58 166 -86 144 -87 130 Q-69 133 -70 88Z"/>
+    <path fill="#A34B31" d="M-70 92 C-71 48 -42 24 -4 24 C34 24 65 52 65 89 L33 98 Q1 108 -5 132 C-17 166 -76 159 -88 130 C-68 131 -70 108 -70 92Z"/>
+  </g>
+  <g id="far-leg" transform="translate(-27 254.773)">
+    <path transform="rotate(9) rotate(17 0 -14)" fill="#FFD5AB" d="M-12 -9 L-12 -42 Q-12 -49 0 -49 Q12 -49 12 -42 L12 -9 Q0 -5 -12 -9Z"/>
+    <path transform="rotate(9)" fill="#982144" d="M-14 -17 Q-3 -12 9 -17 C18 -20 28 -16 28 -8 A8 8 0 0 1 20 0 H-9 A5 5 0 0 1 -14 -5Z"/>
+  </g>
+  <g id="near-leg" transform="translate(0 270)">
+    <path transform="rotate(0) rotate(0 0 -14)" fill="#FFE8CD" d="M-12 -9 L-12 -42 Q-12 -49 0 -49 Q12 -49 12 -42 L12 -9 Q0 -5 -12 -9Z"/>
+    <path transform="rotate(0)" fill="#BD214B" d="M-14 -17 Q-3 -12 9 -17 C18 -20 28 -16 28 -8 A8 8 0 0 1 20 0 H-9 A5 5 0 0 1 -14 -5Z"/>
+  </g>
+  <g id="far-arm" transform="translate(10 151) rotate(-6)">
+    <path fill="#FFBA76" transform="rotate(-6 0 27)" d="M-10 22 Q-8 39 -11 50 C-14 61 -9 67 -2 67 Q6 67 8 59 C13 63 18 57 14 52 Q9 46 10 38 L10 22Z"/>
+    <path fill="#982144" d="M-14 24 L-12 34 Q0 38 12 34 L14 24Z"/>
+    <path fill="#F5445D" d="M-16 11 C-16 -1 -9 -9 -1 -9 C10 -9 17 2 17 14 C17 25 11 31 0 31 C-11 31 -16 25 -16 11Z"/>
+  </g>
+  <g id="gown">
+    <path fill="#F5445D" d="M-26 144 Q-3 133 26 143 Q32 160 23 178 C45 191 52 211 56 230 L56 234 Q4 248 -67 225 L-67 221 C-61 197 -43 188 -23 178Z"/>
+    <path fill="#FF7772" d="M5 178 C6 191 -3 217 -7 237 Q30 236 47 234 C41 210 34 189 19 178Z"/>
+    <path fill="#BD214B" d="M-67 221 C-35 235 26 235 56 230 Q58 238 51 240 C21 245 -32 245 -62 231 Q-70 229 -67 221Z"/>
+    <g transform="translate(0 0)">
+      <path fill="#BD214B" d="M-24 169 Q5 173 27 169 L24 179 Q5 183 -24 179Z"/>
+      <path fill="#FFE8B1" d="M6 138 H26 L26 153 H14Z"/>
+      <path fill="#FFF8DF" d="M-2 141 Q-1 160 13 161 Q22 162 24 154 Q26 159 29 158 Q33 156 27 142Z"/>
+      <circle fill="#FFCA39" cx="25" cy="154.5" r="5.8"/>
+    </g>
+  </g>
+  <g id="near-arm" transform="translate(-6 151) rotate(5)">
+    <path fill="#FFCB89" transform="rotate(-8 0 27)" d="M-10 22 Q-8 39 -11 50 C-14 61 -9 67 -2 67 Q6 67 8 59 C13 63 18 57 14 52 Q9 46 10 38 L10 22Z"/>
+    <path fill="#BD214B" d="M-14 24 L-12 34 Q0 38 12 34 L14 24Z"/>
+    <path fill="#FF7772" d="M-16 11 C-16 -1 -9 -9 -1 -9 C10 -9 17 2 17 14 C17 25 11 31 0 31 C-11 31 -16 25 -16 11Z"/>
+  </g>
+  <g transform="translate(5 0)">
+    <g id="face">
+      <path fill="#FFD798" d="M-6 50 C31 38 64 59 63 93 Q62.5 99 66.5 102 Q72 107 63.5 110 C62 131 45 146 19 146 Q-11 146 -24 119 L-24 68Z"/>
+      <ellipse fill="#FF9F78" cx="25" cy="115.5" rx="8" ry="5"/>
+      <path fill="none" stroke="#753D32" stroke-width="3.3" stroke-linecap="round" d="M35 78 Q43 73 50 80"/>
+      <g transform="translate(44 0)"><g fill="#251925"><ellipse cx="0" cy="100.5" rx="7.1" ry="13"/></g><g fill="#FFFEF6"><circle cx="-1.5" cy="96" r="2.7"/></g></g>
+      <path fill="none" stroke="#632D32" stroke-width="3.5" stroke-linecap="round" d="M40 122 C44 128 52 129 57 123"/>
+    </g>
+    <g id="fringe">
+      <path fill="#A34B31" d="M-67 90 Q-68 32 -10 27 C31 21 67 52 65 93 Q52 83 44 61 Q33 72 17 79 C10 84 10 100 2 103 L-7 109 C-6 123 -13 139 -32 143 L-49 107Z"/>
+      <path fill="#B75730" d="M-70 90 C-70 51 -43 24 -4 24 Q23 24 40 39 C33 62 4 72 -30 74 Q-57 74 -70 90Z"/>
+      <ellipse fill="#FFBD80" cx="-7" cy="103" rx="11" ry="12"/>
+    </g>
+  </g>
+  <g transform="translate(1 0) rotate(0 0 5)"><g id="crown">
+    <path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+    <path fill="#F49B21" d="M-29.5 33 Q0 26 29.5 33 L28 39 Q0 32 -28 39Z"/>
+    <g fill="#FFCE34">
+      <circle cy="5" r="5"/>
+      <circle cx="-33.5" cy="14.5" r="4.7"/>
+      <circle cx="33.5" cy="14.5" r="4.7"/>
+    </g>
+    <path transform="translate(11 0.55) scale(0.94 1)" fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+  </g></g>
+</svg>
