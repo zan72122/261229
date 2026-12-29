@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>わっか</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center;
+    font-family:"Hiragino Maru Gothic ProN",ui-rounded,"Hiragino Sans","Noto Sans CJK JP",sans-serif;
+    -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; padding:10px; }
+  main { width:min(1060px,97vw); }
+  #bar { display:flex; align-items:center; gap:10px; padding:4px 8px 8px; }
+  #dots { display:flex; gap:7px; }
+  #dots i { width:15px; height:15px; border-radius:50%; background:#ffffff88; display:block; }
+  #dots i.done { background:#fff; }
+  #dots i.now { background:#ffd93b; transform:scale(1.3); box-shadow:0 0 0 3px #ffffff99; }
+  h1 { flex:1; text-align:center; margin:0; font-size:clamp(20px,3.6vw,30px); letter-spacing:.08em; }
+  #stage { width:100%; height:auto; display:block; }
+  .tap { cursor:pointer; }
+  .shake { animation:shk .4s; transform-box:fill-box; transform-origin:center; }
+  @keyframes shk { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  @keyframes pls { 0%,100%{transform:scale(1)} 50%{transform:scale(1.12)} }
+  text { pointer-events:none; }
+  body { background:linear-gradient(#ede7f6,#fff7ec); }
+  h1 { color:#4527a0; }
+</style>
+</head>
+<body>
+<main>
+  <div id="bar"><div id="dots"></div><h1>わっか</h1><div style="width:120px"></div></div>
+  <svg id="stage" viewBox="0 0 1000 720"></svg>
+</main>
+<script>
+'use strict';
+const BG = '#ede7f6';
+const PROBLEMS = [{"R":3,"C":3,"clues":{},"given":[1,4,14,6,16,17],"note":"close"},{"R":3,"C":3,"clues":{"1":2,"2":1,"4":1,"7":3,"8":1},"given":[],"note":"basic"},{"R":3,"C":3,"clues":{"1":0,"2":1,"4":2,"5":3,"6":3,"8":2},"given":[],"note":"zero-three"},{"R":4,"C":4,"clues":{"0":3,"6":1,"7":1,"8":1,"9":2,"10":2,"11":1,"14":1},"given":[],"note":"mid"},{"R":4,"C":4,"clues":{"0":2,"2":2,"3":1,"5":3,"6":2,"8":3,"11":3,"13":0,"15":1},"given":[0,5,25,28,30,14],"note":"with-given"},{"R":4,"C":4,"clues":{"3":2,"4":0,"5":1,"6":2,"8":1,"10":2,"12":3},"given":[],"note":"hard"}];
+window.__MOCK__ = { id:'wakka', problems: PROBLEMS };
+
+const svg = document.getElementById('stage');
+const NS = 'http://www.w3.org/2000/svg';
+function el(name, attrs, parent){ const e=document.createElementNS(NS,name); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function txt(x,y,s,size,parent,anchor,fill){ const t=el('text',{x,y,'font-size':size,'text-anchor':anchor||'middle',fill:fill||'#333'},parent); t.textContent=s; return t; }
+let idx = 0, busy = false;
+const dotsEl = document.getElementById('dots');
+function drawDots(){ dotsEl.innerHTML=''; PROBLEMS.forEach((_,i)=>{ const d=document.createElement('i'); if(i<idx)d.className='done'; if(i===idx)d.className='now'; dotsEl.appendChild(d); }); }
+function shake(node){ node.classList.remove('shake'); void node.getBBox; requestAnimationFrame(()=>node.classList.add('shake')); }
+function success(){ if(busy) return; busy=true; setTimeout(()=>{ idx++; if(idx>=PROBLEMS.length){ celebrate(); } else { render(); } }, 950); }
+function celebrate(){ drawDots(); svg.innerHTML=''; el('rect',{x:0,y:0,width:1000,height:720,fill:BG},svg);
+  const stars=[[300,220],[500,150],[700,220],[400,330],[600,330]];
+  stars.forEach(([x,y])=>{ const t=txt(x,y,'⭐',64,svg); t.style.animation='pls 1s ease-in-out infinite'; });
+  const g=el('g',{'data-act':'again',class:'tap'},svg);
+  el('rect',{x:370,y:430,width:260,height:84,rx:42,fill:'#ff9f2e',stroke:'#e07f00','stroke-width':4},g);
+  const t=txt(500,486,'もういちど',40,g); t.setAttribute('fill','#fff'); t.setAttribute('font-weight','900');
+  g.addEventListener('click',()=>{ idx=0; render(); });
+}
+// 辺ID: h = r*C + c (r:0..R, c:0..C-1), v = (R+1)*C + r*(C+1) + c
+function geom(P){ const cs = P.R===3 ? 140 : 115; return { cs, ox:(1000-P.C*cs)/2, oy:118 }; }
+function edgeEnds(P, e){
+  const { R, C } = P; const { cs, ox, oy } = geom(P);
+  if (e < (R+1)*C){ const r=Math.floor(e/C), c=e%C; return [ox+c*cs, oy+r*cs, ox+(c+1)*cs, oy+r*cs]; }
+  const k=e-(R+1)*C, r=Math.floor(k/(C+1)), c=k%(C+1); return [ox+c*cs, oy+r*cs, ox+c*cs, oy+(r+1)*cs];
+}
+function cellEdges(P, r, c){
+  const { R, C } = P; const H=(rr,cc)=>rr*C+cc, V=(rr,cc)=>(R+1)*C+rr*(C+1)+cc;
+  return [H(r,c), H(r+1,c), V(r,c), V(r,c+1)];
+}
+function verify(P, on){
+  const { R, C } = P;
+  for (let r=0;r<R;r++) for(let c=0;c<C;c++){
+    const cl=P.clues[r*C+c]; if (cl==null) continue;
+    const n=cellEdges(P,r,c).filter(e=>on.has(e)).length;
+    if (n!==cl) return false;
+  }
+  if (on.size===0) return false;
+  const deg=new Map(), adj=new Map();
+  const ends=e=>{ const [x1,y1,x2,y2]=edgeEnds(P,e); return null; };
+  // 頂点IDでたどる
+  function vEnds(e){
+    if (e < (R+1)*C){ const r=Math.floor(e/C), c=e%C; return [r*(C+1)+c, r*(C+1)+c+1]; }
+    const k=e-(R+1)*C, r=Math.floor(k/(C+1)), c=k%(C+1); return [r*(C+1)+c, (r+1)*(C+1)+c];
+  }
+  for (const e of on){ const [a,b]=vEnds(e); deg.set(a,(deg.get(a)||0)+1); deg.set(b,(deg.get(b)||0)+1);
+    if(!adj.has(a))adj.set(a,[]); if(!adj.has(b))adj.set(b,[]); adj.get(a).push(b); adj.get(b).push(a); }
+  for (const d of deg.values()) if (d!==2) return false;
+  const start=deg.keys().next().value, seen=new Set([start]), stack=[start];
+  while(stack.length){ const x=stack.pop(); for (const y of adj.get(x)||[]) if(!seen.has(y)){ seen.add(y); stack.push(y); } }
+  return seen.size===deg.size;
+}
+function render(){
+  busy=false; drawDots(); svg.innerHTML='';
+  el('rect',{x:0,y:0,width:1000,height:720,fill:BG},svg);
+  const P=PROBLEMS[idx];
+  const { cs, ox, oy } = geom(P);
+  txt(500,66,'せんを つないで 1つの わを つくろう',36,svg).setAttribute('font-weight','900');
+  const given=new Set(P.given||[]);
+  const on=new Set(given);
+  const lineEls=new Map();
+  const E=(P.R+1)*P.C + P.R*(P.C+1);
+  // セルの背景と数字
+  for (let r=0;r<P.R;r++) for(let c=0;c<P.C;c++){
+    el('rect',{x:ox+c*cs+3,y:oy+r*cs+3,width:cs-6,height:cs-6,rx:12,fill:'#ffffff'},svg);
+    const cl=P.clues[r*P.C+c];
+    if (cl!=null){ const t=txt(ox+c*cs+cs/2, oy+r*cs+cs/2+17, String(cl), 46, svg); t.setAttribute('font-weight','900'); t.setAttribute('fill','#4527a0'); }
+  }
+  function drawEdge(e){
+    const [x1,y1,x2,y2]=edgeEnds(P,e);
+    let ln=lineEls.get(e);
+    if (!ln){ ln=el('line',{x1,y1,x2,y2,'stroke-linecap':'round'},svg); lineEls.set(e,ln); }
+    if (given.has(e)){ ln.setAttribute('stroke','#4527a0'); ln.setAttribute('stroke-width',11); }
+    else if (on.has(e)){ ln.setAttribute('stroke','#37474f'); ln.setAttribute('stroke-width',9); }
+    else { ln.setAttribute('stroke','#b39ddb'); ln.setAttribute('stroke-width',3); ln.setAttribute('stroke-dasharray','2 10'); }
+    if (on.has(e)||given.has(e)) ln.removeAttribute('stroke-dasharray');
+  }
+  for (let e=0;e<E;e++) drawEdge(e);
+  // 頂点の点
+  for (let r=0;r<=P.R;r++) for(let c=0;c<=P.C;c++) el('circle',{cx:ox+c*cs,cy:oy+r*cs,r:7,fill:'#4527a0'},svg);
+  // タップ領域
+  for (let e=0;e<E;e++){
+    if (given.has(e)) continue;
+    const [x1,y1,x2,y2]=edgeEnds(P,e);
+    const hit=el('line',{x1,y1,x2,y2,stroke:'#ffffff', 'stroke-opacity':0, 'stroke-width':34, class:'tap'},svg);
+    hit.addEventListener('click',()=>{ if(busy) return; if(on.has(e)) on.delete(e); else on.add(e); drawEdge(e); });
+  }
+  const btn=el('g',{class:'tap'},svg);
+  el('rect',{x:390,y:622,width:220,height:76,rx:38,fill:'#7e57c2',stroke:'#4527a0','stroke-width':4},btn);
+  const bt=txt(500,672,'かんせい',38,btn); bt.setAttribute('fill','#fff'); bt.setAttribute('font-weight','900');
+  btn.addEventListener('click',()=>{ if(busy) return; if (verify(P,on)) success(); else shake(btn); });
+}
+render();
+</script>
+</body>
+</html>
