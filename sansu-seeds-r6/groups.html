@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>グループかぞえ</title>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none;
+    user-select:none; -webkit-user-select:none; touch-action:none }
+html,body { height:100%; margin:0; overflow:hidden; overscroll-behavior:none }
+body {
+  --bar:#f46980; --rim:#cc4568; background:#fff1d9;
+  display:grid; grid-template-rows:7.3% minmax(0,1fr);
+  font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP",sans-serif;
+  font-weight:900;
+}
+header {
+  position:relative; z-index:1; display:grid; place-items:center; color:white;
+  background:linear-gradient(#ffffff18,transparent),var(--bar);
+  box-shadow:inset 0 -3px var(--rim),0 2px #ffffff90;
+}
+h1 { margin:0 0 .14em; font-size:min(3.8vh,4.5vw); line-height:1.15;
+     letter-spacing:.075em; text-shadow:0 .085em var(--rim); -webkit-text-stroke:.035em }
+#dots { position:absolute; left:3.2vw; display:flex; align-items:center; gap:1.5vh }
+#dots i { width:1.82vh; height:1.82vh; border-radius:50%; background:#ffffff64 }
+#dots .past { background:white }
+#dots .now { background:#ffe444; transform:scale(1.46); box-shadow:inset 0 .23vh #fff59c,0 .17vh var(--rim) }
+main { overflow:hidden }
+svg { display:block; width:100%; height:100%; overflow:visible; stroke-linejoin:round; stroke-linecap:round }
+text { text-anchor:middle; pointer-events:none; paint-order:stroke fill }
+.number { font-family:"Arial Rounded MT Bold","Avenir Next",Arial,sans-serif; font-weight:900; font-variant-numeric:tabular-nums }
+#scenery,#fx,.art { pointer-events:none }
+[data-action] { cursor:pointer; outline:none }
+[data-action]:focus-visible { filter:drop-shadow(0 0 6px #ff8b23) }
+.press,.shake,.jump,.pop,.glint,.burst,.float { transform-box:fill-box; transform-origin:center }
+[data-action]:active .press { transform:translateY(5px) }
+.shake { animation:shake .34s ease-in-out }
+.jump { animation:jump .62s ease-in-out }
+.pop { animation:pop .29s ease-out }
+.glint { animation:glint .72s ease-in-out both }
+.burst { animation:burst 1.45s cubic-bezier(.18,.69,.38,1) both }
+.float { animation:float 2.6s ease-in-out infinite }
+@keyframes shake {
+  20%,60% { transform:translateX(-8px) rotate(-2deg) }
+  40%,80% { transform:translateX(8px) rotate(2deg) }
+}
+@keyframes jump {
+  20% { transform:scale(1.025,.94) }
+  49% { transform:translateY(-17px) scale(1.045) }
+  82% { transform:translateY(1px) scale(.985) }
+}
+@keyframes pop { 0% { transform:scale(.6) } 70% { transform:scale(1.045) } }
+@keyframes glint { 0%,100% { transform:scale(0) } 48% { transform:scale(1.12) rotate(28deg) } }
+@keyframes float { 50% { transform:translateY(-8px) } }
+@keyframes burst {
+  0% { transform:scale(.01) }
+  68% { transform:translate(var(--x),var(--y)) rotate(140deg) }
+  100% { transform:translate(var(--x),calc(var(--y) + 100px)) rotate(220deg) scale(0) }
+}
+@media (prefers-reduced-motion:reduce) { * { animation-duration:1ms!important; animation-iteration-count:1!important } }
+</style>
+</head>
+<body>
+<header><div id="dots"></div><h1>ぐるーぷかぞえ</h1></header>
+<main>
+<svg id="scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" aria-label="ぐるーぷかぞえ">
+  <defs id="paints"></defs>
+  <g id="scenery"></g>
+  <g id="board"></g>
+  <g id="finish"></g>
+  <g id="fx"></g>
+</svg>
+</main>
+<script>
+'use strict';
+const id = 'groups';
+const problems = [
+  {"bundles":[{"size":3,"count":2,"hidden":false}],"loose":0,"options":[5,6,7],"answer":6},
+  {"bundles":[{"size":4,"count":3,"hidden":false}],"loose":0,"options":[10,11,12],"answer":12},
+  {"bundles":[{"size":3,"count":3,"hidden":false}],"loose":2,"options":[11,9,12],"answer":11},
+  {"bundles":[],"loose":12,"options":[12,14,16],"answer":12},
+  {"bundles":[{"size":5,"count":3,"hidden":true}],"loose":0,"options":[10,15,20],"answer":15},
+  {"bundles":[{"size":3,"count":2,"hidden":false},{"size":4,"count":2,"hidden":false}],"loose":0,"options":[12,16,14],"answer":14}
+];
+
+function correct(p, value) { return value === p.answer; }
+
+const $ = s => document.querySelector(s);
+const scene = $('#scene'), board = $('#board'), fx = $('#fx');
+let level = 0, problem, locked = false, completed = false;
+window.__MOCK__ = { id, problems, current: () => level, done: () => completed };
+
+const repeat = (n,fn) => Array.from({length:n},(_,i) => fn(i)).join('');
+const paint = (fill,stroke,w) => `fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${w}"` : ''}`;
+const path = (d,f='none',s,w=3) => `<path d="${d}" ${paint(f,s,w)}/>`;
+const rect = (x,y,w,h,r,f,s,t=3) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ${paint(f,s,t)}/>`;
+const oval = (x,y,a,b,f,s,t=3) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" ${paint(f,s,t)}/>`;
+const dot = (x,y,r,f,s,t) => oval(x,y,r,r,f,s,t);
+const at = (x,y,art,k=1) => `<g transform="translate(${x} ${y}) scale(${k})">${art}</g>`;
+const rotate = (deg,art) => `<g transform="rotate(${deg})">${art}</g>`;
+const group = (cls,art) => `<g class="${cls}">${art}</g>`;
+const grad = (name,a,b) => `<linearGradient id="${name}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const num = (x,y,value,size,f,s=f,w=1.8) =>
+  `<text class="number" x="${x}" y="${y+size*.345}" font-size="${size}" ${paint(f,s,w)}>${value}</text>`;
+const button = (action,value,label,art,extra='') =>
+  `<g role="button" tabindex="0" data-action="${action}" data-value="${value}" aria-label="${label}" ${extra}>${art}</g>`;
+const twinkle = (x,y,r,f='#fff') => at(x,y,path('M0 -16 Q2 -2 13 0 Q2 2 0 16 Q-2 2 -13 0 Q-2 -2 0 -16',f),r/16);
+const star = (x,y,r,f='#ffd849',s='#efa32d',w=4) => at(x,y,
+  path('M-6 -40 Q0 -53 6 -40 L16 -20 39 -16 Q53 -14 43 -4 L26 12 30 35 Q33 49 20 42 L0 31 -20 42 Q-33 49 -30 35 L-26 12 -43 -4 Q-53 -14 -39 -16 L-16 -20Z',f,s,w*46/r),r/46);
+
+function shake(el) {
+  el.classList.remove('shake');
+  el.getBoundingClientRect();
+  el.classList.add('shake');
+}
+function progress() {
+  $('#dots').innerHTML = repeat(problems.length,i =>
+    `<i class="${completed || i<level ? 'past' : i===level ? 'now' : ''}"></i>`);
+}
+function start(n) {
+  level = n;
+  problem = problems[n];
+  completed = locked = false;
+  progress();
+  $('#finish').innerHTML = fx.innerHTML = '';
+  render();
+}
+function win(el) {
+  if (locked) return;
+  locked = true;
+  el.classList.remove('shake','pop');
+  el.classList.add('jump');
+  fx.innerHTML = repeat(14,i => {
+    const angle = i*Math.PI/7;
+    return at(500+422*Math.cos(angle),355+303*Math.sin(angle),
+      group('glint',star(0,0,18+5*(i%3),'#ffdc39','white',3)));
+  });
+  setTimeout(() => level+1<problems.length ? start(level+1) : celebrate(),800);
+}
+function celebrate() {
+  completed = true;
+  progress();
+  board.setAttribute('inert','');
+  board.setAttribute('aria-hidden','true');
+  const colors = ['#ffde44','#ff809e','#67dbc9','#b79dff'];
+  fx.innerHTML = repeat(40,i => {
+    const a = Math.PI*i/20, k = .63+(i%6)*.084;
+    return at(500,308,`<g class="burst" style="--x:${510*k*Math.cos(a)}px;--y:${362*k*Math.sin(a)}px">${
+      star(0,0,13+5*(i%4),colors[i%4],'white',3)}</g>`);
+  });
+  const face = [-1,1].map(d => oval(33*d,1,8,14,'#372942')+dot(33*d-2,-5,3,'white')+
+    oval(55*d,19,14,8,'#ff9184')).join('')+path('M-11 16 Q0 31 11 16','none','#6b3e3d',5);
+  const prize = star(0,0,137,'#ffc331','white',10)+star(0,-4,124,'#ffdf45','#fff591',6)+
+    face+twinkle(-41,-44,14)+twinkle(15,-67,8);
+  const replay = rect(-185,-52,370,113,55,'var(--rim)','white',8)+
+    rect(-185,-56,370,104,52,'var(--bar)','white',6)+
+    path('M-104 -18 A22 22 0 1 0 -100 6 M-104 -34 V-16 H-122','none','white',7)+
+    '<text x="32" y="10" fill="white" stroke="white" font-size="38" letter-spacing="3">もういちど</text>';
+  $('#finish').innerHTML = rect(-1500,-1100,4000,3000,0,'#19385888')+
+    at(500,263,group('pop',group('float',
+      at(-169,31,rotate(-18,star(0,0,63,'#ffdb46','white',6)))+
+      at(169,31,rotate(18,star(0,0,63,'#ffdb46','white',6)))+prize)))+
+    at(500,488,button('replay',0,'もういちど',group('press',replay)));
+}
+
+function activate(event) {
+  const el = event.target.closest('[data-action]');
+  if (!el) return;
+  const { action, value } = el.dataset;
+  if (action === 'replay' && completed) {
+    board.removeAttribute('inert');
+    board.removeAttribute('aria-hidden');
+    start(0);
+  } else if (!locked) {
+    act(action,value,el);
+  }
+}
+scene.addEventListener('click',activate);
+scene.addEventListener('keydown',event => {
+  if (event.key==='Enter' || event.key===' ') {
+    event.preventDefault();
+    if (!event.repeat) activate(event);
+  }
+});
+
+function cards(options,y=590) {
+  return options.map((v,i) => {
+    const tile = rect(-91,-64,182,153,32,'#47426122')+
+      rect(-91,-73,182,151,32,'#b6dce8','#47658a',5)+
+      rect(-91,-77,182,143,32,'#fffdf6','#47658a',5)+
+      rect(-81,-67,162,123,24,'none','#e2eff1',4)+
+      num(0,-6,v,Number.isInteger(v)?78:65,'#374f77','#374f77',2.8);
+    return at(500+(i-1)*244,y,button('choose',v,v,group('press',tile)));
+  }).join('');
+}
+
+$('#paints').innerHTML = grad('sky','#acebfa','#fffcce')+
+  grad('berry','#ff6576','#ef294b')+grad('leaves','#a3df60','#54b64a')+
+  grad('wicker','#ffd987','#e89545')+grad('sack','#ff9e92','#fa6676')+
+  `<pattern id="gingham" width="92" height="92" patternUnits="userSpaceOnUse">
+     ${rect(0,0,92,92,0,'#fff7df')+rect(0,0,46,92,0,'#ff8c9445')+rect(0,0,92,46,0,'#ff8c9445')}
+   </pattern>`;
+function orchard() {
+  const hedge = path('M-1100 150 H-99 Q-14 25 81 152 Q164 94 239 182 Q302 106 383 185 Q484 95 557 178 Q617 112 699 164 Q763 63 855 142 Q957 5 1062 139 H2100 V333 H-1100Z','#abe183');
+  const fence = rect(-1100,211,3200,26,4,'#fff1ce')+
+    repeat(40,i=>at(i*82-1140,171,path('M-25 117 V21 L-6 3 Q0 -2 6 3 L25 21 V117Z','#fffcdf')));
+  return rect(-1300,-200,3600,700,0,'url(#sky)')+
+    [[76,61,.78],[377,99,.57],[788,62,1],[1016,129,.51]].map(([x,y,k])=>
+      at(x,y,path('M-94 21 C-114 -10 -80 -37 -55 -23 Q-9 -92 36 -26 Q68 -44 77 -12 C117 -17 120 31 89 31 H-79Z','#fffefa'),k)).join('')+
+    hedge+fence+rect(-1100,271,3200,700,0,'#f99b91')+
+    rect(-1100,277,3200,700,0,'url(#gingham)');
+}
+$('#scenery').innerHTML = orchard();
+
+function berry(x,y,k=1,angle=0) {
+  const body = path('M0 -37 C-49 -62 -71 -4 -37 34 Q0 83 37 34 C71 -4 49 -62 0 -37Z','url(#berry)','#b92942',4.5);
+  const seeds = [[-28,-1],[-8,-9],[13,-10],[31,-1],[-17,16],[5,10],[22,20],[-2,33]].map(([u,v])=>
+    oval(u,v,3.3,5.2,'#ffe08a','#e93c4d',1)).join('');
+  const leaves = path('M-5 -44 Q-13 -66 -30 -65 Q-31 -54 -22 -48 Q-45 -47 -48 -34 Q-28 -29 -14 -37 Q-15 -27 -2 -18 Q9 -25 12 -37 Q31 -27 46 -35 Q41 -49 21 -48 Q29 -56 26 -65 Q8 -63 3 -45Z','url(#leaves)','#388547',4);
+  return at(x,y,rotate(angle,body+seeds+path('M-36 -15 Q-34 -23 -26 -24','none','#ffafb3',6)+leaves),k);
+}
+function basket(size) {
+  const handle = 'M-128 33 Q-144 -171 0 -171 Q144 -171 128 33';
+  const back = path(handle,'none','#ad6536',24)+path(handle,'none','#ffca73',15)+
+    path('M-101 -110 Q-80 -148 -45 -155','none','#fff0ab',5)+
+    oval(0,43,145,47,'#a56038','#96502d',5);
+  const fruit = size===3 ?
+    berry(0,-68,.97,1)+berry(-65,18,1.02,-12)+berry(65,18,1.02,12) :
+    berry(-62,-67,.9,-8)+berry(62,-67,.9,8)+berry(-62,25,.96,-12)+berry(62,25,.96,12);
+  const weave = path('M-139 60 L-119 142 Q-117 166 -87 169 Q0 177 87 169 Q117 166 119 142 L139 60Z','url(#wicker)','#9c542c',5)+
+    path('M-122 106 Q0 124 122 106 M-114 135 Q0 153 114 135','none','#cc7c39',6)+
+    repeat(7,i=>at((i-3)*32,119,rotate((i-3)*3.5,
+      rect(-7,-34,14,74,6,'#df8c42')+rect(-5,-34,10,70,5,'#ffd37e'))))+
+    path('M-103 147 Q0 160 103 147','none','#efad51',6);
+  const rim = path('M-147 55 Q-147 44 -132 45 Q0 69 132 45 Q147 44 147 55 V75 Q147 83 136 85 Q0 111 -136 85 Q-147 83 -147 75Z','#ffce76','#9c542c',5)+
+    path('M-133 56 Q0 80 133 56','none','#fff3b1',6);
+  const bow = path('M0 3 L-18 44 -26 33 -43 37 -23 0 M0 3 L18 44 26 33 43 37 23 0','#dd4762','#a42d4c',3)+
+    path('M0 -8 Q-47 -45 -49 -10 Q-57 35 0 9 Q57 35 49 -10 Q47 -45 0 -8Z','#ff7b91','#ac3550',4)+
+    path('M-24 -6 L-11 -1 M24 -6 L11 -1','none','#de4866',5)+
+    rect(-13,-14,26,29,9,'#ff90a6','#b93554',4);
+  return back+fruit+weave+rim+at(0,91,bow);
+}
+function sack(size) {
+  return path('M-53 -102 L-91 -159 Q-97 -179 -72 -173 Q-53 -185 -28 -171 Q-1 -189 24 -168 Q51 -180 69 -165 Q94 -170 84 -149 L46 -102Z','#ff9f90','#bd4357',6)+
+    path('M-40 -152 L-22 -115 M30 -151 L15 -110','none','#dc5261',8)+
+    path('M-46 -93 C-73 -57 -146 6 -139 98 Q-136 174 -36 169 H36 Q136 174 139 98 C146 6 73 -57 46 -93Z','url(#sack)','#bb4153',6)+
+    path('M-98 17 Q-111 40 -112 61 M-79 -12 L-85 -4','none','#ffc4ad',10)+
+    path('M-25 -96 L-52 -58 M22 -99 L47 -62','none','#de596a',8)+
+    rect(-64,-119,129,28,12,'#ffda63','#b6632c',5)+
+    path('M-54 -110 H53','none','#fff8bc',5)+
+    dot(0,50,81,'#fff7df','#d9485b',5)+
+    '<circle cx="0" cy="50" r="70" fill="none" stroke="#ffa39a" stroke-dasharray="8 10" stroke-width="4"/>'+
+    num(0,50,size,100,'#aa354a');
+}
+function render() {
+  const {bundles,loose,options} = problem;
+  const packs = bundles.flatMap(b=>Array(b.count).fill(b));
+  let art = '';
+  if (!packs.length) {
+    art = rect(188,27,624,431,59,'#be715b33')+
+      rect(188,18,624,426,59,'#fffcf0','#d89768',5)+
+      rect(201,31,598,400,49,'none','#ffe3ae',6);
+    art += repeat(loose,i=>berry(281+146*(i%4),111+132*Math.floor(i/4),.99));
+  } else {
+    const slot = (loose ? 816 : 990)/packs.length;
+    const k = Math.min(1.16,(slot-19)/305);
+    art = packs.map(({size,hidden},i) =>
+      at(5+(i+.5)*slot,250,oval(0,163,143,22,'#b15d4636')+(hidden?sack(size):basket(size)),k)).join('');
+    art += repeat(loose,i=>at(905,200+i*162,oval(0,71,56,13,'#ac563333')+berry(0,0,1.18,i?12:-12)));
+  }
+  board.innerHTML = group('fruit',art)+cards(options);
+}
+function act(action,value,el) {
+  if (correct(problem,+value)) {
+    board.querySelector('.fruit').classList.add('jump');
+    win(el);
+  } else shake(el);
+}
+
+start(0);
+</script>
+</body>
+</html>
