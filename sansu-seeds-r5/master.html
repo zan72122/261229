@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>いろあて</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none}
+body{--bar:#8363cf;--rim:#5e45ab;background:#e9e1ff;display:grid;grid-template-rows:7% 1fr;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP",sans-serif;font-weight:900}
+header{display:grid;place-items:center;z-index:1;position:relative;color:white;background:linear-gradient(#ffffff12,transparent),var(--bar);box-shadow:inset 0 -3px var(--rim),0 2px #ffffff73}
+h1{font:inherit;font-size:min(3.65vh,4.7vw);letter-spacing:.075em;line-height:1;margin:0 0 .15em;text-shadow:0 .085em var(--rim);-webkit-text-stroke:.032em}
+#dots{position:absolute;left:3vw;display:flex;gap:1.36vh}
+#dots i{height:1.82vh;width:1.82vh;border-radius:50%;background:#ffffff57}
+#dots .done{background:#fff}
+#dots .now{transform:scale(1.43);background:#ffe74c;box-shadow:inset 0 .2vh #fff598,0 .17vh var(--rim)}
+main{min-height:0;overflow:hidden}
+svg{display:block;width:100%;height:100%;overflow:visible;stroke-linejoin:round;stroke-linecap:round;touch-action:none}
+#land,#effects,.art{pointer-events:none}
+[data-a]{cursor:pointer;outline:none}
+[data-a]:focus-visible{filter:drop-shadow(0 0 5px #fe8f15)}
+.piece,.pop,.shake,.shine,.spark,.burst,.breathe{transform-box:fill-box;transform-origin:center}
+[data-a]:active .piece{transform:translateY(3px)}
+.shake{animation:shake .36s}
+.pop{animation:pop .32s ease-out}
+.won .shine{animation:yay .68s ease-in-out}
+.spark{animation:glint .83s ease-in-out both}
+.burst{animation:fly 1.6s cubic-bezier(.12,.7,.32,1) both}
+.breathe{animation:breathe 1.8s ease-in-out infinite}
+@keyframes shake{20%,60%{transform:translateX(-7px) rotate(-3deg)}40%,80%{transform:translateX(7px) rotate(3deg)}}
+@keyframes pop{0%{transform:scale(.68)}65%{transform:scale(1.08)}}
+@keyframes yay{22%{transform:scale(1.025,.965)}53%{transform:translateY(-12px) scale(1.038)}}
+@keyframes breathe{50%{transform:scale(1.045)}}
+@keyframes glint{0%,100%{transform:scale(0)}45%{transform:scale(1.15) rotate(32deg)}}
+@keyframes fly{0%{transform:scale(.16)}70%{transform:translate(var(--x),var(--y)) scale(1.1) rotate(165deg)}100%{transform:translate(var(--x),calc(var(--y) + 95px)) scale(0) rotate(245deg)}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<header><div id="dots"></div><h1>いろあて</h1></header>
+<main>
+<svg id="scene" viewBox="0 0 1000 720" xmlns="http://www.w3.org/2000/svg" aria-label="いろあて">
+  <defs id="paints"></defs>
+  <g id="land"></g>
+  <g id="board"></g>
+  <g id="finish"></g>
+  <g id="effects"></g>
+</svg>
+</main>
+<script>
+'use strict';
+const id = 'master';
+const problems = [
+  {"n":2,"colors":3,"secret":[1,0],"given":[]},
+  {"n":3,"colors":3,"secret":[2,0,1],"given":[]},
+  {"n":3,"colors":4,"secret":[0,2,1],"given":[{"guess":[3,3,3],"gold":0,"white":0}]},
+  {"n":3,"colors":4,"secret":[1,3,2],"given":[{"guess":[2,3,1],"gold":1,"white":2}]},
+  {"n":3,"colors":4,"secret":[2,0,3],"given":[{"guess":[0,2,1],"gold":0,"white":2},{"guess":[0,2,3],"gold":1,"white":2}]},
+  {"n":4,"colors":4,"secret":[3,1,0,1],"given":[{"guess":[2,0,0,1],"gold":2,"white":0},{"guess":[3,1,2,0],"gold":2,"white":1}]}
+];
+window.__MOCK__ = {id, problems};
+
+const $ = s => document.querySelector(s);
+const scene = $('#scene'), board = $('#board'), fx = $('#effects');
+let level, q, locked;
+const repeat = (n,fn) => Array.from({length:n},(_,i)=>fn(i)).join('');
+const ink = (c,s,w) => `fill="${c}"${s?` stroke="${s}" stroke-width="${w}"`:''}`;
+const box = (x,y,w,h,r,c,s,t=3) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ${ink(c,s,t)}/>`;
+const oval = (x,y,rx,ry,c,s,t=3) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" ${ink(c,s,t)}/>`;
+const dot = (x,y,r,c,s,t=3) => oval(x,y,r,r,c,s,t);
+const path = (d,c='none',s,t=3) => `<path d="${d}" ${ink(c,s,t)}/>`;
+const at = (x,y,art,k=1) => `<g transform="translate(${x} ${y}) scale(${k})">${art}</g>`;
+const group = (cls,art) => `<g class="${cls}">${art}</g>`;
+const rot = (a,art) => `<g transform="rotate(${a})">${art}</g>`;
+const grad = (id,top,bottom) => `<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>`;
+const button = (a,i,label,art) => `<g role="button" data-a="${a}" data-i="${i}" tabindex="0" aria-label="${label}">${art}</g>`;
+const hit = (w,h=w) => box(-w/2,-h/2,w,h,0,'transparent');
+const star = (x,y,r,c='#ffdf43',s='#efa52c',t=3) =>
+  at(x,y,path('M0 -46 L14 -16 46 -13 23 10 29 42 0 26 -29 42 -23 10 -46 -13 -14 -16 Z',c,s,t*46/r),r/46);
+const glint = (x,y,r,c='white') => at(x,y,path('M0 -12 Q2 -2 10 0 Q2 2 0 12 Q-2 2 -10 0 Q-2 -2 0 -12',c),r/12);
+
+function shake(a,i) {
+  const el=board.querySelector(`[data-a="${a}"][data-i="${i}"]`);
+  if (!el) return;
+  el.classList.remove('shake');
+  el.getBoundingClientRect();
+  el.classList.add('shake');
+}
+function progress(n) {
+  $('#dots').innerHTML=repeat(problems.length,i=>`<i class="${i===n?'now':i<n?'done':''}"></i>`);
+}
+function start(n) {
+  level=n;
+  q=problems[n];
+  locked=false;
+  progress(n);
+  board.removeAttribute('class');
+  $('#finish').innerHTML=fx.innerHTML='';
+  setup();
+  draw();
+}
+function win() {
+  if (locked) return;
+  locked=true;
+  board.setAttribute('class','won');
+  fx.innerHTML=repeat(16,i=>{
+    const a=Math.PI*i/8;
+    return at(500+389*Math.cos(a),350+263*Math.sin(a),
+      group('spark',star(0,0,18+i%3*5,'#ffe44e','white',3)));
+  });
+  setTimeout(()=>{
+    if(level+1<problems.length) start(level+1);
+    else celebrate();
+  },980);
+}
+function celebrate() {
+  progress(problems.length);
+  const colors=['#ffe049','#f87da2','#61decb','#b594ff'];
+  fx.innerHTML=repeat(36,i=>{
+    const a=Math.PI*i/18, d=.57+(i%5)/9;
+    return at(500,360,`<g class="burst" style="--x:${460*d*Math.cos(a)}px;--y:${357*d*Math.sin(a)-40}px">${star(0,0,16+i%4*5,colors[i%4],'white')}</g>`);
+  });
+  const prize=star(0,0,98,'#ffdd3d','#efa42d',9)+star(0,0,84,'#ffe94f','#fff39b',5)+glint(-33,-20,18);
+  const replay=box(-182,-50,364,108,52,'var(--rim)','white',7)+box(-180,-54,360,100,49,'var(--bar)','white',6)+
+    path('M-101 -14 A22 22 0 1 0 -98 9 M-100 -30 L-100 -11 -120 -11','none','white',7)+
+    '<text text-anchor="middle" x="33" y="9" fill="white" font-size="37" letter-spacing="3" stroke="white">もういちど</text>';
+  $('#finish').innerHTML=box(-1200,-800,3400,2400,0,'#26446e66')+
+    at(500,268,group('pop',prize+at(-147,23,rot(-18,prize),.55)+at(147,23,rot(18,prize),.55)))+
+    at(500,462,button('again',0,'もういちど',group('piece',replay)));
+}
+
+const hues=[
+  ['#ffa190','#f74566','#ca2956','あか'],
+  ['#89e6ff','#3195f1','#2b61c7','あお'],
+  ['#fff68a','#ffbc1f','#ed8916','きいろ'],
+  ['#99f6b2','#27c88c','#119674','みどり'],
+  ['#bda8ff','#8563d5','#6046ab','？']
+];
+$('#paints').innerHTML=grad('dusk','#c6befb','#ffe5fa')+grad('frame','#ac94ed','#9173da')+
+  grad('work','#fffdf5','#fff0c3')+grad('gold','#fff575','#ffb700')+grad('pearl','#fff','#e9e7f7')+
+  hues.map(([top,low],i)=>`<radialGradient id="h${i}" cx=".36" cy=".22" r=".76">
+     <stop stop-color="${top}"/><stop offset=".77" stop-color="${low}"/><stop offset="1" stop-color="${hues[i][2]}"/>
+   </radialGradient>`).join('');
+function sky(){
+  const cloud=path('M-182 52 Q-164 -12 -105 6 C-100 -112 28 -123 44 -40 Q108 -77 136 0 Q192 -19 208 56Z','#fff8ff');
+  return box(-1200,-50,3400,850,0,'url(#dusk)')+
+    path('M111 34A64 64 0 1 0 175 119 Q85 143 111 34Z','#fff4b3','#fffbdf',5)+
+    at(109,174,rot(-14,star(0,0,23,'#ffd651','#fff9d2')))+
+    repeat(48,i=>glint((i*337+29)%1190-100,19+(i*87)%672,5+i%6*2,i%2?'#fffbea':'#ffffffa3'))+
+    at(37,405,rot(-16,star(0,0,58,'#ffffff5e','#fffaff',4)))+
+    at(911,228,rot(14,star(0,0,43,'#ffec97','#fffae2',4)))+
+    at(968,297,star(0,0,18,'#ffc5df','#fff5fb'))+
+    `<g opacity=".58">${at(974,495,cloud,1.23)+at(14,529,cloud)}</g>`+
+    at(120,639,cloud,1.46)+at(942,593,cloud,1.26)+
+    path('M-1200 650H-25 Q89 580 250 653 H800 Q900 618 1005 619 H2200V1120H-1200Z','#fff8ff');
+}
+$('#land').innerHTML=sky();
+function ball(i,r){
+  const mark=[
+    dot(0,3,17,'none','white',9),
+    at(0,3,star(0,0,24,'white','white',4)),
+    rot(-32,path('M-14 -10L-14 19 M0 -20V24 M14 -16V14','none','white',7.5)),
+    repeat(4,j=>at(0,3,rot(90*j,dot(0,13,10,'white'))))+dot(0,3,5,'#27c88c'),
+    path('M-16 -10 C-16 -32 20 -32 17 -12 C16 -2 0 -3 0 8','none','white',10)+dot(0,26,6,'white')
+  ][i];
+  return at(0,0,dot(0,0,47,`url(#h${i})`,hues[i][2],4)+
+    path('M-37 -16 Q-30 -34 -12 -37','none','#ffffffc7',6)+dot(1,-39,3,'#ffffffbb')+
+    path('M-26 31 Q0 46 28 29','none','#ffffff35',3)+mark,r/49);
+}
+function hint(kind){
+  if(!kind) return dot(0,1,13,'#d0c2ef','#b9a9de',2);
+  const gold=kind==='gold';
+  return dot(0,2,16,'#c1abe6')+dot(0,-1,16,gold?'url(#gold)':'url(#pearl)',gold?'#e59a12':'#a08ac8',3)+
+    path('M-9 -6Q-7 -10 -3 -11','none','white',4.5);
+}
+
+// 場所が合った玉を先に取り除き、残る玉は各色の在庫まで数える。
+function score(guess,secret) {
+  const rest=Array(q.colors).fill(0);
+  let gold=0,white=0;
+  secret.forEach((c,i)=>{
+    if(c===guess[i]) gold++;
+    else rest[c]++;
+  });
+  guess.forEach((c,i)=>{
+    if(c!==secret[i]&&rest[c]>0) { white++; rest[c]--; }
+  });
+  return {gold,white};
+}
+let trials,work,offset,revealed;
+function setup(){
+  trials=q.given.slice();
+  work=Array(q.n).fill(-1);
+  offset=0;
+  revealed=false;
+}
+function draw(last=-1){
+  const n=q.n, col=(i,step)=>step*(i-(n-1)/2), w=538+(n-2)*75;
+  const lid=at(500,83,box(-w/2,-62,w,131,61,'#8760c4','#6b4daa',5)+
+    box(-w/2,-65,w,122,60,'url(#work)','#eea92c',5)+
+    box(-w/2+7,-59,w-14,109,55,'none','white',4)+
+    [-1,1].map(s=>at(s*(w/2-70),-4,rot(s*13,star(0,0,29,'#ffda47','#f1ad28',4)+glint(-8,-5,7)))).join('')+
+    group('shine',repeat(n,i=>at(col(i,118),-4,
+      dot(0,1,52,'#e9ba68')+ball(revealed?q.secret[i]:4,49)))));
+  const frame=box(500-w/2,165,w,288,37,'url(#frame)','#7955bf',5)+
+    box(506-w/2,171,w-12,274,31,'none','#cabaed',3);
+  const left=500-w/2+15, hW=88+(n-2)*23, x=500-hW*.8, hx=500+w/2-40-hW*.77;
+  const rows=repeat(3,k=>{
+    const trial=trials[Math.max(0,trials.length-3-offset)+k];
+    const sample=trial?trial.guess:null;
+    const pegs=repeat(n,i=>at(hx+col(i,43),0,
+      hint(!trial?'':i<trial.gold?'gold':level>=3&&i<trial.gold+trial.white?'white':'')));
+    return at(0,220+88*k,
+      box(left,-39,w-30,78,24,trial?'#fffaff':'#eee7ff','#8563c5',2.5)+
+      path(`M${hx-hW*.76} -24 v48`,'none','#d4c0ef',4)+
+      repeat(n,i=>at(x+col(i,87),0,sample?ball(sample[i],33):dot(0,0,30,'#e1d6f7','#d3c3f2',3)))+pegs);
+  });
+  // 履歴の先頭・末尾で該当する矢印だけを表示する。
+  const arrows=[-1,1].map(s=>{
+    if(s<0?offset===0:offset+3>=trials.length) return '';
+    return at(550+w/2,309-s*47,button('page',s,s>0?'まえ':'つぎ',hit(82)+
+      group('piece',dot(0,0,34,'#9878d5','white',4)+rot(s>0?0:180,path('M-14 6 L0 -8 14 6','none','white',8)))));
+  }).join('');
+  const full=!work.includes(-1);
+  const workArea=at(500,526,
+    box(-w/2,-55,w,117,50,'#e59c4a','#ce8045',4)+box(-w/2,-59,w,113,50,'url(#work)','#eeae49',4)+
+    repeat(n,i=>at(-63+col(i,109),-3,button('slot',i,`ばしょ ${i+1}`,hit(103)+
+      dot(0,0,47,'#ebc887','#fffdf0',4)+dot(0,3,42,'#fffaf2')+
+      (work[i]<0?'':group(i===last?'pop':'piece',ball(work[i],42))))))+
+    at(w/2-67,-6,button('submit',0,'けってい',hit(113)+group(full?'breathe':'piece',
+      dot(0,5,47,full?'#249e8f':'#c59f75')+
+      dot(0,-1,46,full?'#4ed7b3':'#e6ceaa',full?'#219a8f':'#cda776',4)+
+      star(0,-2,33,full?'#fff352':'#fff9e6',full?'#ffb11f':'#dab180',4)+glint(-9,-9,7)))));
+  const palette=repeat(q.colors,i=>{
+    const used=level<2&&work.includes(i);
+    return at(500+(i-(q.colors-1)/2)*151,650,
+      button('color',i,hues[i][3],hit(133,120)+oval(0,45,50,10,'#68379d29')+
+        `<g opacity="${used?.32:1}">${group('piece',ball(i,56))}</g>`));
+  });
+  board.innerHTML=frame+rows+arrows+lid+workArea+palette;
+}
+function tap(a,i) {
+  if(a==='page'){
+    offset+=i;
+    return draw();
+  }
+  if(a==='slot'){
+    if(work[i]===-1) return shake(a,i);
+    work[i]=-1;
+    return draw();
+  }
+  const next=work.indexOf(-1);
+  if(a==='color'){
+    if(next<0||level<2&&work.includes(i)) return shake(a,i);
+    work[next]=i;
+    return draw(next);
+  }
+  if(next!==-1) return shake(a,i);
+  const result=score(work,q.secret);
+  trials.push({guess:work.slice(),...result});
+  offset=0;
+  revealed=result.gold===q.n;
+  if(!revealed) work.fill(-1);
+  draw();
+  if(revealed) win();
+  else shake('submit',0);
+}
+
+function activate(el){
+  if (!el) return;
+  const {a,i}=el.dataset;
+  if(a==='again') start(0);
+  else if(!locked) tap(a,Number(i));
+}
+scene.addEventListener('click',event=>activate(event.target.closest('[data-a]')));
+scene.addEventListener('keydown',event=>{
+  if(event.key==='Enter'||event.key===' '){
+    event.preventDefault();
+    activate(event.target.closest('[data-a]'));
+  }
+});
+start(0);
+
+</script>
+</body>
+</html>
