@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>資産パック1「港町の小物」</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #10151c; color: #e8e2d4; }
+  header { padding: 20px 16px 4px; max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  p.sub { margin: 0 0 14px; font-size: 13px; color: #a9b2bd; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 8px 16px 28px; max-width: 1200px; margin: 0 auto; }
+  @media (max-width: 700px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  .tile { display: block; text-decoration: none; color: inherit; }
+  .tile img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; border-radius: 8px; background: #1a222d; }
+  .tile .cap { padding: 6px 2px 0; font-size: 13px; text-align: center; color: #cfd6dd; }
+</style>
+</head>
+<body>
+<header>
+  <h1>資産パック1「港町の小物」</h1>
+  <p class="sub">全点パラメトリック／文法生成（シード＋生成規則で出荷、各点 10.7〜12.6 KB）。タイルを押すと単体の3Dページが開きます。</p>
+</header>
+<div class="grid">
+  <a class="tile" href="lantern/index.html"><img src="lantern/tile.jpg" alt="港町のランタン"><div class="cap">ランタン</div></a>
+  <a class="tile" href="bollard/index.html"><img src="bollard/tile.jpg" alt="係船ボラード"><div class="cap">係船ボラード</div></a>
+  <a class="tile" href="rope-coil/index.html"><img src="rope-coil/tile.jpg" alt="ロープのコイル"><div class="cap">ロープのコイル</div></a>
+  <a class="tile" href="crates/index.html"><img src="crates/tile.jpg" alt="木箱の積み重ね"><div class="cap">木箱</div></a>
+  <a class="tile" href="barrel/index.html"><img src="barrel/tile.jpg" alt="木の樽"><div class="cap">木の樽</div></a>
+  <a class="tile" href="bench/index.html"><img src="bench/tile.jpg" alt="港のベンチ"><div class="cap">ベンチ</div></a>
+  <a class="tile" href="mooring-ring/index.html"><img src="mooring-ring/tile.jpg" alt="係船リングと石台"><div class="cap">係船リング</div></a>
+</div>
+</body>
+</html>
