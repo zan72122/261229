@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>いちばん ちかい みち</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center;
+    background:linear-gradient(#c9f2c0,#eaffea); font-family:"Hiragino Maru Gothic ProN",ui-rounded,"Hiragino Sans","Noto Sans CJK JP",sans-serif;
+    -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; padding:10px; }
+  main { width:min(1060px,97vw); }
+  #bar { display:flex; align-items:center; gap:10px; padding:4px 8px 8px; }
+  #dots { display:flex; gap:7px; }
+  #dots i { width:15px; height:15px; border-radius:50%; background:#ffffff88; display:block; }
+  #dots i.done { background:#fff; }
+  #dots i.now { background:#ffd93b; transform:scale(1.3); box-shadow:0 0 0 3px #ffffff99; }
+  h1 { flex:1; text-align:center; margin:0; font-size:clamp(20px,3.6vw,30px); color:#1e6b34; letter-spacing:.08em; }
+  #stage { width:100%; height:auto; display:block; }
+  .tap { cursor:pointer; }
+  .shake { animation:shk .4s; transform-box:fill-box; transform-origin:center; }
+  @keyframes shk { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  #walker { transition:transform .3s ease; }
+  .pulse { animation:pls 1s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+  @keyframes pls { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+  text { pointer-events:none; }
+</style>
+</head>
+<body>
+<main>
+  <div id="bar"><div id="dots"></div><h1>いちばん ちかい みち</h1><div style="width:120px"></div></div>
+  <svg id="stage" viewBox="0 0 1000 720"></svg>
+</main>
+<script>
+'use strict';
+const PROBLEMS = [
+  { R:3, C:3, missing:[], s:'2,0', g:'0,2', shortest:4 },
+  { R:3, C:4, missing:[['1,1','1,2'],['0,1','1,1']], s:'2,0', g:'0,3', shortest:5 },
+  { R:4, C:4, missing:[['0,1','0,2'],['1,2','2,2'],['2,0','2,1'],['1,0','1,1']], s:'3,0', g:'0,3', shortest:6 },
+  { R:4, C:5, missing:[['1,2','1,3'],['2,2','2,3'],['0,1','1,1']], blocked:[['1,3','2,3']], s:'3,0', g:'0,4', shortest:7 },
+  { R:5, C:5, missing:[['0,1','1,1'],['2,3','2,4'],['3,1','4,1'],['1,3','1,4']], s:'4,0', g:'0,4', via:'2,2', shortest:8, viaShortest:8 },
+  { R:5, C:6, missing:[['0,2','1,2'],['0,3','1,3'],['2,0','2,1'],['3,4','3,5'],['1,4','2,4']], s:'4,0', g:'0,5', shortest:9 }
+];
+window.__MOCK__ = { id:'routes', problems: PROBLEMS };
+const svg = document.getElementById('stage');
+const NS = 'http://www.w3.org/2000/svg';
+function el(name, attrs, parent){ const e=document.createElementNS(NS,name); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function txt(x,y,s,size,parent,anchor){ const t=el('text',{x,y,'font-size':size,'text-anchor':anchor||'middle'},parent); t.textContent=s; return t; }
+let idx = 0, P = null, pos = null, path = [], adj = {}, busy = false, viaDone = false;
+const dotsEl = document.getElementById('dots');
+function drawDots(){ dotsEl.innerHTML=''; PROBLEMS.forEach((_,i)=>{ const d=document.createElement('i'); if(i<idx)d.className='done'; if(i===idx)d.className='now'; dotsEl.appendChild(d); }); }
+function buildGraph(){
+  adj = {};
+  const miss = new Set();
+  (P.missing||[]).forEach(([a,b])=>miss.add([a,b].sort().join('|')));
+  (P.blocked||[]).forEach(([a,b])=>miss.add([a,b].sort().join('|')));
+  for(let r=0;r<P.R;r++) for(let c=0;c<P.C;c++){
+    const a = r+','+c; adj[a]=[];
+    if(c+1<P.C){ const b=r+','+(c+1); if(!miss.has([a,b].sort().join('|'))){ adj[a].push(b); } }
+    if(r+1<P.R){ const b=(r+1)+','+c; if(!miss.has([a,b].sort().join('|'))){ adj[a].push(b); } }
+  }
+  // 双方向化
+  const add = {}; Object.keys(adj).forEach(a=>adj[a].forEach(b=>{ (add[b] ||= []).push(a); }));
+  Object.keys(add).forEach(b=>add[b].forEach(a=>{ if(!adj[b].includes(a)) adj[b].push(a); }));
+}
+function nodeXY(k){ const [r,c]=k.split(',').map(Number); const w=880/Math.max(P.C-1,1), h=520/Math.max(P.R-1,1); const cell=Math.min(w,h); const ox=(1000-cell*(P.C-1))/2, oy=110+(560-cell*(P.R-1))/2; return [ox+c*cell, oy+r*cell]; }
+function render(){
+  svg.innerHTML=''; busy=false;
+  el('rect',{x:0,y:0,width:1000,height:720,fill:'#d9f5cf'},svg);
+  // 道
+  const drawn = new Set();
+  Object.keys(adj).forEach(a=>adj[a].forEach(b=>{
+    const k=[a,b].sort().join('|'); if(drawn.has(k)) return; drawn.add(k);
+    const [x1,y1]=nodeXY(a), [x2,y2]=nodeXY(b);
+    el('line',{x1,y1,x2,y2,stroke:'#f7e8b0','stroke-width':34,'stroke-linecap':'round'},svg);
+    el('line',{x1,y1,x2,y2,stroke:'#fffbe8','stroke-width':22,'stroke-linecap':'round'},svg);
+  }));
+  // 工事中マーク
+  (P.blocked||[]).forEach(([a,b])=>{ const [x1,y1]=nodeXY(a),[x2,y2]=nodeXY(b); txt((x1+x2)/2,(y1+y2)/2+14,'🚧',40,svg); });
+  // 通った道
+  for(let i=1;i<path.length;i++){ const [x1,y1]=nodeXY(path[i-1]),[x2,y2]=nodeXY(path[i]); el('line',{x1,y1,x2,y2,stroke:'#ff9f2e','stroke-width':10,'stroke-linecap':'round',opacity:.85},svg); }
+  // 交差点
+  Object.keys(adj).forEach(k=>{
+    const [x,y]=nodeXY(k);
+    const isNext = adj[pos] && adj[pos].includes(k);
+    const g = el('g',{class: isNext?'tap':'', transform:`translate(${x},${y})`},svg);
+    el('circle',{cx:0,cy:0,r:15,fill:'#ffffff',stroke:'#cbb26a','stroke-width':3},g);
+    if(isNext){ el('circle',{cx:0,cy:0,r:26,fill:'none',stroke:'#ff9f2e','stroke-width':4,class:'pulse'},g); g.addEventListener('click', ()=>moveTo(k)); }
+  });
+  // 家とゴールと経由地
+  const [sx,sy]=nodeXY(P.s); txt(sx,sy-34,'🏠',52,svg);
+  const [gx,gy]=nodeXY(P.g); txt(gx,gy-36,'🏰',56,svg);
+  if(P.via){ const [vx,vy]=nodeXY(P.via); txt(vx,vy-32, viaDone?'✅':'📮', 44, svg); }
+  // 歩行者
+  const [px,py]=nodeXY(pos);
+  const w = el('g',{id:'walker', transform:`translate(${px},${py})`},svg);
+  txt(0,16,'👸',54,w);
+  // 歩数ドット（輪郭＝最短、塗り＝歩いた数）
+  const target = P.shortest;
+  for(let i=0;i<Math.max(target,path.length-1);i++){
+    const filled = i < path.length-1;
+    el('circle',{cx:60+i*30,cy:52,r:11,fill: filled ? (i<target?'#ff9f2e':'#e33') : 'none', stroke:'#b98a2e','stroke-width':3},svg);
+  }
+  // もどるボタン
+  if(path.length>1){
+    const b = el('g',{class:'tap',transform:'translate(58,662)'},svg);
+    el('circle',{cx:0,cy:0,r:34,fill:'#ffffff',stroke:'#cbb26a','stroke-width':3},b);
+    txt(0,14,'↩️',36,b);
+    b.addEventListener('click', undo);
+  }
+}
+function moveTo(k){
+  if(busy) return;
+  busy = true;
+  pos = k; path.push(k);
+  if(P.via && k===P.via) viaDone = true;
+  render();
+  if(k===P.g && (!P.via || viaDone)){
+    const steps = path.length-1;
+    if(steps<=P.shortest){
+      busy = true;
+      setTimeout(()=>{ idx++; if(idx>=PROBLEMS.length) celebrate(); else start(); drawDots(); }, 700);
+    } else {
+      // 長すぎ：最短の道をうっすら見せて、もどれるようにする
+      showGhost();
+    }
+  }
+  busy = false;
+}
+function showGhost(){
+  // BFSで最短路を1本求めて点線表示
+  const prev = { [P.s]: null }; const q=[P.s];
+  const adjFn = x => adj[x];
+  while(q.length){ const x=q.shift(); if(x===P.g) break; for(const y of adjFn(x)) if(!(y in prev)){ prev[y]=x; q.push(y); } }
+  const route=[]; let cur=P.g; while(cur){ route.unshift(cur); cur=prev[cur]; }
+  for(let i=1;i<route.length;i++){ const [x1,y1]=nodeXY(route[i-1]),[x2,y2]=nodeXY(route[i]); el('line',{x1,y1,x2,y2,stroke:'#57b6e8','stroke-width':8,'stroke-dasharray':'4 14','stroke-linecap':'round'},svg); }
+  const w = document.getElementById('walker'); if(w) w.classList.add('shake');
+}
+function undo(){ if(busy||path.length<=1) return; path.pop(); pos=path[path.length-1]; if(P.via) viaDone = path.includes(P.via); render(); }
+function celebrate(){
+  svg.innerHTML='';
+  el('rect',{x:0,y:0,width:1000,height:720,fill:'#fff7d6'},svg);
+  for(let i=0;i<14;i++) txt(80+(i*67)%860, 140+((i*137)%380), '⭐', 44, svg);
+  txt(500,330,'🎉',110,svg);
+  const b = el('g',{class:'tap'},svg);
+  el('rect',{x:380,y:430,width:240,height:76,rx:38,fill:'#ff9f2e'},b);
+  const t = txt(500,480,'もういちど',34,b); t.setAttribute('fill','#fff'); t.setAttribute('font-weight','700');
+  b.addEventListener('click', ()=>{ idx=0; start(); drawDots(); });
+}
+function start(){ P=PROBLEMS[idx]; buildGraph(); pos=P.s; path=[P.s]; viaDone=false; render(); }
+start(); drawDots();
+</script>
+</body>
+</html>
