@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#fc6727">
+<title>さんすうあそび 本格版 v25</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#fff}
+#world{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;stroke-linecap:round;stroke-linejoin:round;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP","Yu Gothic",sans-serif}
+text{font-weight:900;text-anchor:middle;paint-order:stroke fill}
+[data-act],[data-piece]{cursor:pointer}
+[data-act]:active,.pressed{filter:brightness(.94)}
+/* 13枚の部屋を上から5・4・4枚で表示。カード内の絵とタップ領域は一緒に縮小する。 */
+#scene:has(> [data-type]:nth-last-child(13)) > [data-type]{
+  transform:translate(var(--room-x),var(--room-y)) scale(.74);
+  --room-y:679px;
+  &:nth-last-child(n+5){--room-y:431px}
+  &:nth-last-child(n+9){--room-y:183px}
+  &:nth-last-child(13){--room-x:128px}
+  &:nth-last-child(12){--room-x:359px}
+  &:nth-last-child(11){--room-x:590px}
+  &:nth-last-child(10){--room-x:821px}
+  &:nth-last-child(9){--room-x:1052px}
+  &:nth-last-child(8),&:nth-last-child(4){--room-x:200px}
+  &:nth-last-child(7),&:nth-last-child(3){--room-x:460px}
+  &:nth-last-child(6),&:nth-last-child(2){--room-x:720px}
+  &:nth-last-child(5),&:last-child{--room-x:980px}
+}
+.glint,.skyBird,.placed:not(.block),#tower{pointer-events:none}
+.blink,.sway,.flutter,.jaw,.swing,.shine,.starFlash,.towerBird,.mark,.beat,.burst{transform-box:fill-box;transform-origin:center}
+.happy,.solved .open{display:none}
+.solved .happy{display:inline}
+.mark{animation:mark .46s ease-in-out both}
+.beat{animation:beat .34s ease-out}
+.burst{animation:burst .86s ease-out both}
+.pulse{animation:pulse 1.45s ease-in-out infinite}
+#orderCountdown{transform-box:fill-box;transform-origin:left center}
+@keyframes drain{to{transform:scaleX(0)}}
+@keyframes pulse{0%,100%{opacity:.42}50%{opacity:1}}
+.silhouette [fill]:not([fill="none"]){fill:#c6e1ef}
+.silhouette [stroke]{stroke:#c6e1ef}
+#parent{position:fixed;inset:0;background:#f1f8fb;color:#194664;padding:clamp(16px,4vh,44px) 5vw;overflow:auto;font:clamp(15px,1.55vw,19px)/1.55 system-ui,sans-serif;overscroll-behavior:contain}
+#parent[hidden]{display:none}
+#explain{position:fixed;inset:0;z-index:30}
+#explain[hidden]{display:none}
+#explain iframe{display:block;width:100%;height:100%;border:0;pointer-events:none}
+/* 説明を閉じるときに、runIdle() と一緒に残り時間のバーを最初から動かす。 */
+body:has(> #explain:not([hidden])) #orderCountdown{animation:none!important}
+#parent>div{max-width:1060px;margin:auto}
+header,.free,.levels,.heading{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:1.2em}
+h1,h2,p{margin:0}
+h1{font-size:1.45em}h2{font-size:1.13em}
+#version{border-radius:12px;background:#d5eff8;padding:4px 12px;font-weight:700;font-size:.87em;touch-action:none;user-select:none;-webkit-user-select:none}
+.settings,.stepper{display:flex;align-items:center;justify-content:space-between;gap:.8em;flex-wrap:wrap}
+.stepper button{width:2.25em;height:2.25em;padding:0;border-radius:50%;font-size:1.2em;box-shadow:0 3px #11577a}
+.stepper output{min-width:4.5em;text-align:center;margin:0;font-weight:800;color:#125e84;font-size:1.2em}
+button:disabled{opacity:.35;cursor:default}
+#debugList button{padding:.48em .7em;background:#09725b}
+#debugList .lesson{gap:.45em}
+#debugList .lesson div{min-width:7em}
+#parent section{padding:1.1em 1.4em;background:white;border-radius:20px;border:1px solid #cde5ed;margin-bottom:1em}
+p{font-size:.87em;color:#486a80;margin:.5em 0}
+.levels{margin-top:1em;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,425px),1fr));gap:10px}
+.lesson{display:flex;align-items:center;gap:.55em;flex-wrap:wrap;border-radius:14px;padding:.6em .85em;background:#edf7fc}
+.lesson div{flex:1;min-width:8em}
+.lesson small{display:block;color:#40637a;font-variant-numeric:tabular-nums}
+.lesson select{padding:.3em}
+.lesson label{font-size:.88em}
+.lesson b{font-size:.96em}
+@media(max-width:500px){.lesson div{flex-basis:100%}.lesson small{display:inline-block;margin-left:.5em}}
+.free{border-top:1px solid #cde5ed;margin-top:1em;padding-top:1em}
+.free h2{margin-right:auto}
+button,select{font:inherit;cursor:pointer;border-radius:12px;font-weight:600}
+select{background:#fff;border:1px solid #8fbcd3;color:#194664;padding:.44em}
+button{background:#197aa1;color:white;border:0;padding:.6em 1.2em}
+#freeStart{background:#09725b}
+#close{border-radius:24px}
+.scroll{overflow-x:auto}
+table{width:100%;margin:.9em 0;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{padding:.65em .55em;text-align:center;border-bottom:1px solid #d4e8f1}
+th{background:#e9f6fc;font-size:.9em}
+textarea{display:block;width:100%;height:28vh;margin:1em 0}output{margin-left:1em}
+#restoreInput{height:8em;padding:.65em;border:1px solid #8fbcd3;border-radius:10px;resize:vertical}
+#restoreError{color:#ab2334}
+@media(max-width:650px){.free h2{width:100%}.heading{gap:5px}#parent section{padding:1em}header{gap:6px}}
+.blink{animation:blink var(--period,5.4s) ease-in-out var(--offset,0s) infinite}
+@keyframes blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.055)}}
+.sway{transform-origin:50% 92%;animation:sway 4.8s ease-in-out var(--offset,0s) infinite}
+@keyframes sway{0%,100%{transform:rotate(-1.8deg)}50%{transform:rotate(2.3deg) translateY(-1px)}}
+.jaw{transform-origin:0 10%;animation:jaw 1.35s ease-in-out infinite}
+@keyframes jaw{0%,12%,34%,53%,100%{transform:rotate(0)}22%,43%{transform:rotate(23deg)}}
+.flutter{transform-origin:90% 65%;animation:flap .46s ease-in-out infinite}
+@keyframes flap{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(36deg) scaleY(.78)}}
+.swing{transform-origin:50% 0;animation:swing 1.75s ease-in-out infinite}
+@keyframes swing{0%,100%{transform:rotate(8deg)}50%{transform:rotate(-5deg)}}
+.bob{animation:bob 1.85s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(12px) rotate(5deg)}50%{transform:translateY(-12px) rotate(-5deg)}}
+.skyBird{display:none}
+.flying{display:block;animation:cross 6s linear both}
+@keyframes cross{from{transform:translateX(var(--from))}to{transform:translateX(var(--to))}}
+/* 正解後のブリッジ。SVG の位置決めと CSS で動かすグループを分ける。 */
+.bridgeWheel,.bridgePuff,.bridgeFruitY,.bridgeRise,.bridgeDrift{transform-box:fill-box;transform-origin:center}
+.bridgeExpress{--from:1440px;--to:-252px;animation:cross 1.5s linear both}
+.bridgeWheel{animation:bridgeRoll .3s linear 5 both}
+@keyframes bridgeRoll{from{transform:rotate(0) scale(var(--radius))}to{transform:rotate(-360deg) scale(var(--radius))}}
+.bridgePuff{animation:bridgePuff .6s ease-out 2 both}
+@keyframes bridgePuff{
+  0%{transform:translate(0,0) scale(.3);opacity:0}
+  18%{opacity:.95}
+  100%{transform:translate(78px,-88px) scale(1.8);opacity:0}
+}
+.bridgeDepart{--from:0px;animation:cross 1.5s cubic-bezier(.42,0,.74,.46) both}
+.bridgeTrack{animation:bridgeTrack 1.5s ease-in both}
+@keyframes bridgeTrack{0%,78%{opacity:1}100%{opacity:0}}
+.bridge .blink{animation:none}
+.bridgeFruitX{animation:bridgeAcross var(--flight) linear var(--delay) both}
+.bridgeFruitY{animation:bridgeArc var(--flight) var(--delay) both}
+@keyframes bridgeAcross{from{transform:translateX(0)}to{transform:translateX(var(--dx))}}
+@keyframes bridgeArc{
+  0%{transform:translateY(0) scale(1);animation-timing-function:cubic-bezier(.33,.67,.67,1)}
+  34%{transform:translateY(var(--rise)) scale(1);animation-timing-function:cubic-bezier(.33,0,.67,.33)}
+  100%{transform:translateY(var(--dy)) scale(var(--size))}
+}
+.bridgeRise{animation:bridgeRise 1.5s ease-in both}
+.bridgeDrift{animation:bridgeDrift 1.5s ease-in-out both}
+@keyframes bridgeRise{from{transform:none}to{transform:translateY(var(--to)) scale(.76)}}
+@keyframes bridgeDrift{
+  0%,100%{transform:none}
+  22%,88%{transform:translateX(14px) rotate(4deg)}
+  56%{transform:translateX(-14px) rotate(-4deg)}
+}
+@media (prefers-reduced-motion:reduce){
+  .bridge{display:none}
+  .bridge *{animation:none}
+}
+.towerBird{opacity:0;transform-origin:50% 100%}
+.calling .towerBird{animation:peek .92s cubic-bezier(.28,.02,.24,1) both}
+@keyframes peek{0%,100%{opacity:0;transform:translateY(17px) scale(.15)}12%,74%{opacity:1;transform:translateY(1px) scale(1)}21%{transform:translateY(-5px) scale(1.14) rotate(-6deg)}34%,60%{transform:translateY(1px) scale(1)}48%{transform:translateY(-4px) rotate(8deg) scale(1.06)}}
+.shutter{transform-box:fill-box;transition:transform .22s ease}
+.shutter.left,.shutter.right{transform-origin:left center}
+.calling .shutter{transform:scaleX(-.77)}
+.hand{transition:transform .21s cubic-bezier(.25,1.7,.56,1)}
+.glint{display:none}
+.lit .glint{display:inline}
+.lit .shine{animation:shine 1.13s ease-in-out both}
+@keyframes shine{0%{transform:translateX(-235px)}100%{transform:translateX(235px)}}
+.lit .starFlash{animation:flash 1.12s ease-in-out both}
+@keyframes flash{0%,25%,100%{opacity:0;transform:scale(.15) rotate(-25deg)}55%{opacity:1;transform:scale(1.16) rotate(5deg)}68%{opacity:1;transform:scale(.93) rotate(15deg)}}
+@keyframes mark{45%{transform:scale(1.16);filter:brightness(1.35) drop-shadow(0 0 10px #ffbe36)}}
+@keyframes beat{40%{transform:translateY(-9px) scale(1.1)}}
+@keyframes burst{0%{opacity:.2;transform:scale(.2)}28%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(125deg) scale(.76)}}
+.bot .shell,.bot .light{transition:fill .14s,stroke .14s}
+.bot.lit .shell{fill:#ffcc29;stroke:#fc8f13}
+.bot.lit .light{fill:#fff9a1}
+.birdLight,.flash{display:none}
+.animal.lit .birdLight,.slot.lit .flash{display:inline}
+.solved .choice:not(.correct){opacity:.35}
+.diffFruit .diffGlow{display:none}
+.diffFruit.lit .diffGlow{display:inline}
+.diffFruit:active .diffPicture{opacity:.86}
+.diffPair{stroke-dasharray:1;animation:diffLink .24s ease-out}
+@keyframes diffLink{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.diffPair{animation:none}}
+.solved .sumKeys,.solved .sign:not(.correct) .happy{display:none}
+.solved .sign:not(.correct) .open{display:inline}
+.slot.taken,#picked{pointer-events:none}
+.slot.taken .orchardFruit{visibility:hidden}
+.slot.lit:not(.guide) .flash{animation:light .89s ease-in-out both}
+.slot.lit:not(.guide) .orchardFruit{transform-box:fill-box;transform-origin:center;animation:grow .89s ease-in-out both}
+@keyframes light{0%,78%{opacity:1}100%{opacity:0}}
+@keyframes grow{0%,100%{transform:none}25%,65%{transform:scale(1.19)}}
+@media (prefers-reduced-motion:reduce){.slot.lit:not(.guide) .orchardFruit,.slot.lit:not(.guide) .flash{animation:none}}
+.zuRetry,.photoFlash{transform-box:fill-box;transform-origin:center}
+.zuRetry{animation:zuShake .42s ease-in-out}
+.zuReturn{animation:zuFade .45s ease-out both}
+@keyframes zuShake{25%{transform:translateX(-8px) rotate(-2deg)}50%{transform:translateX(7px) rotate(2deg)}75%{transform:translateX(-4px)}}
+@keyframes zuFade{0%,42%{opacity:1}100%{opacity:0}}
+.cell[tabindex]{cursor:crosshair}
+.cell.filled{cursor:pointer}
+.cell:focus-visible{outline:5px solid #229ada;outline-offset:-9px}
+.photoFlash{opacity:0;pointer-events:none}
+.solved .photoFlash{animation:flash .55s ease-out}
+@media (prefers-reduced-motion:reduce){.zuRetry,.solved .photoFlash{animation:none}}
+.ronriIn{transform-box:fill-box;transform-origin:center;animation:ronriIn .32s cubic-bezier(.21,1.5,.5,1) both}
+@keyframes ronriIn{from{opacity:0;transform:translateY(12px) scale(.84)}to{opacity:1;transform:none}}
+.railTurn{transition:transform .21s cubic-bezier(.25,.82,.42,1.15);transform-origin:0 0}
+.railTile:active .turf{fill:#def88e}
+.placeColumn:active .rim,.placeFound .rim{fill:#fff384;stroke:white;stroke-width:5}
+.placeFound .tile{fill:#e3fb90}
+@media (prefers-reduced-motion:reduce){.ronriIn{animation:none}.railTurn{transition:none}}
+</style>
+
+<svg id="world" viewBox="0 0 1180 820" preserveAspectRatio="xMidYMid meet">
+<defs id="defs"><clipPath id="books"><rect x="13" y="13" width="1154" height="794" rx="18"/></clipPath></defs><g id="bg"></g><g id="scene"></g><g id="effects" pointer-events="none"></g>
+</svg>
+<section id="parent" hidden></section>
+<div id="explain" hidden><iframe id="explainFrame" title="せつめい" tabindex="-1"></iframe></div>
+<script type="module" src="js/main.js"></script>
+</html>
