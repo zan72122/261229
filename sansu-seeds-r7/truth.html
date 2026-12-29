@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ほんとと うそ</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center;
+    background:linear-gradient(#ffe9f4,#fff6ec); font-family:"Hiragino Maru Gothic ProN",ui-rounded,"Hiragino Sans","Noto Sans CJK JP",sans-serif;
+    -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; padding:10px; }
+  main { width:min(1060px,97vw); }
+  #bar { display:flex; align-items:center; gap:10px; padding:4px 8px 8px; }
+  #dots { display:flex; gap:7px; }
+  #dots i { width:15px; height:15px; border-radius:50%; background:#ffffff88; display:block; }
+  #dots i.done { background:#fff; }
+  #dots i.now { background:#ffd93b; transform:scale(1.3); box-shadow:0 0 0 3px #ffffff99; }
+  h1 { flex:1; text-align:center; margin:0; font-size:clamp(20px,3.6vw,30px); color:#8e2a5c; letter-spacing:.08em; }
+  #stage { width:100%; height:auto; display:block; }
+  .tap { cursor:pointer; }
+  .shake { animation:shk .4s; transform-box:fill-box; transform-origin:center; }
+  @keyframes shk { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  .pop { animation:pop .5s; transform-box:fill-box; transform-origin:center; }
+  @keyframes pop { 0%{transform:scale(1)} 40%{transform:scale(1.22)} 100%{transform:scale(1)} }
+</style>
+</head>
+<body>
+<main>
+  <div id="bar"><div id="dots"></div><h1>ほんとと うそ</h1><div style="width:120px"></div></div>
+  <svg id="stage" viewBox="0 0 1000 720"></svg>
+</main>
+<script>
+'use strict';
+const FACE = { inu:'🐶', kitsune:'🦊', neko:'🐱', usagi:'🐰', kuma:'🐻', tanuki:'🦝' };
+const PROBLEMS = [
+  { chars:['inu','neko','usagi'], fixed:{inu:true}, statements:[{by:'inu',kind:'has',target:'neko'}], answer:'neko' },
+  { chars:['inu','kitsune','usagi'], fixed:{inu:true,kitsune:false}, statements:[{by:'kitsune',kind:'has',target:'usagi'},{by:'inu',kind:'has',target:'kitsune'}], answer:'kitsune' },
+  { chars:['inu','kitsune','usagi'], fixed:{inu:true,kitsune:false}, statements:[{by:'inu',kind:'not',target:'kitsune'},{by:'kitsune',kind:'not',target:'usagi'}], answer:'usagi' },
+  { chars:['neko','usagi','kuma'], lieCount:1, statements:[{by:'neko',kind:'has',target:'usagi'},{by:'usagi',kind:'has',target:'neko'},{by:'kuma',kind:'has',target:'usagi'}], answer:'usagi' },
+  { chars:['neko','usagi','kuma'], lieCount:1, statements:[{by:'neko',kind:'not',target:'neko'},{by:'usagi',kind:'has',target:'neko'},{by:'kuma',kind:'has',target:'usagi'}], answer:'usagi' },
+  { chars:['neko','usagi','kuma','tanuki'], lieCount:2, statements:[{by:'neko',kind:'not',target:'kuma'},{by:'usagi',kind:'not',target:'usagi'},{by:'kuma',kind:'not',target:'neko'},{by:'tanuki',kind:'not',target:'kuma'}], answer:'kuma' }
+];
+window.__MOCK__ = { id:'truth', problems: PROBLEMS };
+const svg = document.getElementById('stage');
+const NS = 'http://www.w3.org/2000/svg';
+function el(name, attrs, parent){ const e=document.createElementNS(NS,name); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function txt(x,y,s,size,parent,anchor){ const t=el('text',{x,y,'font-size':size,'text-anchor':anchor||'middle'},parent); t.textContent=s; return t; }
+let idx = 0, P = PROBLEMS[0], locked = false;
+const dotsEl = document.getElementById('dots');
+function drawDots(){ dotsEl.innerHTML=''; PROBLEMS.forEach((_,i)=>{ const d=document.createElement('i'); if(i<idx)d.className='done'; if(i===idx)d.className='now'; dotsEl.appendChild(d); }); }
+function render(){
+  svg.innerHTML=''; locked=false;
+  el('rect',{x:0,y:0,width:1000,height:720,fill:'#fff3e2'},svg);
+  el('path',{d:'M0 560 Q250 520 500 560 T1000 560 L1000 720 L0 720 Z',fill:'#b8e6a0'},svg);
+  // 条件表示：種固定（バッジ）または嘘の人数（ピル）
+  if(P.fixed){
+    const keys = Object.keys(P.fixed);
+    keys.forEach((c,i)=>{
+      const g = el('g',{transform:`translate(${330+i*170},86)`},svg);
+      el('rect',{x:-78,y:-36,width:156,height:64,rx:30,fill:'#ffffff',opacity:.95},g);
+      txt(-38,14,FACE[c],38,g); txt(28,16, P.fixed[c]?'😇':'😈', 36, g);
+    });
+  } else if(P.lieCount!=null){
+    const g = el('g',{transform:'translate(500,86)'},svg);
+    el('rect',{x:-120,y:-36,width:240,height:64,rx:30,fill:'#ffffff',opacity:.95},g);
+    for(let i=0;i<P.lieCount;i++) txt(-40+i*56,16,'😈',38,g);
+    txt(52,14,'×'+P.lieCount,30,g).setAttribute('fill','#8e2a5c');
+  }
+  // 宝箱（中央下）
+  txt(500,650,'🧰',84,svg);
+  // 動物たち
+  const n = P.chars.length;
+  const xs = P.chars.map((_,i)=> 500 + (i-(n-1)/2)*215 );
+  P.chars.forEach((c,i)=>{
+    const x = xs[i];
+    const g = el('g',{class:'tap', 'data-char':c},svg);
+    const body = el('g',{transform:`translate(${x},470)`},g);
+    txt(0,30,FACE[c],110,body);
+    if(P.fixed && c in P.fixed) txt(52,-38, P.fixed[c]?'😇':'😈', 40, body);
+    g.addEventListener('click', ()=>tapChar(c, body));
+    // 吹き出し（発言がある動物だけ）
+    const st = P.statements.filter(s=>s.by===c);
+    st.forEach((s,j)=>{
+      const bg = el('g',{transform:`translate(${x},${215+j*8})`},svg);
+      el('path',{d:'M-78 -58 L78 -58 Q92 -58 92 -44 L92 22 Q92 36 78 36 L18 36 L2 62 L-6 36 L-78 36 Q-92 36 -92 22 L-92 -44 Q-92 -58 -78 -58 Z',fill:'#ffffff',stroke:'#e8b4cd','stroke-width':3},bg);
+      txt(-38,8,FACE[s.target],44,bg);
+      txt(26,10,'💎',40,bg);
+      if(s.kind==='not'){
+        el('line',{x1:2,y1:-24,x2:52,y2:26,stroke:'#e33', 'stroke-width':7,'stroke-linecap':'round'},bg);
+        el('line',{x1:52,y1:-24,x2:2,y2:26,stroke:'#e33','stroke-width':7,'stroke-linecap':'round'},bg);
+      }
+    });
+  });
+}
+function tapChar(c, g){
+  if(locked) return;
+  if(c===P.answer){
+    locked = true;
+    g.classList.add('pop');
+    txt(0,105,'💎',54,g);
+    setTimeout(()=>{ idx++; if(idx>=PROBLEMS.length) celebrate(); else { P=PROBLEMS[idx]; render(); } drawDots(); }, 950);
+  } else {
+    g.classList.add('shake'); setTimeout(()=>g.classList.remove('shake'),450);
+  }
+}
+function celebrate(){
+  svg.innerHTML='';
+  el('rect',{x:0,y:0,width:1000,height:720,fill:'#fff7d6'},svg);
+  for(let i=0;i<14;i++) txt(80+(i*67)%860, 140+((i*137)%380), '⭐', 44, svg);
+  txt(500,330,'🎉',110,svg);
+  const b = el('g',{class:'tap'},svg);
+  el('rect',{x:380,y:430,width:240,height:76,rx:38,fill:'#ff9f2e'},b);
+  const t = txt(500,480,'もういちど',34,b); t.setAttribute('fill','#fff'); t.setAttribute('font-weight','700');
+  b.addEventListener('click', ()=>{ idx=0; P=PROBLEMS[0]; render(); drawDots(); });
+}
+render(); drawDots();
+</script>
+</body>
+</html>
