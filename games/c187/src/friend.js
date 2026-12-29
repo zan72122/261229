@@ -2,17 +2,16 @@
 // Expressive non-verbal 3D Friend character sitting across the patisserie table:
 // - Fixed CCW bottom-to-top beretPts winding (36 segments + felt stem pom) so top normals point +Y
 // - Sculpted neck, 5 volumetric bangs locks + 2x2 curled bob side-locks, apron bib + shoulder straps + ruffled white collar
-// - Seated wooden bistro chair (bentwood arch frame + 5 spindles + cushioned wood seat + 4 legs)
-// - Dedicated characterSkin & characterHair PBR materials (zero porcelain ring or wood plank seam artifacts).
+// - Seated wooden bistro chair in mat_wainscot_wood (distinct midground depth separation from foreground oak tabletop)
+// - Dedicated characterSkin & characterHair PBR materials (roughness = 1.0 physical direct maps).
 (function (global) {
   'use strict';
 
   function createHairLockMesh(curvePoints, radiusBase, mat) {
     const curve = new THREE.CatmullRomCurve3(curvePoints);
     const geo = new THREE.TubeGeometry(curve, 24, radiusBase, 16, false);
-    // Taper lock gently at both root and tip for soft anime/stylized hair volume
     const pos = geo.attributes.position;
-    const radial = 17; // radialSegments + 1
+    const radial = 17;
     const rings = Math.floor(pos.count / radial);
     const center = new THREE.Vector3();
 
@@ -37,10 +36,9 @@
 
   function createSeatedBistroChair(registry) {
     const chair = new THREE.Group();
-    const woodMat = registry.get('mat_oak_table');
+    const woodMat = registry.get('mat_wainscot_wood');
     const G = global.Geometries;
 
-    // Note: Friend root sits at y = 0.68m (floor is at y = 0.0 -> local y = -0.68m)
     const seatGeo = new THREE.CylinderGeometry(0.46, 0.48, 0.065, 36);
     const seat = new THREE.Mesh(seatGeo, woodMat);
     seat.position.set(0, -0.05, -0.08);
@@ -48,7 +46,6 @@
     seat.receiveShadow = true;
     chair.add(seat);
 
-    // 4 splayed bistro legs reaching floor (local y = -0.68 to -0.05)
     const legGeo = new THREE.CylinderGeometry(0.036, 0.026, 0.64, 20);
     const legOffsets = [
       [-0.32, -0.34,  0.07,  0.06],
@@ -65,13 +62,12 @@
       chair.add(leg);
     }
 
-    // Bentwood backrest arch hoop rising cleanly behind friend's shoulders & visible framing torso!
     const archPts = [];
     const archW = 0.44;
     const archH = 1.06;
     for (let i = 0; i <= 20; i++) {
       const t = i / 20;
-      const ang = Math.PI * (1.0 - t); // left (+PI) -> top (PI/2) -> right (0)
+      const ang = Math.PI * (1.0 - t);
       const x = Math.cos(ang) * archW;
       const y = -0.02 + Math.sin(ang) * archH;
       const z = -0.44 - Math.sin(ang) * 0.07;
@@ -83,16 +79,14 @@
     arch.castShadow = true;
     chair.add(arch);
 
-    // Mid horizontal backrest rail
-    const rail = new THREE.Mesh(G.createBeveledBlock(0.76, 0.055, 0.045, 0.015, 6), woodMat);
+    const rail = new THREE.Mesh(G.createBeveledBlock(0.76, 0.055, 0.045, 0.015, 6, { scaleU: 0.5, scaleV: 0.5 }), woodMat);
     rail.position.set(0, 0.56, -0.48);
     rail.castShadow = true;
     chair.add(rail);
 
-    // 5 vertical bistro backrest spindles
     const spindleGeo = new THREE.CylinderGeometry(0.018, 0.020, 0.92, 16);
     for (let s = 0; s < 5; s++) {
-      const frac = (s - 2) / 2; // -1 .. +1
+      const frac = (s - 2) / 2;
       const sx = frac * 0.29;
       const topH = Math.sqrt(Math.max(0.15, 1.0 - frac * frac * 0.55)) * 0.94;
       const sp = new THREE.Mesh(spindleGeo, woodMat);
@@ -103,8 +97,7 @@
       chair.add(sp);
     }
 
-    // Floor contact AO under chair
-    const chairAO = registry.createContactDisc(0.68);
+    const chairAO = registry.createContactDisc(0.72);
     chairAO.position.set(0, -0.676, -0.10);
     chair.add(chairAO);
 
@@ -115,11 +108,9 @@
     const root = new THREE.Group();
     const G = global.Geometries;
 
-    // 1. Seated Wooden Bistro Chair behind Friend
     const chair = createSeatedBistroChair(registry);
     root.add(chair);
 
-    // 2. Blouse & Apron Skirt Torso (36-segment CCW LatheGeometry)
     const torsoPts = [
       new THREE.Vector2(0.0,  0.0),
       new THREE.Vector2(0.54, 0.0),
@@ -135,7 +126,6 @@
     torso.receiveShadow = true;
     root.add(torso);
 
-    // Sculpted White Apron Bib + Left/Right Crossed Shoulder Straps + Ruffled Peter-Pan Collar
     const bib = new THREE.Mesh(G.createBeveledBlock(0.42, 0.44, 0.06, 0.02, 6), registry.get('mat_friend_collar'));
     bib.position.set(0, 0.72, 0.39);
     bib.rotation.x = -0.18;
@@ -157,7 +147,6 @@
       root.add(strap);
     }
 
-    // Scalloped Ruffled White Collar around neck base
     const collarGrp = new THREE.Group();
     collarGrp.position.y = 1.035;
     const collarBase = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.046, 20, 36), registry.get('mat_friend_collar'));
@@ -175,14 +164,12 @@
     }
     root.add(collarGrp);
 
-    // 3. Neck Mesh connecting torso & head cleanly (mat_friend_skin)
     const neckGeo = new THREE.CylinderGeometry(0.105, 0.125, 0.20, 24);
     const neck = new THREE.Mesh(neckGeo, registry.get('mat_friend_skin'));
     neck.position.set(0, 1.13, 0.01);
     neck.castShadow = true;
     root.add(neck);
 
-    // 4. Head Pivot
     const headGroup = new THREE.Group();
     headGroup.position.set(0, 1.44, 0);
     root.add(headGroup);
@@ -194,13 +181,11 @@
     head.receiveShadow = true;
     headGroup.add(head);
 
-    // Little button nose for clear 3/4 facial depth
     const nose = new THREE.Mesh(new THREE.SphereGeometry(0.032, 16, 14), registry.get('mat_friend_skin'));
     nose.position.set(0, -0.02, 0.402);
     nose.scale.set(0.95, 0.85, 0.8);
     headGroup.add(nose);
 
-    // 5. Layered Bob Hair Cap + 5 Volumetric Bangs Locks + 2x2 Curled Cheek Side-Locks (dedicated mat_friend_hair!)
     const hairMat = registry.get('mat_friend_hair');
     const hairCapGeo = new THREE.SphereGeometry(0.422, 36, 28, 0, Math.PI * 2, 0, Math.PI * 0.62);
     const hairCap = new THREE.Mesh(hairCapGeo, hairMat);
@@ -209,7 +194,6 @@
     hairCap.castShadow = true;
     headGroup.add(hairCap);
 
-    // Back bob hair volume cradling the nape
     const backBobGeo = new THREE.SphereGeometry(0.41, 32, 24, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.28, Math.PI * 0.56);
     const backBob = new THREE.Mesh(backBobGeo, hairMat);
     backBob.rotation.y = Math.PI;
@@ -218,7 +202,6 @@
     backBob.castShadow = true;
     headGroup.add(backBob);
 
-    // 5 Sculpted Forehead Bangs Locks
     const bangOffsets = [-0.21, -0.105, 0.0, 0.105, 0.21];
     for (let b = 0; b < bangOffsets.length; b++) {
       const bx = bangOffsets[b];
@@ -233,9 +216,7 @@
       headGroup.add(lock);
     }
 
-    // 2 Pairs (Left & Right x 2) of Inward-Curling Bob Side-Locks framing cheeks
     for (let side = -1; side <= 1; side += 2) {
-      // Front cheek-framing bob lock
       const frontBob = createHairLockMesh([
         new THREE.Vector3(side * 0.28,  0.25, 0.16),
         new THREE.Vector3(side * 0.39,  0.08, 0.21),
@@ -244,7 +225,6 @@
       ], 0.072, hairMat);
       headGroup.add(frontBob);
 
-      // Secondary outer bob lock behind it
       const midBob = createHairLockMesh([
         new THREE.Vector3(side * 0.35,  0.22,  0.02),
         new THREE.Vector3(side * 0.43,  0.03,  0.05),
@@ -254,8 +234,6 @@
       headGroup.add(midBob);
     }
 
-    // 6. Cute Patisserie Berry Beret:
-    // FIXED CCW bottom-to-top LatheGeometry winding so top normals point +Y (never backface-culled!) + 36 segs + felt stem!
     const beretPts = [
       new THREE.Vector2(0.0,  0.0),
       new THREE.Vector2(0.35, 0.0),
@@ -276,7 +254,6 @@
     beret.receiveShadow = true;
     beretWrap.add(beret);
 
-    // Classic French beret felt stem ("ちょぼ") at apex
     const stemGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.055, 12);
     const beretStem = new THREE.Mesh(stemGeo, registry.get('mat_friend_beret'));
     beretStem.position.set(0, 0.205, 0);
@@ -286,7 +263,6 @@
 
     headGroup.add(beretWrap);
 
-    // 7. Rosy Cheeks, Expressive Clearcoat Eyes, Catchlights, Eyebrows & Morphing Mouth
     const cheekGeo = new THREE.SphereGeometry(0.072, 24, 20);
     const leftCheek = new THREE.Mesh(cheekGeo, registry.get('mat_friend_cheek'));
     leftCheek.position.set(-0.22, -0.06, 0.335);
@@ -335,7 +311,6 @@
     shockMouth.visible = false;
     headGroup.add(shockMouth);
 
-    // 8. Articulated Left & Right Arms + Puff Cuffs + "Just 1 Bite!" index finger gesture
     function makeArm(sideSign) {
       const shoulder = new THREE.Group();
       shoulder.position.set(sideSign * 0.44, 0.88, 0.06);
