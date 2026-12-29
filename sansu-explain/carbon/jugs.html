@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>mizu_wo_hakaru</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background-color: #EADAC3;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+  }
+  #stage {
+    position: relative;
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    aspect-ratio: 16 / 9;
+    background-color: #FCEEE0;
+    overflow: hidden;
+    cursor: pointer;
+    border-radius: clamp(0px, 1.2vw, 18px);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="scene"></canvas>
+</div>
+<script>
+(function() {
+  'use strict';
+
+  const W = 1920;
+  const H = 1080;
+  const DURATION = 15.0;
+  const TABLE_Y = 736;
+
+  const stageEl = document.getElementById('stage');
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d');
+
+  const frame0Canvas = document.createElement('canvas');
+  const frame0Ctx = frame0Canvas.getContext('2d');
+
+  let dpr = 1;
+  let isPlaying = false;
+  let startTimestamp = 0;
+  let currentTime = 0;
+  let rafId = null;
+
+  // Color Palette (Pure Flat Design — Solid Colors Only, Zero Outlines, Zero Gradients)
+  const PAL = {
+    wall: '#FCEEE0',
+    sunbeam: '#FFF6EC',
+    wainscot: '#F2E0CA',
+    wainscotTrim: '#E5CEB3',
+    sky: '#C8EDFF',
+    sun: '#FFD96A',
+    hillBack: '#A5D89C',
+    hillFront: '#86C680',
+    cloud: '#FFFFFF',
+
+    tableTop: '#E2B07A',
+    tableFront: '#CC9760',
+    tableLeg: '#BE8750',
+    runner: '#FFFDF9',
+    runnerShadow: '#EFE3D2',
+    vesselPad: '#ECE0CF',
+
+    skin: '#FDE1C9',
+    skinShade: '#F4CCB0',
+    hair: '#6E473B',
+    hairBack: '#5C3A2F',
+    crown: '#F6C642',
+    dress: '#F48A94',
+    sleeve: '#F79FA7',
+    collar: '#FFF9F1',
+    eye: '#3B2D28',
+
+    bunnyFur: '#FFFFFF',
+    bunnyShade: '#EFE7DC',
+    bunnyEarInner: '#FAD0D6',
+
+    glassOuter: '#C6E1F0',
+    glassRim: '#B5D5E8',
+    glassInner: '#EEF8FD',
+    water: '#47ACF2',
+    waterTop: '#78C7FF',
+    waterStream: '#58B6F6',
+
+    stem: '#66B96E',
+    stemSubmerged: '#44A29A',
+    leaf: '#79CC80',
+    petalOuter: '#F5769A',
+    petalCenter: '#FF96B2',
+
+    glowYellow: '#FFE17D',
+    glowBlue: '#A3E0FF',
+    glowPink: '#FFBFD2'
+  };
+
+  // Exact Area-Conserving Vessel Specs (1 unit = 3,900 px^2)
+  // Small Vase: 2 units = 78 * 100  =  7,800 px^2  (outer X: 461..559)
+  // Big Carafe: 5 units = 130 * 150 = 19,500 px^2  (outer X: 744..896)
+  // Tall Glass: 3 units = 65 * 180  = 11,700 px^2  (outer X: 1058..1142)
+  // Wide Dish:  3 units = 225 * 52  = 11,700 px^2  (outer X: 1262..1508)
+  const VESSELS = {
+    vase: { homeX: 510,  w: 78,  h: 100, wall: 10, cornerR: 22, flare: 7 },
+    big:  { homeX: 820,  w: 130, h: 150, wall: 11, cornerR: 26, flare: 9 },
+    tall: { homeX: 1100, w: 65,  h: 180, wall: 9,  cornerR: 16, flare: 4 },
+    wide: { homeX: 1385, w: 225, h: 52,  wall: 10, cornerR: 22, flare: 5 }
+  };
+
+  // Open resting positions in the clear gaps between vessels so zero vessels are occluded at rest
+  const GAP_LEFT_X = 652;  // Clear gap between Small Vase (559) and Big Carafe (744)
+  const GAP_MID_X  = 977;  // Clear gap between Big Carafe (896) and Tall Glass (1058)
+  const BUNNY_HOME_X = 1618; // Clear right side of Wide Dish (1508)
+
+  // ---------- Math & Easing Helpers ----------
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
+  }
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+  function invLerp(a, b, v) {
+    return clamp((v - a) / (b - a), 0, 1);
+  }
+  function easeInOut(t) {
+    t = clamp(t, 0, 1);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+  function easeOutCubic(t) {
+    t = clamp(t, 0, 1);
+    return 1 - Math.pow(1 - t, 3);
+  }
+  function easeOutBack(t) {
+    t = clamp(t, 0, 1);
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+  function smoothRange(t, t0, t1) {
+    return easeInOut(invLerp(t0, t1, t));
+  }
+
+  // Exact spill angle theta >= 0 at which horizontal water surface touches the pouring lip (+W/2, -H)
+  function spillAngleForFraction(w, h, f) {
+    const fc = clamp(f, 0.014, 1.0);
+    let tanTheta;
+    if (fc >= 0.5) {
+      tanTheta = (2 * h / w) * (1 - fc);
+    } else {
+      tanTheta = h / (2 * w * fc);
+    }
+    return Math.min(Math.atan(tanTheta), 1.60);
+  }
+
+  function originFromLip(spec, lipWX, lipWY, dir, angle) {
+    const lx = dir * (spec.w * 0.5);
+    const ly = -spec.h;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    return {
+      x: lipWX - (lx * c - ly * s),
+      y: lipWY - (lx * s + ly * c)
+    };
+  }
+
+  function localToWorld(ox, oy, angle, lx, ly) {
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    return {
+      x: ox + lx * c - ly * s,
+      y: oy + lx * s + ly * c
+    };
+  }
+
+  // Sutherland-Hodgman polygon clip against half-plane y >= cutY (Canvas downward Y)
+  function clipPolygonBelowY(poly, cutY) {
+    const out = [];
+    const n = poly.length;
+    if (n === 0) return out;
+    for (let i = 0; i < n; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % n];
+      const aIn = a.y >= cutY;
+      const bIn = b.y >= cutY;
+      if (aIn && bIn) {
+        out.push(b);
+      } else if (aIn && !bIn) {
+        const dy = b.y - a.y;
+        const t = Math.abs(dy) > 1e-9 ? (cutY - a.y) / dy : 0;
+        out.push({ x: a.x + (b.x - a.x) * t, y: cutY });
+      } else if (!aIn && bIn) {
+        const dy = b.y - a.y;
+        const t = Math.abs(dy) > 1e-9 ? (cutY - a.y) / dy : 0;
+        out.push({ x: a.x + (b.x - a.x) * t, y: cutY });
+        out.push(b);
+      }
+    }
+    return out;
+  }
+
+  function polygonArea(poly) {
+    const n = poly.length;
+    if (n < 3) return 0;
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % n];
+      sum += a.x * b.y - b.x * a.y;
+    }
+    return Math.abs(sum) * 0.5;
+  }
+
+  function solveWaterSurfaceY(spec, ox, oy, angle, f) {
+    const hw = spec.w * 0.5;
+    const h = spec.h;
+    const quad = [
+      localToWorld(ox, oy, angle, -hw, -h),
+      localToWorld(ox, oy, angle,  hw, -h),
+      localToWorld(ox, oy, angle,  hw,  0),
+      localToWorld(ox, oy, angle, -hw,  0)
+    ];
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (let i = 0; i < 4; i++) {
+      if (quad[i].y < minY) minY = quad[i].y;
+      if (quad[i].y > maxY) maxY = quad[i].y;
+    }
+    if (f <= 0.0005) return maxY + 2;
+    if (f >= 0.9995 && Math.abs(angle) < 1e-4) return minY;
+
+    const target = clamp(f, 0, 1) * spec.w * spec.h;
+    let lo = minY;
+    let hi = maxY;
+    for (let iter = 0; iter < 20; iter++) {
+      const mid = 0.5 * (lo + hi);
+      const clipped = clipPolygonBelowY(quad, mid);
+      const area = polygonArea(clipped);
+      if (area > target) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    return 0.5 * (lo + hi);
+  }
+
+  // ---------- Pure Flat Shape Helpers (Zero Stroke Calls!) ----------
+  function fillCircle(g, cx, cy, r, color) {
+    if (r <= 0) return;
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(cx, cy, r, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  function fillEllipse(g, cx, cy, rx, ry, rot, color) {
+    if (rx <= 0 || ry <= 0) return;
+    g.fillStyle = color;
+    g.beginPath();
+    g.ellipse(cx, cy, rx, ry, rot || 0, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  function pathRoundRect(g, x, y, w, h, rTl, rTr, rBr, rBl) {
+    const tl = Math.min(rTl, w * 0.5, h * 0.5);
+    const tr = Math.min(rTr, w * 0.5, h * 0.5);
+    const br = Math.min(rBr, w * 0.5, h * 0.5);
+    const bl = Math.min(rBl, w * 0.5, h * 0.5);
+    g.beginPath();
+    g.moveTo(x + tl, y);
+    g.lineTo(x + w - tr, y);
+    if (tr > 0) g.quadraticCurveTo(x + w, y, x + w, y + tr);
+    g.lineTo(x + w, y + h - br);
+    if (br > 0) g.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+    g.lineTo(x + bl, y + h);
+    if (bl > 0) g.quadraticCurveTo(x, y + h, x, y + h - bl);
+    g.lineTo(x, y + tl);
+    if (tl > 0) g.quadraticCurveTo(x, y, x + tl, y);
+    g.closePath();
+  }
+
+  function fillRoundRect(g, x, y, w, h, r, color) {
+    g.fillStyle = color;
+    pathRoundRect(g, x, y, w, h, r, r, r, r);
+    g.fill();
+  }
+
+  function fillCurvedCapsule(g, x0, y0, cx, cy, x1, y1, r0, r1, color) {
+    const steps = 18;
+    const leftPts = [];
+    const rightPts = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const mt = 1 - t;
+      const px = mt * mt * x0 + 2 * mt * t * cx + t * t * x1;
+      const py = mt * mt * y0 + 2 * mt * t * cy + t * t * y1;
+      const tx = 2 * mt * (cx - x0) + 2 * t * (x1 - cx);
+      const ty = 2 * mt * (cy - y0) + 2 * t * (y1 - cy);
+      const tl = Math.hypot(tx, ty) || 1;
+      const nx = -ty / tl;
+      const ny = tx / tl;
+      const r = lerp(r0, r1, t);
+      leftPts.push({ x: px + nx * r, y: py + ny * r });
+      rightPts.push({ x: px - nx * r, y: py - ny * r });
+    }
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(leftPts[0].x, leftPts[0].y);
+    for (let i = 1; i <= steps; i++) g.lineTo(leftPts[i].x, leftPts[i].y);
+    for (let i = steps; i >= 0; i--) g.lineTo(rightPts[i].x, rightPts[i].y);
+    g.closePath();
+    g.fill();
+    fillCircle(g, x0, y0, r0, color);
+    fillCircle(g, x1, y1, r1, color);
+  }
+
+  function fillArcMouth(g, cx, cy, halfWidth, curveDepth, thickness, color) {
+    fillCurvedCapsule(
+      g,
+      cx - halfWidth, cy,
+      cx, cy + curveDepth,
+      cx + halfWidth, cy,
+      thickness, thickness,
+      color
+    );
+  }
+
+  function drawDotEye(g, cx, cy, r, blinkAmount, color) {
+    if (blinkAmount > 0.05) {
+      const ry = Math.max(1.8, r * (1 - 0.82 * blinkAmount));
+      fillEllipse(g, cx, cy, r * (1 + 0.12 * blinkAmount), ry, 0, color);
+    } else {
+      fillCircle(g, cx, cy, r, color);
+    }
+  }
+
+  // ---------- Scene State Timeline (0.0s .. 15.0s) ----------
+  function computeState(t) {
+    const s = {
+      vase: { ox: VESSELS.vase.homeX, oy: TABLE_Y, angle: 0, fill: 0.0 },
+      big:  { ox: VESSELS.big.homeX,  oy: TABLE_Y, angle: 0, fill: 1.0 },
+      tall: { ox: VESSELS.tall.homeX, oy: TABLE_Y, angle: 0, fill: 0.0 },
+      wide: { ox: VESSELS.wide.homeX, oy: TABLE_Y, angle: 0, fill: 0.0 },
+
+      stream: null,
+
+      px: GAP_LEFT_X,
+      pBounceY: 0,
+      pHeadTilt: 0,
+      pGazeX: 0,
+      pGazeY: 0,
+      pSmile: 6.5,
+      pMouthHalfW: 10.5,
+      pBlink: 0,
+      holdingVessel: null,
+
+      bx: BUNNY_HOME_X,
+      bHopY: 0,
+      bHeadTilt: 0,
+      bLeanX: 0,
+      bLeanY: 0,
+      bSmile: 5.0,
+      bBlink: 0,
+      bEarWiggle: 0,
+
+      tulipDroop: 1.0,
+      tulipBloom: 0.0,
+      tulipBounce: 0.0,
+
+      widePulse: 0,
+      joyCircles: 0
+    };
+
+    // Natural blinks
+    const pBlinkTimes = [1.85, 5.65, 8.95, 13.65];
+    for (let i = 0; i < pBlinkTimes.length; i++) {
+      const dt = Math.abs(t - pBlinkTimes[i]);
+      if (dt < 0.11) s.pBlink = Math.max(s.pBlink, 1 - dt / 0.11);
+    }
+    const bBlinkTimes = [2.4, 6.2, 11.1, 13.9];
+    for (let i = 0; i < bBlinkTimes.length; i++) {
+      const dt = Math.abs(t - bBlinkTimes[i]);
+      if (dt < 0.10) s.bBlink = Math.max(s.bBlink, 1 - dt / 0.10);
+    }
+
+    // ---- Water Fill Levels Across Timeline ----
+    // Pour 1: Big (1.0 -> 0.4) into Tall (0.0 -> 1.0) during [2.65, 4.15]
+    if (t < 2.65) {
+      s.big.fill = 1.0;
+      s.tall.fill = 0.0;
+    } else if (t < 4.15) {
+      const p = smoothRange(t, 2.65, 4.15);
+      s.big.fill = lerp(1.0, 0.4, p);
+      s.tall.fill = lerp(0.0, 1.0, p);
+    } else {
+      s.big.fill = 0.4;
+      s.tall.fill = 1.0;
+    }
+
+    // Pour 2: Tall (1.0 -> 0.0) into Wide (0.0 -> 1.0) during [6.45, 7.95]
+    if (t >= 6.45 && t < 7.95) {
+      const p = smoothRange(t, 6.45, 7.95);
+      s.tall.fill = lerp(1.0, 0.0, p);
+      s.wide.fill = lerp(0.0, 1.0, p);
+    } else if (t >= 7.95) {
+      s.tall.fill = 0.0;
+      s.wide.fill = 1.0;
+    }
+
+    // Pour 3: Big (0.4 -> 0.0) into Small Vase (0.0 -> 1.0) during [10.75, 12.20]
+    if (t >= 10.75 && t < 12.20) {
+      const p = smoothRange(t, 10.75, 12.20);
+      s.big.fill = lerp(0.4, 0.0, p);
+      s.vase.fill = lerp(0.0, 1.0, p);
+    } else if (t >= 12.20) {
+      s.big.fill = 0.0;
+      s.vase.fill = 1.0;
+    }
+
+    // ---- Beat 1 (0.00 .. 2.10s): Looking at Thirsty Tulip & Huge Brimming Big Carafe ----
+    if (t < 2.10) {
+      const p1 = smoothRange(t, 0.20, 1.05);
+      const p2 = smoothRange(t, 1.05, 1.95);
+      s.px = GAP_LEFT_X + lerp(0, -14, p1) + lerp(0, 22, p2);
+      s.pGazeX = lerp(0, -5.0, p1) + lerp(0, 9.5, p2);
+      s.pGazeY = lerp(0, 3.0, p1);
+      s.pHeadTilt = lerp(0, -0.11, p2);
+      s.pSmile = lerp(6.5, 2.2, p2);
+      s.pMouthHalfW = lerp(10.5, 8.5, p2);
+    }
+
+    // ---- Beat 2 / Pour 1 (2.10 .. 4.70s): Big Carafe pours right into Tall Narrow Glass ----
+    if (t >= 2.10 && t < 4.70) {
+      s.holdingVessel = 'big';
+      const targetLipX = VESSELS.tall.homeX - 10;
+      const targetLipY = TABLE_Y - VESSELS.tall.h - 32;
+
+      if (t < 2.65) {
+        const p = smoothRange(t, 2.10, 2.65);
+        const startOrig = { x: VESSELS.big.homeX, y: TABLE_Y };
+        const pourStartOrig = originFromLip(VESSELS.big, targetLipX, targetLipY, +1, 0);
+        s.big.ox = lerp(startOrig.x, pourStartOrig.x, p);
+        s.big.oy = lerp(startOrig.y, pourStartOrig.y, p) - 24 * Math.sin(Math.PI * p);
+        s.big.angle = 0;
+        s.px = lerp(GAP_LEFT_X + 8, 845, p);
+        s.pHeadTilt = lerp(-0.11, 0.04, p);
+        s.pGazeX = lerp(4.5, 5.0, p);
+        s.pGazeY = 2.5;
+        s.pSmile = 5.5;
+      } else if (t < 4.15) {
+        const ang = spillAngleForFraction(VESSELS.big.w, VESSELS.big.h, s.big.fill);
+        const orig = originFromLip(VESSELS.big, targetLipX, targetLipY, +1, ang);
+        s.big.ox = orig.x;
+        s.big.oy = orig.y;
+        s.big.angle = ang;
+        s.px = 845;
+        s.pHeadTilt = 0.06;
+        s.pGazeX = 5.0;
+        s.pGazeY = 3.0;
+        s.pSmile = 6.0;
+
+        const tallSurfaceY = TABLE_Y - s.tall.fill * VESSELS.tall.h;
+        const env = Math.min(invLerp(2.65, 2.78, t), invLerp(4.15, 4.00, t));
+        s.stream = {
+          x0: targetLipX,
+          y0: targetLipY + 2,
+          x1: VESSELS.tall.homeX,
+          y1: Math.min(TABLE_Y - 4, tallSurfaceY + 4),
+          width: 11 * clamp(env, 0.25, 1)
+        };
+      } else {
+        const p = smoothRange(t, 4.15, 4.70);
+        const endPourAng = spillAngleForFraction(VESSELS.big.w, VESSELS.big.h, 0.4);
+        const endPourOrig = originFromLip(VESSELS.big, targetLipX, targetLipY, +1, endPourAng);
+        s.big.angle = lerp(endPourAng, 0, easeOutCubic(p));
+        s.big.ox = lerp(endPourOrig.x, VESSELS.big.homeX, p);
+        s.big.oy = lerp(endPourOrig.y, TABLE_Y, p) - 18 * Math.sin(Math.PI * p);
+        // Step cleanly into the open middle gap (977) so Big Carafe's 40% water is 100% unobstructed!
+        s.px = lerp(845, GAP_MID_X, p);
+        s.pHeadTilt = lerp(0.06, 0, p);
+        s.pGazeX = lerp(5.0, 3.5, p);
+        s.pGazeY = 2.0;
+        s.pSmile = 6.0;
+      }
+    }
+
+    // ---- Beat 3 (4.70 .. 5.90s): Little Bunny Hops to Tall Narrow Glass & Can't Fit Round Head! ----
+    if (t >= 4.70 && t < 5.90) {
+      s.px = GAP_MID_X;
+      s.pGazeX = 4.5;
+      s.pGazeY = 1.5;
+
+      if (t < 5.15) {
+        const p = invLerp(4.70, 5.15, t);
+        s.bx = lerp(BUNNY_HOME_X, 1198, easeInOut(p));
+        s.bHopY = -34 * Math.abs(Math.sin(p * Math.PI * 2));
+        s.bSmile = 6.0;
+      } else if (t < 5.58) {
+        const p = smoothRange(t, 5.15, 5.38);
+        const pTilt = smoothRange(t, 5.30, 5.55);
+        s.bx = 1198;
+        s.bLeanX = lerp(0, -68, p);
+        s.bLeanY = lerp(0, -28, p);
+        s.bHeadTilt = lerp(0, -0.22, pTilt);
+        s.bSmile = lerp(6.0, 1.8, pTilt);
+        s.pHeadTilt = lerp(0, 0.08, pTilt);
+        s.pSmile = 5.5;
+      } else {
+        const p = invLerp(5.58, 5.90, t);
+        s.bx = lerp(1198, BUNNY_HOME_X - 10, easeInOut(p));
+        s.bHopY = -28 * Math.sin(p * Math.PI);
+        s.bLeanX = lerp(-68, 0, easeOutCubic(p));
+        s.bLeanY = lerp(-28, 0, easeOutCubic(p));
+        s.bHeadTilt = lerp(-0.22, 0.05, p);
+        s.bSmile = 5.0;
+        s.pHeadTilt = lerp(0.08, 0, p);
+      }
+    } else if (t >= 5.90) {
+      s.bx = BUNNY_HOME_X - 10;
+    }
+
+    // ---- Beat 4 / Pour 2 (5.90 .. 9.35s): Tall Narrow Glass -> Wide Shallow Dish (Conservation!) ----
+    if (t >= 5.90 && t < 9.35) {
+      const targetLipX = VESSELS.wide.homeX - 28;
+      const targetLipY = TABLE_Y - VESSELS.wide.h - 115;
+
+      if (t < 6.45) {
+        s.holdingVessel = 'tall';
+        const p = smoothRange(t, 5.90, 6.45);
+        const startOrig = { x: VESSELS.tall.homeX, y: TABLE_Y };
+        const pourStartOrig = originFromLip(VESSELS.tall, targetLipX, targetLipY, +1, 0);
+        s.tall.ox = lerp(startOrig.x, pourStartOrig.x, p);
+        s.tall.oy = lerp(startOrig.y, pourStartOrig.y, p) - 24 * Math.sin(Math.PI * p);
+        s.tall.angle = 0;
+        s.px = lerp(GAP_MID_X, 1055, p);
+        s.pGazeX = 5.0;
+        s.pGazeY = 2.5;
+        s.pSmile = 6.5;
+      } else if (t < 7.95) {
+        s.holdingVessel = 'tall';
+        const ang = spillAngleForFraction(VESSELS.tall.w, VESSELS.tall.h, s.tall.fill);
+        const orig = originFromLip(VESSELS.tall, targetLipX, targetLipY, +1, ang);
+        s.tall.ox = orig.x;
+        s.tall.oy = orig.y;
+        s.tall.angle = ang;
+        s.px = 1055;
+        s.pHeadTilt = 0.07;
+        s.pGazeX = 5.5;
+        s.pGazeY = 3.5;
+        s.pSmile = 6.5;
+
+        const wideSurfaceY = TABLE_Y - s.wide.fill * VESSELS.wide.h;
+        const env = Math.min(invLerp(6.45, 6.58, t), invLerp(7.95, 7.80, t));
+        s.stream = {
+          x0: targetLipX,
+          y0: targetLipY + 2,
+          x1: targetLipX + 18,
+          y1: Math.min(TABLE_Y - 4, wideSurfaceY + 4),
+          width: 10 * clamp(env, 0.22, 1)
+        };
+
+        s.bLeanX = -14;
+        s.bSmile = 6.5;
+      } else if (t < 8.45) {
+        s.holdingVessel = 'tall';
+        const p = smoothRange(t, 7.95, 8.45);
+        const endPourAng = spillAngleForFraction(VESSELS.tall.w, VESSELS.tall.h, 0.014);
+        const endPourOrig = originFromLip(VESSELS.tall, targetLipX, targetLipY, +1, endPourAng);
+        s.tall.angle = lerp(endPourAng, 0, easeOutCubic(p));
+        s.tall.ox = lerp(endPourOrig.x, VESSELS.tall.homeX, p);
+        s.tall.oy = lerp(endPourOrig.y, TABLE_Y, p) - 18 * Math.sin(Math.PI * p);
+        // Step back into clear GAP_MID_X (977)
+        s.px = lerp(1055, GAP_MID_X, p);
+        s.pHeadTilt = lerp(0.07, 0.0, p);
+        s.pGazeX = 4.5;
+        s.pGazeY = 3.0;
+        s.pSmile = 7.0;
+        s.bLeanX = lerp(-14, -20, p);
+      } else {
+        // 8.45 .. 9.35s: Conservation Realization Beat!
+        const p = invLerp(8.45, 9.35, t);
+        s.px = GAP_MID_X;
+        s.pBounceY = -10 * Math.sin(clamp((t - 8.50) / 0.45, 0, 1) * Math.PI);
+        s.pHeadTilt = 0.06 * Math.sin(p * Math.PI);
+        s.pGazeX = p < 0.35 ? 2.5 : 6.0;
+        s.pGazeY = 3.0;
+        s.pSmile = 8.5;
+        s.pMouthHalfW = 12.0;
+
+        s.bLeanX = -20;
+        s.bHopY = -14 * Math.sin(clamp((t - 8.55) / 0.45, 0, 1) * Math.PI);
+        s.bEarWiggle = 0.12 * Math.sin((t - 8.45) * 14) * (1 - p);
+        s.bSmile = 7.5;
+        s.widePulse = Math.sin(p * Math.PI);
+      }
+    }
+
+    // ---- Beat 5 / Pour 3 (9.35 .. 14.35s): Leftover Difference in Big Carafe -> Small Flower Vase! ----
+    if (t >= 9.35) {
+      s.bx = lerp(BUNNY_HOME_X - 10, BUNNY_HOME_X, smoothRange(t, 9.35, 10.20));
+      s.bSmile = 7.0;
+
+      const targetLipX = VESSELS.vase.homeX + 14;
+      const targetLipY = TABLE_Y - VESSELS.vase.h - 46;
+
+      if (t < 10.15) {
+        const p = smoothRange(t, 9.35, 9.95);
+        s.px = lerp(GAP_MID_X, GAP_LEFT_X + 20, p);
+        s.pGazeX = lerp(4.0, -4.5, p);
+        s.pGazeY = 3.0;
+        const aha = Math.sin(invLerp(9.75, 10.15, t) * Math.PI);
+        s.pBounceY = -12 * aha;
+        s.pHeadTilt = -0.07 * aha;
+        s.pSmile = lerp(7.0, 9.0, smoothRange(t, 9.70, 10.10));
+        s.pMouthHalfW = 12.0;
+      } else if (t < 10.75) {
+        s.holdingVessel = 'big';
+        const p = smoothRange(t, 10.15, 10.75);
+        const startAng = -spillAngleForFraction(VESSELS.big.w, VESSELS.big.h, 0.4);
+        const pourStartOrig = originFromLip(VESSELS.big, targetLipX, targetLipY, -1, startAng);
+        s.big.angle = lerp(0, startAng, easeInOut(p));
+        s.big.ox = lerp(VESSELS.big.homeX, pourStartOrig.x, p);
+        s.big.oy = lerp(TABLE_Y, pourStartOrig.y, p) - 22 * Math.sin(Math.PI * p);
+        s.px = lerp(GAP_LEFT_X + 20, 715, p);
+        s.pHeadTilt = -0.06;
+        s.pGazeX = -5.5;
+        s.pGazeY = 2.5;
+        s.pSmile = 8.0;
+      } else if (t < 12.20) {
+        s.holdingVessel = 'big';
+        const ang = -spillAngleForFraction(VESSELS.big.w, VESSELS.big.h, s.big.fill);
+        const orig = originFromLip(VESSELS.big, targetLipX, targetLipY, -1, ang);
+        s.big.ox = orig.x;
+        s.big.oy = orig.y;
+        s.big.angle = ang;
+        s.px = 715;
+        s.pHeadTilt = -0.07;
+        s.pGazeX = -5.5;
+        s.pGazeY = 3.0;
+        s.pSmile = 8.5;
+
+        const vaseSurfaceY = TABLE_Y - s.vase.fill * VESSELS.vase.h;
+        const env = Math.min(invLerp(10.75, 10.88, t), invLerp(12.20, 12.05, t));
+        s.stream = {
+          x0: targetLipX,
+          y0: targetLipY + 2,
+          x1: VESSELS.vase.homeX + 8,
+          y1: Math.min(TABLE_Y - 4, vaseSurfaceY + 4),
+          width: 10.5 * clamp(env, 0.22, 1)
+        };
+
+        const earlyPerk = smoothRange(t, 11.55, 12.20);
+        s.tulipDroop = lerp(1.0, 0.45, earlyPerk);
+        s.tulipBloom = lerp(0.0, 0.30, earlyPerk);
+      } else {
+        if (t < 12.78) {
+          s.holdingVessel = 'big';
+          const p = smoothRange(t, 12.20, 12.78);
+          const endPourAng = -spillAngleForFraction(VESSELS.big.w, VESSELS.big.h, 0.014);
+          const endPourOrig = originFromLip(VESSELS.big, targetLipX, targetLipY, -1, endPourAng);
+          s.big.angle = lerp(endPourAng, 0, easeOutCubic(p));
+          s.big.ox = lerp(endPourOrig.x, VESSELS.big.homeX, p);
+          s.big.oy = lerp(endPourOrig.y, TABLE_Y, p) - 18 * Math.sin(Math.PI * p);
+          s.px = lerp(715, GAP_LEFT_X, p);
+        } else {
+          s.px = GAP_LEFT_X;
+        }
+
+        const bloomP = clamp((t - 12.20) / 0.72, 0, 1);
+        const spring = easeOutBack(bloomP);
+        s.tulipDroop = clamp(0.45 * (1 - easeOutCubic(bloomP)), 0, 1);
+        s.tulipBloom = clamp(0.30 + 0.70 * spring, 0, 1.12);
+        s.tulipBounce = Math.sin(clamp((t - 12.20) / 0.85, 0, 1) * Math.PI) * 8;
+
+        const joyT = clamp((t - 12.30) / 1.55, 0, 1);
+        if (t >= 12.30 && t < 13.55) {
+          const hopPhase = (t - 12.30) / 1.25;
+          s.pBounceY = -18 * Math.abs(Math.sin(hopPhase * Math.PI * 2)) * (1 - 0.35 * hopPhase);
+          s.bHopY = -20 * Math.abs(Math.sin(hopPhase * Math.PI * 2)) * (1 - 0.35 * hopPhase);
+          s.bEarWiggle = 0.14 * Math.sin(hopPhase * Math.PI * 4);
+        }
+        s.pHeadTilt = -0.05 * Math.sin(joyT * Math.PI);
+        s.pGazeX = t < 13.20 ? -3.5 : 2.0;
+        s.pGazeY = 1.5;
+        s.pSmile = 10.5;
+        s.pMouthHalfW = 13.5;
+        s.bSmile = 8.5;
+        s.joyCircles = invLerp(12.28, 14.30, t);
+      }
+    }
+
+    return s;
+  }
+
+  // ---------- Background & Table Drawing ----------
+  function drawBackground(g) {
+    g.fillStyle = PAL.wall;
+    g.fillRect(0, 0, W, H);
+
+    // Soft flat diagonal morning sunbeam polygon
+    g.fillStyle = PAL.sunbeam;
+    g.beginPath();
+    g.moveTo(120, 120);
+    g.lineTo(410, 120);
+    g.lineTo(910, H);
+    g.lineTo(450, H);
+    g.closePath();
+    g.fill();
+
+    // Lower wainscot wall panel
+    g.fillStyle = PAL.wainscot;
+    g.fillRect(0, 680, W, H - 680);
+    g.fillStyle = PAL.wainscotTrim;
+    g.fillRect(0, 668, W, 14);
+
+    // Arched Castle Window on Left
+    const wx = 115;
+    const wy = 115;
+    const ww = 265;
+    const wh = 450;
+    const wr = ww * 0.5;
+
+    g.fillStyle = PAL.wainscotTrim;
+    pathRoundRect(g, wx - 14, wy - 14, ww + 28, wh + 28, wr + 14, wr + 14, 22, 22);
+    g.fill();
+
+    g.save();
+    pathRoundRect(g, wx, wy, ww, wh, wr, wr, 14, 14);
+    g.clip();
+
+    g.fillStyle = PAL.sky;
+    g.fillRect(wx, wy, ww, wh);
+
+    fillCircle(g, wx + 192, wy + 115, 42, PAL.sun);
+
+    fillCircle(g, wx + 76, wy + 165, 27, PAL.cloud);
+    fillCircle(g, wx + 106, wy + 160, 33, PAL.cloud);
+    fillCircle(g, wx + 135, wy + 168, 24, PAL.cloud);
+    g.fillRect(wx + 76, wy + 168, 59, 24);
+
+    fillCircle(g, wx + 65, wy + 470, 175, PAL.hillBack);
+    fillCircle(g, wx + 220, wy + 485, 185, PAL.hillFront);
+    g.restore();
+
+    fillRoundRect(g, wx - 24, wy + wh + 4, ww + 48, 24, 12, PAL.tableTop);
+  }
+
+  function drawTable(g) {
+    fillRoundRect(g, 280, 800, 66, 300, 24, PAL.tableLeg);
+    fillRoundRect(g, 1574, 800, 66, 300, 24, PAL.tableLeg);
+
+    fillRoundRect(g, 225, 772, 1470, 56, 22, PAL.tableFront);
+    fillRoundRect(g, 175, TABLE_Y, 1570, 54, 27, PAL.tableTop);
+
+    // Warm ivory linen table runner under all 4 vessels
+    fillRoundRect(g, 405, TABLE_Y - 4, 1150, 24, 12, PAL.runnerShadow);
+    fillRoundRect(g, 405, TABLE_Y - 8, 1150, 22, 11, PAL.runner);
+
+    fillEllipse(g, VESSELS.vase.homeX, TABLE_Y + 2, 54, 8, 0, PAL.vesselPad);
+    fillEllipse(g, VESSELS.big.homeX,  TABLE_Y + 2, 82, 10, 0, PAL.vesselPad);
+    fillEllipse(g, VESSELS.tall.homeX, TABLE_Y + 2, 48, 8, 0, PAL.vesselPad);
+    fillEllipse(g, VESSELS.wide.homeX, TABLE_Y + 2, 126, 10, 0, PAL.vesselPad);
+  }
+
+  // ---------- Little Princess ----------
+  function getPrincessAnchors(s) {
+    const baseX = s.px;
+    const baseY = TABLE_Y + s.pBounceY;
+    const headCX = baseX;
+    const headCY = baseY - 352;
+    const shoulderY = baseY - 226;
+    return {
+      baseX,
+      baseY,
+      headCX,
+      headCY,
+      leftShoulder:  { x: baseX - 60, y: shoulderY },
+      rightShoulder: { x: baseX + 60, y: shoulderY }
+    };
+  }
+
+  function drawPrincessBodyAndHead(g, s) {
+    const a = getPrincessAnchors(s);
+
+    // Back hair
+    g.save();
+    g.translate(a.headCX, a.headCY);
+    g.rotate(s.pHeadTilt);
+    fillCircle(g, 0, -6, 104, PAL.hairBack);
+    fillRoundRect(g, -104, -6, 208, 122, 54, PAL.hairBack);
+    fillCircle(g, -72, 80, 36, PAL.hair);
+    fillCircle(g,  72, 80, 36, PAL.hair);
+    g.restore();
+
+    // Neck
+    fillRoundRect(g, a.baseX - 19, a.headCY + 66, 38, 46, 15, PAL.skinShade);
+
+    // Rounded A-line dress bodice (sized cleanly to fit open gaps between vessels)
+    g.fillStyle = PAL.dress;
+    g.beginPath();
+    g.moveTo(a.baseX - 58, a.baseY - 248);
+    g.quadraticCurveTo(a.baseX - 96, a.baseY - 90, a.baseX - 102, a.baseY + 40);
+    g.lineTo(a.baseX + 102, a.baseY + 40);
+    g.quadraticCurveTo(a.baseX + 96, a.baseY - 90, a.baseX + 58, a.baseY - 248);
+    g.closePath();
+    g.fill();
+
+    // Puff shoulder circles
+    fillCircle(g, a.leftShoulder.x + 4, a.leftShoulder.y + 4, 31, PAL.sleeve);
+    fillCircle(g, a.rightShoulder.x - 4, a.rightShoulder.y + 4, 31, PAL.sleeve);
+
+    // Cream petal collar
+    fillEllipse(g, a.baseX - 22, a.baseY - 242, 30, 17, 0.22, PAL.collar);
+    fillEllipse(g, a.baseX + 22, a.baseY - 242, 30, 17, -0.22, PAL.collar);
+
+    // Resting arms tucked gently in front of waist when not lifting a vessel
+    if (!s.holdingVessel) {
+      const lHandX = a.baseX - 48;
+      const lHandY = a.baseY - 82;
+      const rHandX = a.baseX + 48;
+      const rHandY = a.baseY - 82;
+      fillCurvedCapsule(g, a.leftShoulder.x, a.leftShoulder.y + 6, a.baseX - 80, a.baseY - 148, lHandX, lHandY, 20, 17, PAL.sleeve);
+      fillCurvedCapsule(g, a.rightShoulder.x, a.rightShoulder.y + 6, a.baseX + 80, a.baseY - 148, rHandX, rHandY, 20, 17, PAL.sleeve);
+      fillCircle(g, lHandX, lHandY, 19, PAL.skin);
+      fillCircle(g, rHandX, rHandY, 19, PAL.skin);
+    }
+
+    // Head, crown & strictly minimalist face (dot eyes + small arc mouth ONLY)
+    g.save();
+    g.translate(a.headCX, a.headCY);
+    g.rotate(s.pHeadTilt);
+
+    const cyCrown = -87;
+    g.fillStyle = PAL.crown;
+    g.beginPath();
+    g.moveTo(-45, cyCrown + 14);
+    g.lineTo(-50, cyCrown - 27);
+    g.lineTo(-21, cyCrown - 6);
+    g.lineTo(0,   cyCrown - 41);
+    g.lineTo(21,  cyCrown - 6);
+    g.lineTo(50,  cyCrown - 27);
+    g.lineTo(45,  cyCrown + 14);
+    g.closePath();
+    g.fill();
+    fillCircle(g, -50, cyCrown - 27, 8, PAL.crown);
+    fillCircle(g, 0,   cyCrown - 41, 9, PAL.crown);
+    fillCircle(g, 50,  cyCrown - 27, 8, PAL.crown);
+    fillRoundRect(g, -47, cyCrown + 4, 94, 18, 9, PAL.crown);
+
+    fillCircle(g, -81, 8, 17, PAL.skin);
+    fillCircle(g,  81, 8, 17, PAL.skin);
+    fillCircle(g, 0, 0, 83, PAL.skin);
+
+    g.save();
+    g.beginPath();
+    g.arc(0, 0, 85, 0, Math.PI * 2);
+    g.clip();
+    fillCircle(g, -38, -73, 57, PAL.hair);
+    fillCircle(g,  34, -77, 61, PAL.hair);
+    fillCircle(g, -83, -35, 39, PAL.hair);
+    fillCircle(g,  83, -35, 39, PAL.hair);
+    g.restore();
+
+    const gx = s.pGazeX;
+    const gy = s.pGazeY;
+    drawDotEye(g, -29 + gx, 6 + gy, 8.4, s.pBlink, PAL.eye);
+    drawDotEye(g,  29 + gx, 6 + gy, 8.4, s.pBlink, PAL.eye);
+    fillArcMouth(g, gx * 0.6, 35 + gy * 0.5, s.pMouthHalfW, s.pSmile, 3.6, PAL.eye);
+
+    g.restore();
+  }
+
+  function drawPrincessHoldingArms(g, s) {
+    if (!s.holdingVessel) return;
+    const a = getPrincessAnchors(s);
+    const vKey = s.holdingVessel;
+    const spec = VESSELS[vKey];
+    const vState = s[vKey];
+
+    const gripY = -spec.h * 0.50;
+    const halfOuter = spec.w * 0.5 + spec.wall;
+    const lGrip = localToWorld(vState.ox, vState.oy, vState.angle, -halfOuter + 2, gripY);
+    const rGrip = localToWorld(vState.ox, vState.oy, vState.angle,  halfOuter - 2, gripY);
+
+    const lMidX = (a.leftShoulder.x + lGrip.x) * 0.5 - 24;
+    const lMidY = Math.max(a.leftShoulder.y, lGrip.y) + 24;
+    const rMidX = (a.rightShoulder.x + rGrip.x) * 0.5 + 24;
+    const rMidY = Math.max(a.rightShoulder.y, rGrip.y) + 24;
+
+    fillCurvedCapsule(g, a.leftShoulder.x, a.leftShoulder.y + 6, lMidX, lMidY, lGrip.x, lGrip.y, 20, 17, PAL.sleeve);
+    fillCurvedCapsule(g, a.rightShoulder.x, a.rightShoulder.y + 6, rMidX, rMidY, rGrip.x, rGrip.y, 20, 17, PAL.sleeve);
+
+    fillCircle(g, lGrip.x, lGrip.y, 19, PAL.skin);
+    fillCircle(g, rGrip.x, rGrip.y, 19, PAL.skin);
+  }
+
+  // ---------- Little White Bunny ----------
+  function drawBunny(g, s) {
+    const bx = s.bx;
+    const by = TABLE_Y + s.bHopY;
+
+    fillCircle(g, bx + 64, by - 36, 23, PAL.bunnyShade);
+    fillEllipse(g, bx, by - 52, 72, 78, 0, PAL.bunnyFur);
+
+    const hcx = bx + s.bLeanX;
+    const hcy = by - 148 + s.bLeanY;
+
+    g.save();
+    g.translate(hcx, hcy);
+    g.rotate(s.bHeadTilt);
+
+    g.save();
+    g.translate(-25, -46);
+    g.rotate(-0.10 + s.bEarWiggle);
+    fillEllipse(g, 0, -48, 20, 62, 0, PAL.bunnyFur);
+    fillEllipse(g, 0, -45, 11, 43, 0, PAL.bunnyEarInner);
+    g.restore();
+
+    g.save();
+    g.translate(25, -46);
+    g.rotate(0.10 - s.bEarWiggle);
+    fillEllipse(g, 0, -48, 20, 62, 0, PAL.bunnyFur);
+    fillEllipse(g, 0, -45, 11, 43, 0, PAL.bunnyEarInner);
+    g.restore();
+
+    fillCircle(g, 0, 0, 62, PAL.bunnyFur);
+
+    drawDotEye(g, -25, 4, 7.2, s.bBlink, PAL.eye);
+    drawDotEye(g,  21, 4, 7.2, s.bBlink, PAL.eye);
+    fillArcMouth(g, -2, 26, 8.5, s.bSmile, 3.2, PAL.eye);
+
+    g.restore();
+
+    fillEllipse(g, bx - 36 + s.bLeanX * 0.35, TABLE_Y - 2 + Math.min(0, s.bHopY * 0.6), 20, 13, 0, PAL.bunnyShade);
+    fillEllipse(g, bx + 22 + s.bLeanX * 0.35, TABLE_Y - 2 + Math.min(0, s.bHopY * 0.6), 20, 13, 0, PAL.bunnyShade);
+  }
+
+  // ---------- Tulip Inside the Small Flower Vase ----------
+  function computeTulipGeometry(s) {
+    const baseX = VESSELS.vase.homeX;
+    const baseY = TABLE_Y - 10;
+    const rimY = TABLE_Y - VESSELS.vase.h;
+    const droop = s.tulipDroop;
+    const headX = baseX - 54 * droop;
+    const headY = (rimY - 108) + 34 * droop - s.tulipBounce;
+    const ctrlX = baseX - 16 * droop;
+    const ctrlY = rimY - 46;
+    const headAngle = -0.58 * droop;
+    return { baseX, baseY, rimY, headX, headY, ctrlX, ctrlY, headAngle };
+  }
+
+  function drawTulipStemInVase(g, s, stemColor) {
+    const tg = computeTulipGeometry(s);
+    fillCurvedCapsule(g, tg.baseX, tg.baseY, tg.ctrlX, tg.ctrlY, tg.headX, tg.headY + 14, 6.5, 6.0, stemColor);
+  }
+
+  function drawTulipUpperAndFlower(g, s) {
+    const tg = computeTulipGeometry(s);
+    const droop = s.tulipDroop;
+    const bloom = s.tulipBloom;
+
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, W, tg.rimY + 2);
+    g.clip();
+    fillCurvedCapsule(g, tg.baseX, tg.baseY, tg.ctrlX, tg.ctrlY, tg.headX, tg.headY + 14, 6.5, 6.0, PAL.stem);
+    g.restore();
+
+    const leafLift = lerp(-0.28, 0.12, 1 - droop);
+    g.save();
+    g.translate(tg.baseX - 6, tg.rimY - 10);
+    g.rotate(-0.62 - leafLift);
+    fillEllipse(g, -24, -10, 30, 13, -0.25, PAL.leaf);
+    g.restore();
+
+    g.save();
+    g.translate(tg.baseX + 6, tg.rimY - 12);
+    g.rotate(0.58 + leafLift);
+    fillEllipse(g, 24, -10, 30, 13, 0.25, PAL.leaf);
+    g.restore();
+
+    g.save();
+    g.translate(tg.headX, tg.headY);
+    g.rotate(tg.headAngle);
+
+    const spreadAngle = lerp(0.16, 0.48, clamp(bloom, 0, 1.15));
+    const spreadX = lerp(10, 22, clamp(bloom, 0, 1.15));
+    const petalScale = lerp(0.88, 1.06, clamp(bloom, 0, 1.15));
+
+    g.save();
+    g.translate(-spreadX, 4);
+    g.rotate(-spreadAngle);
+    fillEllipse(g, 0, -18, 22 * petalScale, 36 * petalScale, 0, PAL.petalOuter);
+    g.restore();
+
+    g.save();
+    g.translate(spreadX, 4);
+    g.rotate(spreadAngle);
+    fillEllipse(g, 0, -18, 22 * petalScale, 36 * petalScale, 0, PAL.petalOuter);
+    g.restore();
+
+    fillEllipse(g, 0, -18, 25 * petalScale, 39 * petalScale, 0, PAL.petalCenter);
+    fillCircle(g, 0, 2, 24 * petalScale, PAL.petalOuter);
+
+    g.restore();
+  }
+
+  // ---------- Flat Clear Glass Vessels & Area-Conserving Horizontal Water ----------
+  function drawVessel(g, spec, vState, s, isSmallVase, widePulse) {
+    const hw = spec.w * 0.5;
+    const h = spec.h;
+    const wall = spec.wall;
+    const rOut = spec.cornerR;
+    const rIn = Math.max(8, spec.cornerR - wall * 0.65);
+
+    const surfaceWorldY = vState.fill > 0.001
+      ? solveWaterSurfaceY(spec, vState.ox, vState.oy, vState.angle, vState.fill)
+      : vState.oy + 999;
+
+    g.save();
+    g.translate(vState.ox, vState.oy);
+    g.rotate(vState.angle);
+
+    g.fillStyle = PAL.glassOuter;
+    pathRoundRect(g, -hw - wall, -h, spec.w + wall * 2, h + wall, 4, 4, rOut, rOut);
+    g.fill();
+
+    fillCircle(g, -hw - wall * 0.5 - spec.flare * 0.35, -h + 4, wall * 0.65, PAL.glassRim);
+    fillCircle(g,  hw + wall * 0.5 + spec.flare * 0.35, -h + 4, wall * 0.65, PAL.glassRim);
+    fillRoundRect(g, -hw - wall - spec.flare * 0.4, -h - 1, spec.w + wall * 2 + spec.flare * 0.8, 10, 5, PAL.glassOuter);
+
+    g.fillStyle = PAL.glassInner;
+    pathRoundRect(g, -hw, -h, spec.w, h, 2, 2, rIn, rIn);
+    g.fill();
+
+    g.save();
+    pathRoundRect(g, -hw, -h, spec.w, h, 2, 2, rIn, rIn);
+    g.clip();
+
+    g.rotate(-vState.angle);
+    g.translate(-vState.ox, -vState.oy);
+
+    if (isSmallVase) {
+      drawTulipStemInVase(g, s, PAL.stem);
+    }
+
+    if (vState.fill > 0.001) {
+      g.fillStyle = PAL.water;
+      g.fillRect(vState.ox - 400, surfaceWorldY, 800, 500);
+
+      if (isSmallVase) {
+        g.save();
+        g.beginPath();
+        g.rect(vState.ox - 400, surfaceWorldY, 800, 500);
+        g.clip();
+        drawTulipStemInVase(g, s, PAL.stemSubmerged);
+        g.restore();
+      }
+
+      const topBandH = 6 + (widePulse > 0 ? 4 * widePulse : 0);
+      g.fillStyle = PAL.waterTop;
+      g.fillRect(vState.ox - 400, surfaceWorldY, 800, topBandH);
+    }
+
+    g.restore();
+    g.restore();
+  }
+
+  function drawPourStream(g, stream) {
+    if (!stream) return;
+    const ctrlX = stream.x1;
+    const ctrlY = lerp(stream.y0, stream.y1, 0.32);
+    fillCurvedCapsule(
+      g,
+      stream.x0, stream.y0,
+      ctrlX, ctrlY,
+      stream.x1, stream.y1,
+      stream.width * 0.52,
+      stream.width * 0.44,
+      PAL.waterStream
+    );
+    fillCircle(g, stream.x1 - stream.width * 0.55, stream.y1, stream.width * 0.45, PAL.waterTop);
+    fillCircle(g, stream.x1 + stream.width * 0.55, stream.y1, stream.width * 0.45, PAL.waterTop);
+  }
+
+  function drawJoyCircles(g, p) {
+    if (p <= 0 || p >= 1) return;
+    const items = [
+      { x: 435,  y: 530, r: 14, dy: 55, c: PAL.glowPink,   t0: 0.00, t1: 0.78 },
+      { x: 585,  y: 480, r: 11, dy: 62, c: PAL.glowYellow, t0: 0.08, t1: 0.86 },
+      { x: 510,  y: 425, r: 16, dy: 58, c: PAL.glowBlue,   t0: 0.14, t1: 0.94 },
+      { x: 735,  y: 345, r: 13, dy: 50, c: PAL.glowYellow, t0: 0.10, t1: 0.88 },
+      { x: 1310, y: 590, r: 13, dy: 52, c: PAL.glowBlue,   t0: 0.16, t1: 0.92 },
+      { x: 1465, y: 575, r: 11, dy: 48, c: PAL.glowYellow, t0: 0.22, t1: 0.98 }
+    ];
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (p < it.t0 || p > it.t1) continue;
+      const lp = (p - it.t0) / (it.t1 - it.t0);
+      const scale = Math.sin(lp * Math.PI);
+      fillCircle(g, it.x, it.y - it.dy * easeOutCubic(lp), it.r * scale, it.c);
+    }
+  }
+
+  // ---------- Master Frame Renderer ----------
+  function renderSceneToContext(g, t) {
+    const s = computeState(t);
+
+    drawBackground(g);
+    drawPrincessBodyAndHead(g, s);
+    drawBunny(g, s);
+    drawTable(g);
+    drawTulipUpperAndFlower(g, s);
+
+    const order = ['vase', 'big', 'tall', 'wide'];
+    for (let i = 0; i < order.length; i++) {
+      const key = order[i];
+      if (s.holdingVessel === key) continue;
+      drawVessel(g, VESSELS[key], s[key], s, key === 'vase', key === 'wide' ? s.widePulse : 0);
+    }
+
+    drawPourStream(g, s.stream);
+
+    if (s.holdingVessel) {
+      const key = s.holdingVessel;
+      drawVessel(g, VESSELS[key], s[key], s, false, 0);
+      drawPrincessHoldingArms(g, s);
+    }
+
+    drawJoyCircles(g, s.joyCircles);
+  }
+
+  function drawFrame(t) {
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    renderSceneToContext(ctx, t);
+
+    if (t > 14.38) {
+      const fade = smoothRange(t, 14.38, 14.98);
+      ctx.globalAlpha = fade;
+      ctx.drawImage(frame0Canvas, 0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
+  // ---------- Gentle Procedural Music-Box & Water Audio (Unlocked on User Tap) ----------
+  let audioCtx = null;
+  let scheduledNodes = [];
+
+  function stopScheduledAudio() {
+    for (let i = 0; i < scheduledNodes.length; i++) {
+      try {
+        scheduledNodes[i].stop();
+      } catch (e) {
+        // ignore
+      }
+    }
+    scheduledNodes = [];
+  }
+
+  function scheduleNote(ac, baseTime, offsetSec, freq, dur, gainPeak, type) {
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, baseTime + offsetSec);
+
+    const t0 = baseTime + offsetSec;
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(gainPeak, t0 + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.04);
+    scheduledNodes.push(osc);
+  }
+
+  function schedulePourDroplets(ac, baseTime, startSec, endSec, fStart, fEnd) {
+    const count = 9;
+    for (let i = 0; i < count; i++) {
+      const u = i / (count - 1);
+      const tOff = lerp(startSec, endSec - 0.08, u);
+      const freq = lerp(fStart, fEnd, u);
+      scheduleNote(ac, baseTime, tOff, freq, 0.16, 0.032, 'sine');
+    }
+  }
+
+  function startGentleScore() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      stopScheduledAudio();
+
+      const now = audioCtx.currentTime + 0.03;
+      const melody = [
+        [0.15, 587.3, 0.9, 0.055],
+        [0.75, 740.0, 0.9, 0.050],
+        [1.35, 659.3, 1.1, 0.045],
+
+        [4.22, 880.0, 0.7, 0.050],
+
+        [4.78, 987.8, 0.30, 0.042],
+        [5.00, 987.8, 0.30, 0.042],
+        [5.35, 740.0, 0.55, 0.040],
+
+        [8.48, 740.0, 0.7, 0.055],
+        [8.72, 880.0, 0.9, 0.060],
+        [8.96, 1174.7, 1.1, 0.060],
+
+        [9.78, 880.0, 0.65, 0.050],
+        [10.05, 987.8, 0.65, 0.052],
+
+        [12.24, 587.3, 1.5, 0.055],
+        [12.38, 740.0, 1.5, 0.055],
+        [12.52, 880.0, 1.5, 0.058],
+        [12.68, 1174.7, 1.8, 0.065]
+      ];
+
+      for (let i = 0; i < melody.length; i++) {
+        const m = melody[i];
+        scheduleNote(audioCtx, now, m[0], m[1], m[2], m[3], 'triangle');
+      }
+
+      schedulePourDroplets(audioCtx, now, 2.68, 4.12, 520, 780);
+      schedulePourDroplets(audioCtx, now, 6.48, 7.92, 560, 780);
+      schedulePourDroplets(audioCtx, now, 10.78, 12.18, 600, 920);
+    } catch (e) {
+      // ignore if audio blocked
+    }
+  }
+
+  // ---------- Resize, Playback Loop & Tap-to-Replay ----------
+  function rebuildFrame0Cache() {
+    frame0Canvas.width = Math.round(W * dpr);
+    frame0Canvas.height = Math.round(H * dpr);
+    frame0Ctx.setTransform(1, 0, 0, 1, 0, 0);
+    frame0Ctx.scale(dpr, dpr);
+    renderSceneToContext(frame0Ctx, 0);
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    rebuildFrame0Cache();
+    drawFrame(currentTime);
+  }
+
+  function stopAtInitialScreen() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    isPlaying = false;
+    currentTime = 0;
+    drawFrame(0);
+  }
+
+  function tick(now) {
+    if (!isPlaying) return;
+    const elapsed = (now - startTimestamp) * 0.001;
+    if (elapsed >= DURATION) {
+      stopAtInitialScreen();
+      return;
+    }
+    currentTime = elapsed;
+    drawFrame(currentTime);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function playFromBeginning(withSound) {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    currentTime = 0;
+    isPlaying = true;
+    startTimestamp = performance.now();
+    if (withSound) {
+      startGentleScore();
+    }
+    drawFrame(0);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  stageEl.addEventListener('pointerdown', function(ev) {
+    ev.preventDefault();
+    playFromBeginning(true);
+  });
+
+  window.addEventListener('keydown', function(ev) {
+    if (ev.code === 'Space' || ev.code === 'Enter') {
+      ev.preventDefault();
+      playFromBeginning(true);
+    }
+  });
+
+  window.addEventListener('resize', resize);
+
+  window.__seekAnimation = function(sec) {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    isPlaying = false;
+    stopScheduledAudio();
+    currentTime = clamp(sec, 0, DURATION);
+    drawFrame(currentTime);
+  };
+
+  window.addEventListener('load', function() {
+    resize();
+    playFromBeginning(false);
+  });
+})();
+</script>
+</body>
+</html>
