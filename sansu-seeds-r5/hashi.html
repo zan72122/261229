@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>はしを かける</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:none}
+body{--bar:#159ac7;--rim:#087ca9;background:#6cdeea;display:grid;grid-template-rows:7% 1fr;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP",sans-serif;font-weight:900}
+header{display:grid;place-items:center;z-index:1;position:relative;color:white;background:linear-gradient(#ffffff12,transparent),var(--bar);box-shadow:inset 0 -3px var(--rim),0 2px #ffffff73}
+h1{font:inherit;font-size:min(3.65vh,4.7vw);letter-spacing:.075em;line-height:1;margin:0 0 .15em;text-shadow:0 .085em var(--rim);-webkit-text-stroke:.032em}
+#dots{position:absolute;left:3vw;display:flex;gap:1.36vh}
+#dots i{height:1.82vh;width:1.82vh;border-radius:50%;background:#ffffff57}
+#dots .done{background:#fff}
+#dots .now{transform:scale(1.43);background:#ffe74c;box-shadow:inset 0 .2vh #fff598,0 .17vh var(--rim)}
+main{min-height:0;overflow:hidden}
+svg{display:block;width:100%;height:100%;overflow:visible;stroke-linejoin:round;stroke-linecap:round;touch-action:none}
+#land,#effects,.art{pointer-events:none}
+[data-a]{cursor:pointer;outline:none}
+[data-a]:focus-visible{filter:drop-shadow(0 0 5px #fe8f15)}
+.piece,.pop,.shake,.shine,.spark,.burst,.breathe{transform-box:fill-box;transform-origin:center}
+[data-a]:active .piece{transform:translateY(3px)}
+.shake{animation:shake .36s}
+.pop{animation:pop .32s ease-out}
+.won .shine{animation:yay .68s ease-in-out}
+.spark{animation:glint .83s ease-in-out both}
+.burst{animation:fly 1.6s cubic-bezier(.12,.7,.32,1) both}
+.breathe{animation:breathe 1.8s ease-in-out infinite}
+@keyframes shake{20%,60%{transform:translateX(-7px) rotate(-3deg)}40%,80%{transform:translateX(7px) rotate(3deg)}}
+@keyframes pop{0%{transform:scale(.68)}65%{transform:scale(1.08)}}
+@keyframes yay{22%{transform:scale(1.025,.965)}53%{transform:translateY(-12px) scale(1.038)}}
+@keyframes breathe{50%{transform:scale(1.045)}}
+@keyframes glint{0%,100%{transform:scale(0)}45%{transform:scale(1.15) rotate(32deg)}}
+@keyframes fly{0%{transform:scale(.16)}70%{transform:translate(var(--x),var(--y)) scale(1.1) rotate(165deg)}100%{transform:translate(var(--x),calc(var(--y) + 95px)) scale(0) rotate(245deg)}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<header><div id="dots"></div><h1>はしを かける</h1></header>
+<main>
+<svg id="scene" viewBox="0 0 1000 720" xmlns="http://www.w3.org/2000/svg" aria-label="はしを かける">
+  <defs id="paints"></defs>
+  <g id="land"></g>
+  <g id="board"></g>
+  <g id="finish"></g>
+  <g id="effects"></g>
+</svg>
+</main>
+<script>
+'use strict';
+const id = 'hashi';
+const problems = [
+  {"islands":[{"x":0,"y":0,"need":1},{"x":1,"y":0,"need":2},{"x":0,"y":1,"need":1},{"x":1,"y":1,"need":2}],"solution":[{"a":0,"b":1,"n":1},{"a":1,"b":3,"n":1},{"a":2,"b":3,"n":1}]},
+  {"islands":[{"x":0,"y":0,"need":1},{"x":1,"y":0,"need":2},{"x":1,"y":1,"need":2},{"x":2,"y":1,"need":2},{"x":2,"y":2,"need":1}],"solution":[{"a":0,"b":1,"n":1},{"a":1,"b":2,"n":1},{"a":2,"b":3,"n":1},{"a":3,"b":4,"n":1}]},
+  {"islands":[{"x":0,"y":0,"need":2},{"x":1,"y":0,"need":3},{"x":2,"y":0,"need":3},{"x":0,"y":1,"need":3},{"x":2,"y":1,"need":3}],"solution":[{"a":0,"b":1,"n":1},{"a":0,"b":3,"n":1},{"a":1,"b":2,"n":2},{"a":2,"b":4,"n":1},{"a":3,"b":4,"n":2}]},
+  {"islands":[{"x":0,"y":0,"need":3},{"x":1,"y":0,"need":3},{"x":2,"y":0,"need":1},{"x":0,"y":1,"need":1},{"x":1,"y":1,"need":3},{"x":2,"y":1,"need":3}],"solution":[{"a":0,"b":1,"n":2},{"a":0,"b":3,"n":1},{"a":1,"b":4,"n":1},{"a":2,"b":5,"n":1},{"a":4,"b":5,"n":2}]},
+  {"islands":[{"x":0,"y":0,"need":3},{"x":1,"y":0,"need":3},{"x":3,"y":0,"need":1},{"x":0,"y":1,"need":2},{"x":3,"y":1,"need":2},{"x":1,"y":2,"need":3},{"x":3,"y":2,"need":2}],"solution":[{"a":0,"b":1,"n":1},{"a":0,"b":3,"n":2},{"a":1,"b":5,"n":2},{"a":2,"b":4,"n":1},{"a":4,"b":6,"n":1},{"a":5,"b":6,"n":1}]},
+  {"islands":[{"x":0,"y":0,"need":2},{"x":1,"y":0,"need":3},{"x":3,"y":0,"need":1},{"x":0,"y":1,"need":2},{"x":1,"y":1,"need":3},{"x":2,"y":1,"need":3},{"x":3,"y":1,"need":2},{"x":1,"y":2,"need":3},{"x":2,"y":2,"need":3}],"solution":[{"a":0,"b":1,"n":1},{"a":0,"b":3,"n":1},{"a":1,"b":2,"n":1},{"a":1,"b":4,"n":1},{"a":3,"b":4,"n":1},{"a":4,"b":7,"n":1},{"a":5,"b":6,"n":2},{"a":5,"b":8,"n":1},{"a":7,"b":8,"n":2}]}
+];
+window.__MOCK__ = {id, problems};
+
+const $ = s => document.querySelector(s);
+const scene = $('#scene'), board = $('#board'), fx = $('#effects');
+let level, q, locked;
+const repeat = (n,fn) => Array.from({length:n},(_,i)=>fn(i)).join('');
+const ink = (c,s,w) => `fill="${c}"${s?` stroke="${s}" stroke-width="${w}"`:''}`;
+const box = (x,y,w,h,r,c,s,t=3) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ${ink(c,s,t)}/>`;
+const oval = (x,y,rx,ry,c,s,t=3) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" ${ink(c,s,t)}/>`;
+const dot = (x,y,r,c,s,t=3) => oval(x,y,r,r,c,s,t);
+const path = (d,c='none',s,t=3) => `<path d="${d}" ${ink(c,s,t)}/>`;
+const at = (x,y,art,k=1) => `<g transform="translate(${x} ${y}) scale(${k})">${art}</g>`;
+const group = (cls,art) => `<g class="${cls}">${art}</g>`;
+const rot = (a,art) => `<g transform="rotate(${a})">${art}</g>`;
+const grad = (id,top,bottom) => `<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>`;
+const button = (a,i,label,art) => `<g role="button" data-a="${a}" data-i="${i}" tabindex="0" aria-label="${label}">${art}</g>`;
+const hit = (w,h=w) => box(-w/2,-h/2,w,h,0,'transparent');
+const star = (x,y,r,c='#ffdf43',s='#efa52c',t=3) =>
+  at(x,y,path('M0 -46 L14 -16 46 -13 23 10 29 42 0 26 -29 42 -23 10 -46 -13 -14 -16 Z',c,s,t*46/r),r/46);
+const glint = (x,y,r,c='white') => at(x,y,path('M0 -12 Q2 -2 10 0 Q2 2 0 12 Q-2 2 -10 0 Q-2 -2 0 -12',c),r/12);
+
+function shake(a,i) {
+  const el=board.querySelector(`[data-a="${a}"][data-i="${i}"]`);
+  if (!el) return;
+  el.classList.remove('shake');
+  el.getBoundingClientRect();
+  el.classList.add('shake');
+}
+function progress(n) {
+  $('#dots').innerHTML=repeat(problems.length,i=>`<i class="${i===n?'now':i<n?'done':''}"></i>`);
+}
+function start(n) {
+  level=n;
+  q=problems[n];
+  locked=false;
+  progress(n);
+  board.removeAttribute('class');
+  $('#finish').innerHTML=fx.innerHTML='';
+  setup();
+  draw();
+}
+function win() {
+  if (locked) return;
+  locked=true;
+  board.setAttribute('class','won');
+  fx.innerHTML=repeat(16,i=>{
+    const a=Math.PI*i/8;
+    return at(500+389*Math.cos(a),350+263*Math.sin(a),
+      group('spark',star(0,0,18+i%3*5,'#ffe44e','white',3)));
+  });
+  setTimeout(()=>{
+    if(level+1<problems.length) start(level+1);
+    else celebrate();
+  },980);
+}
+function celebrate() {
+  progress(problems.length);
+  const colors=['#ffe049','#f87da2','#61decb','#b594ff'];
+  fx.innerHTML=repeat(36,i=>{
+    const a=Math.PI*i/18, d=.57+(i%5)/9;
+    return at(500,360,`<g class="burst" style="--x:${460*d*Math.cos(a)}px;--y:${357*d*Math.sin(a)-40}px">${star(0,0,16+i%4*5,colors[i%4],'white')}</g>`);
+  });
+  const prize=star(0,0,98,'#ffdd3d','#efa42d',9)+star(0,0,84,'#ffe94f','#fff39b',5)+glint(-33,-20,18);
+  const replay=box(-182,-50,364,108,52,'var(--rim)','white',7)+box(-180,-54,360,100,49,'var(--bar)','white',6)+
+    path('M-101 -14 A22 22 0 1 0 -98 9 M-100 -30 L-100 -11 -120 -11','none','white',7)+
+    '<text text-anchor="middle" x="33" y="9" fill="white" font-size="37" letter-spacing="3" stroke="white">もういちど</text>';
+  $('#finish').innerHTML=box(-1200,-800,3400,2400,0,'#26446e66')+
+    at(500,268,group('pop',prize+at(-147,23,rot(-18,prize),.55)+at(147,23,rot(18,prize),.55)))+
+    at(500,462,button('again',0,'もういちど',group('piece',replay)));
+}
+
+$('#paints').innerHTML=grad('sea','#84e9eb','#42c4e8')+
+  grad('green','#ceef65','#77ce4d')+grad('shade','#9ac9b0','#71ac9e')+
+  grad('sand','#fff7a8','#ffe177')+grad('cool','#dbe5ba','#adc6b8')+
+  grad('sun','#fff68a','#ffc527')+grad('wood','#fff0ac','#f3b560');
+function ocean(){
+  const wave=path('M-23 0Q-12 10 0 0 Q12 10 23 0','none','#ffffff6b',5);
+  const reef=path('M-128 -108 H192 Q146 -72 129 -23 Q119 32 57 30 Q7 33 16 82 Q23 154 -128 161Z','#99f6dd')+
+    path('M-150 -108 H176 Q134 -59 112 -20 Q99 15 53 15 Q-4 14 -1 76 Q7 127 -150 145Z','#fff9ce','white',5)+
+    path('M-150 -105 H164 Q101 -34 91 -13 Q69 -2 44 1 Q-21 3 -15 68 Q-14 110 -150 125Z','#ffe6a1')+
+    at(16,-50,rot(17,star(0,0,26,'#ff9573','#ed7759',6)+repeat(5,i=>rot(i*72,dot(0,-11,2,'#ffdda2')))))+
+    dot(82,-54,5,'#ebb773')+dot(-21,48,6,'#f5c472');
+  return box(-1100,-500,3200,1700,0,'url(#sea)')+
+    repeat(11,j=>repeat(9,i=>at(i*173-191+j%2*78,j*74+16+(i*71+j*43)%25,
+      (i+j)%3===1?glint(0,0,9,'#ffffff9e')+glint(13,-8,5,'#ffffff89'):wave,.6+(i+j)%4*.15)))+
+    at(5,83,reef,1.06)+at(1010,646,rot(180,reef),1.02)+
+    [[939,55],[65,593],[738,687],[574,92],[59,382],[944,479]].map(([x,y])=>
+      at(x,y,dot(0,0,7,'none','#ffffffa3',3)+dot(-13,-16,3,'#ffffffb8'))).join('');
+}
+$('#land').innerHTML=ocean();
+
+let edges,points,r;
+function setup(){
+  const X=Math.max(...q.islands.map(p=>p.x)), Y=Math.max(...q.islands.map(p=>p.y));
+  const dx=X===1?540:X===2?334:248,dy=Y===1?364:232;
+  r=Y===1?(X===1?101:91):76;
+  points=q.islands.map(({x,y})=>[500+(x-X/2)*dx,360+(y-Y/2)*dy]);
+  edges=[];
+  // 各島から右と下へ、最初に出会う島だけを候補とする。
+  points.forEach((p,a)=>{
+    for(const axis of [0,1]){
+      let b=-1;
+      points.forEach((v,j)=>{
+        if(v[1-axis]===p[1-axis]&&v[axis]>p[axis]&&(b<0||v[axis]<points[b][axis])) b=j;
+      });
+      if(b>=0) edges.push({a,b,n:0,axis});
+    }
+  });
+}
+function crosses(e,f){
+  if(e.axis===f.axis) return false;
+  const [h,v]=e.axis?[f,e]:[e,f];
+  const x=points[v.a][0], y=points[h.a][1];
+  return points[h.a][0]<x&&x<points[h.b][0]&&points[v.a][1]<y&&y<points[v.b][1];
+}
+function statusOfIslands(){
+  const degree=points.map(()=>0), lit=new Set([0]);
+  for(const {a,b,n} of edges){degree[a]+=n;degree[b]+=n}
+  for(const i of lit){
+    for(const {a,b,n} of edges) if(n>0&&(i===a||i===b)) lit.add(i===a?b:a);
+  }
+  return {degree,lit};
+}
+function island(i,count,lit){
+  const need=q.islands[i].need;
+  const ok=count===need, tooMany=count>need;
+  const shore=lit?'#db9e40':'#69969a',edge=lit?'#4f9d4b':'#528888';
+  const coast=oval(0,12,93,84,'#229db85c')+
+    oval(0,3,92,85,'none','#ddffff9e',4)+oval(0,8,84,78,lit?'#ebb555':'#78aca4',shore,4)+
+    oval(0,-1,84,78,lit?'url(#sand)':'url(#cool)',shore,3.5)+
+    oval(0,-6,71,65,lit?'url(#green)':'url(#shade)',edge,4)+
+    path('M-62 -24Q-43 -64 0 -63 Q27 -63 45 -48','none',lit?'#edffac':'#bcdfc7',5)+
+    path('M-42 26l4 7 3 -7M36 -38l5 7 4 -9M-18 -48l3 4 3 -5','none',lit?'#75bc44':'#659c88',3)+
+    dot(18,66,3.5,shore)+dot(29,62,2.5,shore)+dot(-30,61,2.8,shore);
+  const sun=i!==0?'':at(-60,-67,repeat(10,j=>rot(36*j,path('M0 -30V-38','none','#fff9d5',10)+
+    path('M0 -30V-38','none','#ffae13',5)))+
+    dot(0,0,25,'url(#sun)','#fff9d5',7)+dot(0,0,25,'none','#f7a91e',4)+
+    path('M-13 -7Q-9 -14 -1 -15','none','white',5));
+  const layout=[[],[[0,0]],[[-25,0],[25,0]],[[0,-23],[-24,17],[24,17]]][need];
+  const pips=layout.map(([x,y],k)=>{
+    const fill=k<count;
+    return at(x,y-6,dot(0,2,19,lit?'#68af49':'#619584')+
+      dot(0,0,18,fill?(tooMany?'#ff8979':'url(#sun)'):'#fffeec',
+        fill?(tooMany?'#ce504d':'#ed9d1b'):lit?'#468c49':'#497c78',4)+
+      (fill?path('M-9 -5Q-6 -10 0 -10','none','white',4):''));
+  }).join('');
+  const sparkle=ok&&lit?glint(55,-44,18)+glint(-52,38,11):'';
+  return at(...points[i],group('shine',`<g id="isle${i}">${ok&&lit?dot(0,0,91,'#fff793','#fffecd',6):''}${coast+sun+pips+sparkle}</g>`),r/86);
+}
+function bridge(e,i,active,last){
+  const [x1,y1]=points[e.a], [x2,y2]=points[e.b];
+  const len=x2-x1+y2-y1, open=len-r*1.78;
+  const plank=(offset)=>{
+    const width=len-1.48*r, pieces=Math.ceil(width/21);
+    return at(0,offset,box(-width/2,-12,width,31,5,'#137a9973')+
+      box(-width/2,-14,width,28,3,'#ae6636','#945027',4)+
+      repeat(pieces,j=>box(-width/2+j*width/pieces,-14,width/pieces,28,3,active?'url(#wood)':'#d4b588','#b77741',2))+
+      [-1,1].map(s=>box(-width/2,s*13-2,width,4,2,active?'#fff4bd':'#e5d6b4')).join(''));
+  };
+  const plus=path('M-10 0H10 M0 -10V10','none','white',5);
+  const offset=e.axis&&edges.some(f=>crosses(e,f))?-77:0;
+  const route=`<path d="M${-open/2} 0h${open}" stroke="#f3ffffc9" stroke-width="6" stroke-dasharray="8 13"/>`+
+    at(offset,0,dot(0,0,21,'#3bbacc','#ebffff',3)+plus);
+  const art=e.n===0?route:e.n===1?plank(0):plank(-20)+plank(20);
+  return at((x1+x2)/2,(y1+y2)/2,rot(e.axis*90,
+    button('bridge',i,`しま ${e.a+1} と ${e.b+1} の はし ${e.n}`,hit(Math.max(76,open),84)+group(i===last?'pop':'',art))));
+}
+function draw(last=-1){
+  const {degree,lit}=statusOfIslands();
+  let routes='',links='';
+  edges.forEach((e,i)=>{
+    const item=bridge(e,i,lit.has(e.a),last);
+    if(e.n) links+=item;
+    else routes=e.axis?routes+item:item+routes;
+  });
+  board.innerHTML=routes+links+points.map((p,i)=>island(i,degree[i],lit.has(i))).join('');
+  const full=degree.every((v,i)=>v===q.islands[i].need);
+  if(full&&lit.size===points.length) win();
+  else if(last>=0){
+    degree.forEach((v,i)=>{
+      if((full&&!lit.has(i))||(v>q.islands[i].need&&[edges[last].a,edges[last].b].includes(i)))
+        $('#isle'+i).classList.add('shake');
+    });
+  }
+}
+function tap(a,i){
+  const e=edges[i];
+  if(!e.n&&edges.some(f=>f.n&&crosses(e,f))) return shake(a,i);
+  e.n=(e.n+1)%3;
+  draw(i);
+}
+
+function activate(el){
+  if (!el) return;
+  const {a,i}=el.dataset;
+  if(a==='again') start(0);
+  else if(!locked) tap(a,Number(i));
+}
+scene.addEventListener('click',event=>activate(event.target.closest('[data-a]')));
+scene.addEventListener('keydown',event=>{
+  if(event.key==='Enter'||event.key===' '){
+    event.preventDefault();
+    activate(event.target.closest('[data-a]'));
+  }
+});
+start(0);
+
+</script>
+</body>
+</html>
