@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>&#8203;</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#cfeeff;}
+#stage{display:block;width:100vw;height:100vh;touch-action:manipulation;}
+</style>
+</head>
+<body>
+<svg id="stage" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+<script>
+"use strict";
+// ===== 共通部品（ビルド時に各HTMLへ埋め込む） =====
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('stage');
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  if (attrs) for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, p) => a + (b - a) * p;
+const ease = p => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const easeOut = p => 1 - Math.pow(1 - p, 3);
+const seg = (t, a, b, f = ease) => f(clamp((t - a) / (b - a)));
+// キーフレーム補間 k = [[t0,v0],[t1,v1],...]
+function key(t, k) {
+  if (t <= k[0][0]) return k[0][1];
+  for (let i = 1; i < k.length; i++) {
+    if (t <= k[i][0]) {
+      const [ta, va] = k[i - 1], [tb, vb] = k[i];
+      return lerp(va, vb, ease((t - ta) / (tb - ta)));
+    }
+  }
+  return k[k.length - 1][1];
+}
+// 弾むように 0→1（easeOutBack）
+function pop(t, a, d = 0.35) {
+  const p = clamp((t - a) / d);
+  if (p <= 0) return 0;
+  const s = 2.2, q = p - 1;
+  return 1 + q * q * ((s + 1) * q + s);
+}
+// 跳ねる（start から dur 秒、回数 n）
+function hop(t, a, dur, n = 1, h = 30) {
+  if (t < a || t > a + dur) return 0;
+  const p = (t - a) / dur * n;
+  return -Math.abs(Math.sin(p * Math.PI)) * h;
+}
+const blinkAt = t => { const m = t % 3.3; return m > 3.15 ? 1 : 0; };
+
+const C = {
+  skin: '#ffe1cf', hair: '#7a4a36', dress: '#ff7f73', accent: '#fff1b8',
+  crown: '#ffc93c', eye: '#3b2a2a', mouth: '#c2474f', cheek: '#ffb7ae', shoe: '#9a4f3f'
+};
+function heartPath(r) {
+  return `M0 ${0.95 * r} C ${-1.45 * r} ${0.05 * r} ${-0.75 * r} ${-1.15 * r} 0 ${-0.4 * r} C ${0.75 * r} ${-1.15 * r} ${1.45 * r} ${0.05 * r} 0 ${0.95 * r} Z`;
+}
+function starPath(r) {
+  const k = 0.18 * r;
+  return `M0 ${-r} Q ${k} ${-k} ${r} 0 Q ${k} ${k} 0 ${r} Q ${-k} ${k} ${-r} 0 Q ${-k} ${-k} 0 ${-r} Z`;
+}
+function mouthD(type, cy, w) {
+  w = w || 15;
+  switch (type) {
+    case 'big': return { d: `M ${-w - 3} ${cy - 2} Q 0 ${cy + 28} ${w + 3} ${cy - 2} Q 0 ${cy + 4} ${-w - 3} ${cy - 2} Z`, fill: true };
+    case 'o': return { d: `M -8 ${cy + 6} a 8 9 0 1 0 16 0 a 8 9 0 1 0 -16 0 Z`, fill: true };
+    case 'flat': return { d: `M -10 ${cy + 5} L 10 ${cy + 5}`, fill: false };
+    case 'sad': return { d: `M ${-w + 3} ${cy + 9} Q 0 ${cy - 1} ${w - 3} ${cy + 9}`, fill: false };
+    case 'hmm': return { d: `M ${-w + 4} ${cy + 6} Q ${-4} ${cy + 1} ${w - 4} ${cy + 8}`, fill: false };
+    default: return { d: `M ${-w} ${cy} Q 0 ${cy + 14} ${w} ${cy}`, fill: false };
+  }
+}
+function setMouth(path, type, cy, w) {
+  const m = mouthD(type, cy, w);
+  path.setAttribute('d', m.d);
+  if (m.fill) { path.setAttribute('fill', C.mouth); path.setAttribute('stroke', 'none'); }
+  else { path.setAttribute('fill', 'none'); path.setAttribute('stroke', C.mouth); path.setAttribute('stroke-width', 6); path.setAttribute('stroke-linecap', 'round'); }
+}
+
+// ===== お姫様（足元が原点。全高約340、頭が約半分） =====
+const P_SHOULDER = 34, P_SHY = -134, P_ARM = 64;
+function makePrincess(parent, o = {}) {
+  const dress = o.dress || C.dress;
+  const root = el('g', {}, parent);
+  const body = el('g', {}, root);
+  el('ellipse', { cx: -24, cy: -9, rx: 19, ry: 12, fill: C.shoe }, body);
+  el('ellipse', { cx: 24, cy: -9, rx: 19, ry: 12, fill: C.shoe }, body);
+  el('path', { d: 'M -36 -144 Q 0 -158 36 -144 L 80 -38 Q 86 -14 60 -14 L -60 -14 Q -86 -14 -80 -38 Z', fill: dress }, body);
+  el('path', { d: heartPath(16), transform: 'translate(0 -92)', fill: o.accent || C.accent }, body);
+  function arm() {
+    const g = el('g', {}, body);
+    el('rect', { x: -11, y: -6, width: 22, height: 68, rx: 11, fill: C.skin }, g);
+    el('circle', { cx: 0, cy: P_ARM, r: 14, fill: C.skin }, g);
+    const hand = el('g', { transform: `translate(0 ${P_ARM})` }, g);
+    const hold = el('g', {}, hand);
+    return { g, hold };
+  }
+  const aL = arm(), aR = arm();
+  const head = el('g', {}, body);
+  el('circle', { cx: 0, cy: -214, r: 90, fill: C.hair }, head);
+  el('ellipse', { cx: -72, cy: -168, rx: 30, ry: 48, fill: C.hair }, head);
+  el('ellipse', { cx: 72, cy: -168, rx: 30, ry: 48, fill: C.hair }, head);
+  const face = el('g', {}, head);
+  el('circle', { cx: 0, cy: -198, r: 72, fill: C.skin }, face);
+  el('circle', { cx: -42, cy: -176, r: 11, fill: C.cheek }, face);
+  el('circle', { cx: 42, cy: -176, r: 11, fill: C.cheek }, face);
+  const eL = el('ellipse', { cx: -24, cy: -196, rx: 7, ry: 9, fill: C.eye }, face);
+  const eR = el('ellipse', { cx: 24, cy: -196, rx: 7, ry: 9, fill: C.eye }, face);
+  const mouth = el('path', {}, face);
+  el('path', { d: 'M -76 -206 Q -72 -284 0 -286 Q 72 -284 76 -206 Q 46 -248 0 -242 Q -46 -248 -76 -206 Z', fill: C.hair }, head);
+  const crown = el('g', {}, head);
+  el('path', { d: 'M -40 -290 L -46 -330 L -20 -308 L 0 -340 L 20 -308 L 46 -330 L 40 -290 Q 0 -298 -40 -290 Z', fill: C.crown }, crown);
+  for (const [cx, cy] of [[-46, -330], [0, -340], [46, -330]]) el('circle', { cx, cy, r: 8, fill: C.crown }, crown);
+  const headExtra = el('g', {}, head); // 頭の飾りを足す場所
+  const api = { root, head, headExtra, aL, aR, s: {} };
+  api.set = function (s) {
+    api.s = s;
+    const x = s.x || 0, y = s.y || 0, sc = s.s || 1, f = s.flip ? -1 : 1, sq = s.squash || 0;
+    root.setAttribute('transform', `translate(${x} ${y}) scale(${sc * f} ${sc})`);
+    body.setAttribute('transform', `scale(${1 + sq} ${1 - sq})`);
+    head.setAttribute('transform', `rotate(${s.tilt || 0} 0 -140)`);
+    const L = s.armL ?? 14, R = s.armR ?? 14;
+    aL.g.setAttribute('transform', `translate(${-P_SHOULDER} ${P_SHY}) rotate(${L})`);
+    aL.hold.setAttribute('transform', `rotate(${-L})`);
+    aR.g.setAttribute('transform', `translate(${P_SHOULDER} ${P_SHY}) rotate(${-R})`);
+    aR.hold.setAttribute('transform', `rotate(${R})`);
+    const lk = (s.look || 0) * 7, lu = (s.lookUp || 0) * 6;
+    const ry = s.blink ? 1.6 : 9;
+    eL.setAttribute('cx', -24 + lk); eR.setAttribute('cx', 24 + lk);
+    eL.setAttribute('cy', -196 - lu); eR.setAttribute('cy', -196 - lu);
+    eL.setAttribute('ry', ry); eR.setAttribute('ry', ry);
+    face.setAttribute('transform', `translate(${lk * 0.6} 0)`);
+    setMouth(mouth, s.mouth || 'smile', -168);
+  };
+  // 手のワールド座標（反転・スクワッシュ・頭の傾きは考慮しない簡易版）
+  api.hand = function (side) {
+    const s = api.s, sc = s.s || 1, f = s.flip ? -1 : 1;
+    const a = (side === 'L' ? (s.armL ?? 14) : (s.armR ?? 14)) * Math.PI / 180;
+    const lx = side === 'L' ? -P_SHOULDER - P_ARM * Math.sin(a) : P_SHOULDER + P_ARM * Math.sin(a);
+    const ly = P_SHY + P_ARM * Math.cos(a);
+    return { x: (s.x || 0) + lx * sc * f, y: (s.y || 0) + ly * sc };
+  };
+  api.headPos = function () {
+    const s = api.s, sc = s.s || 1;
+    return { x: (s.x || 0), y: (s.y || 0) - 214 * sc };
+  };
+  api.set({});
+  return api;
+}
+
+// ===== くま（足元が原点） =====
+function makeBear(parent, o = {}) {
+  const col = o.color || '#b67b52', light = o.light || '#efcfac';
+  const root = el('g', {}, parent);
+  const body = el('g', {}, root);
+  el('ellipse', { cx: -34, cy: -12, rx: 30, ry: 18, fill: col }, body);
+  el('ellipse', { cx: 34, cy: -12, rx: 30, ry: 18, fill: col }, body);
+  el('ellipse', { cx: 0, cy: -78, rx: 70, ry: 74, fill: col }, body);
+  el('ellipse', { cx: 0, cy: -66, rx: 42, ry: 46, fill: light }, body);
+  const armL = el('ellipse', { cx: 0, cy: 30, rx: 20, ry: 36, fill: col }, body);
+  const armR = el('ellipse', { cx: 0, cy: 30, rx: 20, ry: 36, fill: col }, body);
+  const head = el('g', {}, body);
+  for (const sx of [-1, 1]) {
+    el('circle', { cx: 50 * sx, cy: -232, r: 26, fill: col }, head);
+    el('circle', { cx: 50 * sx, cy: -232, r: 13, fill: light }, head);
+  }
+  el('circle', { cx: 0, cy: -180, r: 70, fill: col }, head);
+  const face = el('g', {}, head);
+  el('ellipse', { cx: 0, cy: -158, rx: 32, ry: 25, fill: light }, face);
+  el('ellipse', { cx: 0, cy: -168, rx: 11, ry: 8, fill: '#4a2e22' }, face);
+  const eL = el('ellipse', { cx: -26, cy: -194, rx: 7, ry: 8, fill: C.eye }, face);
+  const eR = el('ellipse', { cx: 26, cy: -194, rx: 7, ry: 8, fill: C.eye }, face);
+  const mouth = el('path', {}, face);
+  const api = { root, head };
+  api.set = function (s) {
+    api.s = s;
+    const x = s.x || 0, y = s.y || 0, sc = s.s || 1, f = s.flip ? -1 : 1, sq = s.squash || 0;
+    root.setAttribute('transform', `translate(${x} ${y}) scale(${sc * f} ${sc})`);
+    body.setAttribute('transform', `scale(${1 + sq} ${1 - sq})`);
+    head.setAttribute('transform', `rotate(${s.tilt || 0} 0 -130)`);
+    armL.setAttribute('transform', `translate(-62 -120) rotate(${s.armL ?? 20})`);
+    armR.setAttribute('transform', `translate(62 -120) rotate(${-(s.armR ?? 20)})`);
+    const lk = (s.look || 0) * 7, ry = s.blink ? 1.5 : 8;
+    eL.setAttribute('cx', -26 + lk); eR.setAttribute('cx', 26 + lk);
+    eL.setAttribute('ry', ry); eR.setAttribute('ry', ry);
+    face.setAttribute('transform', `translate(${lk * 0.6} 0)`);
+    setMouth(mouth, s.mouth || 'smile', -150, 12);
+  };
+  api.set({});
+  return api;
+}
+
+// ===== きらきら（気づきの合図） =====
+function makeSparkles(parent, n = 6, color = '#ffd23f') {
+  const g = el('g', {}, parent);
+  const items = [];
+  for (let i = 0; i < n; i++) items.push(el('path', { d: starPath(1), fill: i % 2 ? '#fff3a6' : color }, g));
+  return {
+    g,
+    set(x, y, p, rad = 130) { // p: 0..1 の進行
+      items.forEach((it, i) => {
+        const a = (i / n) * Math.PI * 2 - Math.PI / 2 + 0.3;
+        const q = clamp(p * 1.15 - i * 0.03);
+        const r = rad * (0.75 + 0.35 * easeOut(q));
+        const sz = (i % 2 ? 16 : 26) * Math.sin(Math.PI * q);
+        it.setAttribute('transform', `translate(${x + Math.cos(a) * r} ${y + Math.sin(a) * r}) scale(${Math.max(sz, 0.001)}) rotate(${q * 40})`);
+        it.setAttribute('opacity', q > 0 && q < 1 ? 1 : 0);
+      });
+    }
+  };
+}
+
+// ===== 再生ループ（終わったら最初から。画面タップでも最初から） =====
+function run(D, update) {
+  const fade = el('rect', { x: -4000, y: -4000, width: 9600, height: 9000, fill: '#ffffff', opacity: 1, 'pointer-events': 'none' }, svg);
+  const HOLD = 0.9;
+  let t0 = null;
+  function frame(now) {
+    if (t0 === null) t0 = now;
+    let t = (now - t0) / 1000;
+    if (t > D + HOLD) { t0 = now; t = 0; }
+    update(Math.min(t, D));
+    let o = 0;
+    if (t < 0.45) o = 1 - t / 0.45;
+    else if (t > D) o = clamp((t - D) / (HOLD * 0.8));
+    fade.setAttribute('opacity', o.toFixed(3));
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  svg.addEventListener('pointerdown', () => { t0 = performance.now(); });
+}
+// フルーツ あつめ：池のはっぱの飛び石。はっぱは、お姫様が降りると池に沈んで、もう戻れない。
+// 1回目：上の列をまっすぐ進み、下に残したオレンジを取りに下りる。取れたけれど、まわりのはっぱは沈んでいて、
+// くまの待つ向こう岸へ行けない。時間がまき戻って、はじめから。2回目：お姫様は先に下のオレンジを見て考え、
+// 下へ回ってから上へ戻る順番で進む。3つ全部をかごに入れて、向こう岸に着ける。順番が大事、と気づく。
+const D = 16.5;
+const PS = 0.48;
+const TY = 480, BY = 655;
+const COLX = [480, 680, 880, 1080];
+const N = { S: [250, 568], G: [1350, 568] };
+COLX.forEach((x, i) => { N['T' + (i + 1)] = [x, TY]; N['B' + (i + 1)] = [x, BY]; });
+const PADS = ['T1', 'T2', 'T3', 'T4', 'B1', 'B2', 'B3', 'B4'];
+const FRUIT = { T2: 'apple', B3: 'orange', T4: 'grape' };
+// 道のり：[場所, 着く時刻, 出る時刻]
+const A1 = [['S', 0, 0.8], ['T1', 1.4, 1.5], ['T2', 2.1, 2.3], ['T3', 2.9, 3.0], ['T4', 3.6, 4.3], ['B4', 4.9, 5.0], ['B3', 5.6, 99]];
+const A1END = 7.0, RWEND = 8.2, A2START = 8.4;
+const A2 = [['S', 0, 0.4], ['T1', 1.0, 1.1], ['T2', 1.7, 2.4], ['B2', 3.0, 3.1], ['B3', 3.7, 3.8], ['T3', 4.4, 4.5], ['T4', 5.1, 5.2], ['G', 5.8, 99]];
+const A2GOAL = A2START + 5.8;
+
+// --- 背景 ---
+const bg = el('g', {}, svg);
+el('rect', { x: -3000, y: -3000, width: 7600, height: 7000, fill: '#cfeeff' }, bg);
+el('rect', { x: -3000, y: 330, width: 7600, height: 3000, fill: '#9ee07a' }, bg);
+el('rect', { x: 340, y: 380, width: 900, height: 380, rx: 120, fill: '#7cc6f5' }, bg);
+el('circle', { cx: 1380, cy: 150, r: 60, fill: '#ffe27a' }, bg);
+for (const [x, y] of [[180, 300], [1500, 300], [120, 820], [1480, 830]]) el('circle', { cx: x, cy: y, r: 46, fill: '#7fcf62' }, bg);
+// 向こう岸のしきもの
+el('ellipse', { cx: 1430, cy: 600, rx: 150, ry: 46, fill: '#ffb3c7' }, bg);
+
+// --- はっぱ・波紋・フルーツ ---
+const padL = el('g', {}, svg);
+const pad = {}, ripple = {}, fruit = {};
+for (const id of PADS) {
+  const [x, y] = N[id];
+  ripple[id] = el('ellipse', { cx: x, cy: y, rx: 80, ry: 30, fill: '#b9e3ff', opacity: 0 }, padL);
+  const g = el('g', {}, padL);
+  el('ellipse', { cx: 0, cy: 0, rx: 78, ry: 32, fill: '#4fb35a' }, g);
+  el('path', { d: 'M 40 -14 L 78 -2 L 46 10 Z', fill: '#7cc6f5' }, g);   // はっぱの切れこみ
+  pad[id] = { g, x, y };
+}
+function makeFruit(kind, parent) {
+  const g = el('g', {}, parent);
+  if (kind === 'apple') { el('circle', { cx: 0, cy: 0, r: 30, fill: '#ff4d5e' }, g); el('ellipse', { cx: 10, cy: -30, rx: 12, ry: 6, fill: '#5cbf6a' }, g); }
+  if (kind === 'orange') { el('circle', { cx: 0, cy: 0, r: 30, fill: '#ffa53a' }, g); el('circle', { cx: 0, cy: -28, r: 6, fill: '#5cbf6a' }, g); }
+  if (kind === 'grape') { for (const [cx, cy] of [[-14, -10], [14, -10], [0, -14], [-8, 8], [8, 8], [0, 24]]) el('circle', { cx, cy, r: 13, fill: '#9b6ad6' }, g); el('ellipse', { cx: 0, cy: -30, rx: 10, ry: 5, fill: '#5cbf6a' }, g); }
+  return g;
+}
+for (const id in FRUIT) fruit[id] = makeFruit(FRUIT[id], padL);
+
+// --- 登場人物 ---
+const chL = el('g', {}, svg);
+const bear = makeBear(chL);
+const P = makePrincess(chL);
+// かご（右手に持つ）
+const basket = el('g', { transform: 'translate(0 34)' }, P.aR.hold);
+const inBasket = {};
+const slot = { apple: [-26, -8], orange: [0, -16], grape: [26, -8] };
+for (const k in slot) { inBasket[k] = makeFruit(k, basket); }
+el('path', { d: 'M -56 -6 L 56 -6 Q 52 46 0 46 Q -52 46 -56 -6 Z', fill: '#d9a066' }, basket);
+const rw = el('rect', { x: -3000, y: -3000, width: 7600, height: 7000, fill: '#ffffff', opacity: 0, 'pointer-events': 'none' }, svg);
+const sp = makeSparkles(svg, 8);
+const sp2 = makeSparkles(svg, 6);
+
+// 道のり上の位置
+function where(plan, tau) {
+  for (let i = 0; i < plan.length; i++) {
+    const [id, a, d] = plan[i];
+    if (tau < a) {
+      const [pid, , pd] = plan[i - 1];
+      const p = clamp((tau - pd) / (a - pd));
+      const [x0, y0] = N[pid], [x1, y1] = N[id];
+      return { x: lerp(x0, x1, ease(p)), y: lerp(y0, y1, ease(p)) - Math.sin(Math.PI * p) * 46, dx: x1 - x0, moving: true };
+    }
+    if (tau <= d) return { x: N[id][0], y: N[id][1], dx: 0, moving: false };
+  }
+  const [id] = plan[plan.length - 1];
+  return { x: N[id][0], y: N[id][1], dx: 0, moving: false };
+}
+
+let lastDx = 1;
+run(D, t => {
+  // 今どちらの回で、その回の何秒目か（まき戻し中は1回目を逆に再生）
+  let plan = A1, tau, rewinding = false;
+  if (t < A1END) tau = t;
+  else if (t < RWEND) { tau = A1END * (1 - (t - A1END) / (RWEND - A1END)); rewinding = true; }
+  else if (t < A2START) tau = 0;
+  else { plan = A2; tau = t - A2START; }
+
+  // ---- はっぱ：出たあとに沈む ----
+  for (const id of PADS) {
+    let s = 0;
+    for (const [nid, , d] of plan) if (nid === id && tau > d) s = seg(tau, d + 0.05, d + 0.5);
+    pad[id].g.setAttribute('transform', `translate(${pad[id].x} ${pad[id].y + 10 * s}) scale(${Math.max(1 - s, 0.001)} ${Math.max(1 - s, 0.001)})`);
+    const r = s > 0 && s < 1 ? s : (s >= 1 ? 1 : 0);
+    ripple[id].setAttribute('opacity', (r > 0 ? 0.8 * (1 - r) + (r >= 1 ? 0.25 : 0) : 0).toFixed(3));
+    ripple[id].setAttribute('rx', (60 + 40 * r).toFixed(1));
+    ripple[id].setAttribute('ry', (22 + 14 * r).toFixed(1));
+  }
+  // ---- フルーツ：着いたらかごへ ----
+  const got = {};
+  for (const id in FRUIT) {
+    let ga = null;
+    for (const [nid, a] of plan) if (nid === id && tau >= a) { ga = a; break; }
+    const [x, y] = N[id];
+    let s = 1, up = 0;
+    if (ga !== null) { const q = clamp((tau - ga) / 0.3); s = 1 - q; up = 70 * q; }
+    fruit[id].setAttribute('transform', `translate(${x} ${y - 34 - up}) scale(${Math.max(s, 0.001)})`);
+    got[FRUIT[id]] = ga !== null && tau > ga + 0.25;
+  }
+  for (const k in slot) {
+    inBasket[k].setAttribute('transform', `translate(${slot[k][0]} ${slot[k][1]}) scale(${got[k] ? 0.8 : 0.001})`);
+  }
+
+  // ---- お姫様 ----
+  const w = where(plan, tau);
+  if (Math.abs(w.dx) > 1) lastDx = rewinding ? -w.dx : w.dx;
+  let look = 0, lookUp = 0, tilt = 0, mouth = 'smile', armL = 14, armR = 30;
+  if (plan === A1 && tau > 3.6 && tau < 4.3) { look = -0.6; lookUp = -1; mouth = 'o'; }           // 下のオレンジに気づく
+  if (plan === A1 && tau > 5.9) { look = 1; mouth = t < 6.2 ? 'o' : 'sad'; tilt = t > 6.2 ? 8 : 0; armL = 40; } // 向こう岸へ行けない
+  if (rewinding) { mouth = 'o'; }
+  if (plan === A2 && tau > 1.7 && tau < 2.4) { look = 0.6; lookUp = -1; mouth = 'hmm'; tilt = tau > 2.0 ? -8 : 0; }   // 先に下を見て考える
+  const joy = plan === A2 && tau >= 5.8;
+  let y = w.y;
+  if (joy) { mouth = 'big'; look = 0; armL = 140 + 14 * Math.sin((t - A2GOAL) * 8); armR = 120; y += hop(t, A2GOAL + 0.1, 2.5, 3, 24); }
+  P.set({ x: w.x, y, s: PS, flip: !joy && !w.moving ? (plan === A1 && tau > 5.9 ? false : lastDx < 0) : (w.moving ? lastDx < 0 : false), look, lookUp, tilt, mouth, armL, armR, blink: !w.moving && blinkAt(t) });
+
+  // まき戻しの白いもや
+  rw.setAttribute('opacity', (rewinding ? 0.28 * Math.sin(Math.PI * (t - A1END) / (RWEND - A1END)) : 0).toFixed(3));
+
+  // ---- くま（向こう岸で待つ） ----
+  const sadB = plan === A1 && tau > 5.9;
+  const bjoy = joy;
+  bear.set({ x: 1470, y: 600 + (bjoy ? hop(t, A2GOAL + 0.2, 2.4, 3, 22) : 0), s: 0.55, look: -1, mouth: bjoy ? 'big' : (sadB ? 'o' : 'smile'), armL: bjoy ? 150 : (sadB ? 70 : 20), armR: bjoy ? 150 : 20, blink: blinkAt(t + 0.5) });
+
+  const hp = P.headPos();
+  sp.set(hp.x, hp.y - 4, clamp((t - A2GOAL) / 1.3), 80);
+  sp2.set(N.B3[0], N.B3[1] - 40, plan === A2 ? clamp((tau - 1.9) / 0.9) : 0, 70);
+});
+
+</script>
+</body>
+</html>
