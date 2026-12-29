@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ものさし</title>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none;
+    user-select:none; -webkit-user-select:none; touch-action:none }
+html,body { height:100%; margin:0; overflow:hidden; overscroll-behavior:none }
+body {
+  --bar:#f28a43; --rim:#d36636; background:#fff3da;
+  display:grid; grid-template-rows:7.3% minmax(0,1fr);
+  font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP",sans-serif;
+  font-weight:900;
+}
+header {
+  position:relative; z-index:1; display:grid; place-items:center; color:white;
+  background:linear-gradient(#ffffff18,transparent),var(--bar);
+  box-shadow:inset 0 -3px var(--rim),0 2px #ffffff90;
+}
+h1 { margin:0 0 .14em; font-size:min(3.8vh,4.5vw); line-height:1.15;
+     letter-spacing:.075em; text-shadow:0 .085em var(--rim); -webkit-text-stroke:.035em }
+#dots { position:absolute; left:3.2vw; display:flex; align-items:center; gap:1.5vh }
+#dots i { width:1.82vh; height:1.82vh; border-radius:50%; background:#ffffff64 }
+#dots .past { background:white }
+#dots .now { background:#ffe444; transform:scale(1.46); box-shadow:inset 0 .23vh #fff59c,0 .17vh var(--rim) }
+main { overflow:hidden }
+svg { display:block; width:100%; height:100%; overflow:visible; stroke-linejoin:round; stroke-linecap:round }
+text { text-anchor:middle; pointer-events:none; paint-order:stroke fill }
+.number { font-family:"Arial Rounded MT Bold","Avenir Next",Arial,sans-serif; font-weight:900; font-variant-numeric:tabular-nums }
+#scenery,#fx,.art { pointer-events:none }
+[data-action] { cursor:pointer; outline:none }
+[data-action]:focus-visible { filter:drop-shadow(0 0 6px #ff8b23) }
+.press,.shake,.jump,.pop,.glint,.burst,.float { transform-box:fill-box; transform-origin:center }
+[data-action]:active .press { transform:translateY(5px) }
+.shake { animation:shake .34s ease-in-out }
+.jump { animation:jump .62s ease-in-out }
+.pop { animation:pop .29s ease-out }
+.glint { animation:glint .72s ease-in-out both }
+.burst { animation:burst 1.45s cubic-bezier(.18,.69,.38,1) both }
+.float { animation:float 2.6s ease-in-out infinite }
+@keyframes shake {
+  20%,60% { transform:translateX(-8px) rotate(-2deg) }
+  40%,80% { transform:translateX(8px) rotate(2deg) }
+}
+@keyframes jump {
+  20% { transform:scale(1.025,.94) }
+  49% { transform:translateY(-17px) scale(1.045) }
+  82% { transform:translateY(1px) scale(.985) }
+}
+@keyframes pop { 0% { transform:scale(.6) } 70% { transform:scale(1.045) } }
+@keyframes glint { 0%,100% { transform:scale(0) } 48% { transform:scale(1.12) rotate(28deg) } }
+@keyframes float { 50% { transform:translateY(-8px) } }
+@keyframes burst {
+  0% { transform:scale(.01) }
+  68% { transform:translate(var(--x),var(--y)) rotate(140deg) }
+  100% { transform:translate(var(--x),calc(var(--y) + 100px)) rotate(220deg) scale(0) }
+}
+@media (prefers-reduced-motion:reduce) { * { animation-duration:1ms!important; animation-iteration-count:1!important } }
+</style>
+</head>
+<body>
+<header><div id="dots"></div><h1>ものさし</h1></header>
+<main>
+<svg id="scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" aria-label="ものさし">
+  <defs id="paints"></defs>
+  <g id="scenery"></g>
+  <g id="board"></g>
+  <g id="finish"></g>
+  <g id="fx"></g>
+</svg>
+</main>
+<script>
+'use strict';
+const id = 'measure';
+const problems = [
+  {"len2":6,"unit2":2,"options":[2,4,3],"answer":3},
+  {"len2":10,"unit2":2,"options":[5,6,4],"answer":5},
+  {"len2":8,"unit2":2,"options":[3,4,5],"answer":4},
+  {"len2":16,"unit2":2,"options":[6,8,7],"answer":8},
+  {"len2":11,"unit2":2,"options":[5,6,5.5],"answer":5.5},
+  {"len2":12,"unit2":2,"options":[6,5,7],"answer":6}
+];
+
+function correct(p, value) { return value === p.answer; }
+
+const $ = s => document.querySelector(s);
+const scene = $('#scene'), board = $('#board'), fx = $('#fx');
+let level = 0, problem, locked = false, completed = false;
+window.__MOCK__ = { id, problems, current: () => level, done: () => completed };
+
+const repeat = (n,fn) => Array.from({length:n},(_,i) => fn(i)).join('');
+const paint = (fill,stroke,w) => `fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${w}"` : ''}`;
+const path = (d,f='none',s,w=3) => `<path d="${d}" ${paint(f,s,w)}/>`;
+const rect = (x,y,w,h,r,f,s,t=3) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ${paint(f,s,t)}/>`;
+const oval = (x,y,a,b,f,s,t=3) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" ${paint(f,s,t)}/>`;
+const dot = (x,y,r,f,s,t) => oval(x,y,r,r,f,s,t);
+const at = (x,y,art,k=1) => `<g transform="translate(${x} ${y}) scale(${k})">${art}</g>`;
+const rotate = (deg,art) => `<g transform="rotate(${deg})">${art}</g>`;
+const group = (cls,art) => `<g class="${cls}">${art}</g>`;
+const grad = (name,a,b) => `<linearGradient id="${name}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const num = (x,y,value,size,f,s=f,w=1.8) =>
+  `<text class="number" x="${x}" y="${y+size*.345}" font-size="${size}" ${paint(f,s,w)}>${value}</text>`;
+const button = (action,value,label,art,extra='') =>
+  `<g role="button" tabindex="0" data-action="${action}" data-value="${value}" aria-label="${label}" ${extra}>${art}</g>`;
+const twinkle = (x,y,r,f='#fff') => at(x,y,path('M0 -16 Q2 -2 13 0 Q2 2 0 16 Q-2 2 -13 0 Q-2 -2 0 -16',f),r/16);
+const star = (x,y,r,f='#ffd849',s='#efa32d',w=4) => at(x,y,
+  path('M-6 -40 Q0 -53 6 -40 L16 -20 39 -16 Q53 -14 43 -4 L26 12 30 35 Q33 49 20 42 L0 31 -20 42 Q-33 49 -30 35 L-26 12 -43 -4 Q-53 -14 -39 -16 L-16 -20Z',f,s,w*46/r),r/46);
+
+function shake(el) {
+  el.classList.remove('shake');
+  el.getBoundingClientRect();
+  el.classList.add('shake');
+}
+function progress() {
+  $('#dots').innerHTML = repeat(problems.length,i =>
+    `<i class="${completed || i<level ? 'past' : i===level ? 'now' : ''}"></i>`);
+}
+function start(n) {
+  level = n;
+  problem = problems[n];
+  completed = locked = false;
+  progress();
+  $('#finish').innerHTML = fx.innerHTML = '';
+  render();
+}
+function win(el) {
+  if (locked) return;
+  locked = true;
+  el.classList.remove('shake','pop');
+  el.classList.add('jump');
+  fx.innerHTML = repeat(14,i => {
+    const angle = i*Math.PI/7;
+    return at(500+422*Math.cos(angle),355+303*Math.sin(angle),
+      group('glint',star(0,0,18+5*(i%3),'#ffdc39','white',3)));
+  });
+  setTimeout(() => level+1<problems.length ? start(level+1) : celebrate(),800);
+}
+function celebrate() {
+  completed = true;
+  progress();
+  board.setAttribute('inert','');
+  board.setAttribute('aria-hidden','true');
+  const colors = ['#ffde44','#ff809e','#67dbc9','#b79dff'];
+  fx.innerHTML = repeat(40,i => {
+    const a = Math.PI*i/20, k = .63+(i%6)*.084;
+    return at(500,308,`<g class="burst" style="--x:${510*k*Math.cos(a)}px;--y:${362*k*Math.sin(a)}px">${
+      star(0,0,13+5*(i%4),colors[i%4],'white',3)}</g>`);
+  });
+  const face = [-1,1].map(d => oval(33*d,1,8,14,'#372942')+dot(33*d-2,-5,3,'white')+
+    oval(55*d,19,14,8,'#ff9184')).join('')+path('M-11 16 Q0 31 11 16','none','#6b3e3d',5);
+  const prize = star(0,0,137,'#ffc331','white',10)+star(0,-4,124,'#ffdf45','#fff591',6)+
+    face+twinkle(-41,-44,14)+twinkle(15,-67,8);
+  const replay = rect(-185,-52,370,113,55,'var(--rim)','white',8)+
+    rect(-185,-56,370,104,52,'var(--bar)','white',6)+
+    path('M-104 -18 A22 22 0 1 0 -100 6 M-104 -34 V-16 H-122','none','white',7)+
+    '<text x="32" y="10" fill="white" stroke="white" font-size="38" letter-spacing="3">もういちど</text>';
+  $('#finish').innerHTML = rect(-1500,-1100,4000,3000,0,'#19385888')+
+    at(500,263,group('pop',group('float',
+      at(-169,31,rotate(-18,star(0,0,63,'#ffdb46','white',6)))+
+      at(169,31,rotate(18,star(0,0,63,'#ffdb46','white',6)))+prize)))+
+    at(500,488,button('replay',0,'もういちど',group('press',replay)));
+}
+
+function activate(event) {
+  const el = event.target.closest('[data-action]');
+  if (!el) return;
+  const { action, value } = el.dataset;
+  if (action === 'replay' && completed) {
+    board.removeAttribute('inert');
+    board.removeAttribute('aria-hidden');
+    start(0);
+  } else if (!locked) {
+    act(action,value,el);
+  }
+}
+scene.addEventListener('click',activate);
+scene.addEventListener('keydown',event => {
+  if (event.key==='Enter' || event.key===' ') {
+    event.preventDefault();
+    if (!event.repeat) activate(event);
+  }
+});
+
+function cards(options,y=590) {
+  return options.map((v,i) => {
+    const tile = rect(-91,-64,182,153,32,'#47426122')+
+      rect(-91,-73,182,151,32,'#b6dce8','#47658a',5)+
+      rect(-91,-77,182,143,32,'#fffdf6','#47658a',5)+
+      rect(-81,-67,162,123,24,'none','#e2eff1',4)+
+      num(0,-6,v,Number.isInteger(v)?78:65,'#374f77','#374f77',2.8);
+    return at(500+(i-1)*244,y,button('choose',v,v,group('press',tile)));
+  }).join('');
+}
+
+$('#paints').innerHTML = grad('ribbon','#ff99bb','#f85988')+grad('ocean','#66ddf4','#309ddb')+
+  grad('gold','#fff176','#ffc438')+grad('mint','#7ae7d8','#36c2bc')+
+  grad('silver','#f5feff','#99c7df')+grad('desk','#fff0bb','#ffda9c')+
+  grad('candy','#dca7ff','#a077ee')+
+  `<pattern id="woodgrain" width="630" height="140" patternUnits="userSpaceOnUse">
+    ${path('M0 2 H630 M13 36 H184 M39 44 H111 M271 98 H518 M305 88 H409','none','#efa86844',4)}
+   </pattern>`;
+function desk() {
+  const grain = rect(-1250,-180,3500,1200,0,'url(#desk)')+rect(-1250,-180,3500,1200,0,'url(#woodgrain)');
+  const mat = rect(30,52,940,418,40,'#c87d4830')+
+    rect(30,39,940,417,40,'#82cebe','#448c92',5)+
+    rect(30,32,940,415,40,'#acede2','#509b98',5)+
+    rect(47,49,906,381,26,'#fffdf1','#6fbbae',3)+
+    '<rect x="59" y="61" width="882" height="357" rx="19" fill="none" stroke="#f0cc8b" stroke-width="3.5" stroke-dasharray="9 10"/>';
+  return grain+mat+at(70,559,rotate(-24,star(0,0,32,'#ffad8a','#fffaf4',5)))+
+    twinkle(120,607,15)+twinkle(39,636,13)+twinkle(897,524,19)+twinkle(954,565,13)+
+    at(923,635,rotate(18,star(0,0,29,'#93ddbe','#fffaf4',5)));
+}
+$('#scenery').innerHTML = desk();
+
+// Each illustration spans x=0..780. Scale both its ends to the measuring guides.
+function ribbon() {
+  const edge = '#bb345e';
+  const satin = path('M3 -60 H777 L732 0 777 60 H3 L48 0Z','url(#ribbon)',edge,6)+
+    '<path d="M30 -46 H750 M30 46 H750" fill="none" stroke="#ffdae0" stroke-width="5" stroke-dasharray="11 11"/>'+
+    repeat(10,i=>at(89+i*67,0,path('M0 19 C-57 -16 -12 -32 0 -13 C12 -32 57 -16 0 19','#fff6da'),.86));
+  const loop = path('M0 -26 C-104 -117 -153 -110 -162 -63 Q-173 -17 -158 57 C-145 112 -89 82 0 27Z','url(#ribbon)',edge,6)+
+    path('M-143 -30 Q-145 -65 -120 -68 Q-102 -70 -80 -58','none','#ffc7cd',10)+
+    path('M-21 15 Q-112 73 -141 49 Q-103 4 -21 4','#cd3c68')+
+    path('M-85 -19 L-37 -4','none','#e84b73',8);
+  return satin+at(390,0,loop+`<g transform="scale(-1 1)">${loop}</g>`+
+    rect(-38,-51,76,102,23,'url(#gold)','#cf7243',6)+
+    path('M-26 7 V-27 Q-26 -38 -13 -38 H10','none','#fffac2',7));
+}
+function pencil() {
+  return rect(3,-54,147,108,32,'url(#ribbon)','#b33166',6)+
+    path('M18 -19 Q18 -40 36 -40 H91','none','#ffc2d2',8)+
+    path('M621 -59 L777 0 621 59Z','#ffdfac','#a7653f',6)+
+    path('M710 -25 L777 0 710 25 Q692 0 710 -25Z','#505574','#3f4260',6)+
+    path('M96 -59 H621 Q649 -40 623 -19 Q649 0 623 19 Q648 42 621 59 H96Z','url(#gold)','#bd702b',6)+
+    path('M110 19 H623 Q644 42 620 55 H110Z','#f8a12f')+
+    path('M631 -19 H112 M631 19 H112','none','#df8c2e',4)+
+    path('M112 -43 H607','none','#fffbb0',8)+
+    rect(89,-60,72,120,9,'url(#silver)','#587292',6)+
+    path('M105 -42 V42 M145 -42 V42','none','#7caabd',5);
+}
+function fish() {
+  const ink = '#246caa';
+  const fins = path('M196 0 Q105 -78 17 -95 Q3 -98 3 -85 L44 0 3 85 Q3 98 17 95 Q105 78 196 0Z','#79d8f1',ink,6)+
+    path('M120 -12 L52 -49 M120 12 L52 49','none','#439ed7',7)+
+    path('M278 -37 Q307 -104 412 -107 Q442 -106 466 -58 M326 59 Q391 123 458 88 L462 54','#90c7fc',ink,6);
+  const body = path('M134 0 Q251 -78 443 -80 C621 -102 766 -65 777 0 C767 84 541 110 363 73 Q244 61 134 0Z','url(#ocean)',ink,6)+
+    path('M220 19 Q448 81 754 28 C706 80 533 105 363 69 Q272 53 220 19','#aaf4f6')+
+    path('M577 -67 Q543 -9 585 65','none',ink,6)+
+    path('M573 -67 Q645 -68 684 -54','none','#beffff',8);
+  const scales = repeat(7,i=>at(269+58*(i%4)+(i>=4?29:0),i<4?-22:14,
+    path('M0 -15 C-26 -12 -26 12 0 15','none','#98ebff',6)));
+  const fin = path('M467 2 Q416 -8 378 25 Q375 43 404 51 Q456 54 477 19Z','#72e3ec',ink,5);
+  const face = oval(674,-15,12,20,'#262949')+dot(671,-23,4,'white')+
+    oval(640,18,22,11,'#ff9eaf')+path('M707 9 Q722 26 737 8','none','#303456',5);
+  return fins+body+scales+fin+face;
+}
+function scarf() {
+  const fringe = repeat(6,i=>at(0,i*24-60,
+    path('M7 -2 Q20 5 36 0 H65','none','#258c95',14)+
+    path('M7 -2 Q20 5 36 0 H65','none','#6ee2d5',7)));
+  return fringe+`<g transform="translate(780 0) scale(-1 1)">${fringe}</g>`+
+    rect(53,-72,674,144,15,'url(#mint)','#22818e',6)+
+    repeat(7,i=>at(105+i*95,0,rect(-18,-69,36,138,0,'#fff4bf')+
+      path('M-30 -66 V66 M30 -66 V66','none','#d3ffea',4)))+
+    repeat(15,i=>at(74+45*i,0,repeat(4,j=>at(0,j*29-44,
+      path('M-7 -5 L0 2 7 -5','none','#33869235',6)))))+
+    path('M67 -61 H711','none','#fff9',6);
+}
+function candy() {
+  const wrap = path('M157 0 L7 -87 33 -42 3 -6 37 22 8 81Z','#ffd1ed','#ae61ae',6)+
+    path('M51 -30 L139 0 56 19','none','#ec87cc',7)+
+    rect(124,-38,28,76,12,'#ffdb63','#ce812d',5);
+  const shape = rect(150,-83,480,166,83,'url(#candy)','#7a49be',6);
+  const swirls = repeat(5,i=>at(250+79*i,0,
+    path('M-95 94 Q-19 22 0 -85 H42 Q34 5 -43 94Z','#fff3d8')));
+  return wrap+`<g transform="translate(780 0) scale(-1 1)">${wrap}</g>`+shape+
+    `<clipPath id="wrapper">${rect(154,-79,472,158,79,'white')}</clipPath>
+     <g clip-path="url(#wrapper)">${swirls}</g>`+
+    path('M196 -41 Q211 -61 242 -61 H535','none','#fff9',13)+
+    twinkle(582,-29,18)+twinkle(559,6,10);
+}
+function rocket() {
+  const red = '#c2415d', ink = '#476797';
+  const wing = path('M124 -40 Q91 -78 15 -87 Q48 -131 247 -75 L330 -43Z','#ff7d89',red,6);
+  return wing+`<g transform="scale(1 -1)">${wing}</g>`+
+    path('M91 -47 H6 L30 0 6 47 H91Z','#ffcf52','#d78126',6)+
+    rect(77,-56,79,112,18,'url(#silver)',ink,6)+
+    path('M130 -58 C322 -95 665 -117 777 0 C665 117 322 95 130 58 Q109 0 130 -58Z','#fff',ink,6)+
+    path('M135 40 Q429 73 681 25 C571 88 310 88 133 55Z','#d5eef7')+
+    path('M602 -71 Q731 -50 777 0 Q731 50 602 71 Q648 0 602 -71Z','#fa677e',red,6)+
+    path('M102 0 Q243 -44 345 0 Q243 44 102 0Z','#ff9d96',red,6)+
+    dot(479,0,62,'#ffcc5f','#cf8131',5)+dot(479,0,48,'url(#ocean)',ink,5)+
+    path('M450 -12 Q455 -30 475 -31','none','#d6fbff',8);
+}
+
+const objects = [ribbon,pencil,fish,scarf,candy,rocket];
+const names = ['りぼん','えんぴつ','さかな','まふらー','あめ','ろけっと'];
+let measured, origin, unit, scale;
+
+function rod(width) {
+  return rect(2,-23,width-4,50,8,'#e7942e','#af5d2a',4)+
+    rect(2,-27,width-4,46,8,'url(#gold)','#af5d2a',4)+
+    path(`M11 -16 H${width-11}`,'none','#fffab1',6);
+}
+function controls() {
+  if (measured===problem.len2) return cards(problem.options);
+  const width = Math.min(unit,(problem.len2-measured)*scale);
+  const w = Math.max(286,width+146);
+  const face = rect(-w/2,-59,w,147,36,'#95594f30')+
+    rect(-w/2,-68,w,146,36,'#2da09e','#237c84',6)+
+    rect(-w/2,-75,w,140,36,'url(#mint)','#237c84',6)+
+    rect(-w/2+9,-66,w-18,122,27,'none','#ffffff80',5);
+  const plus = path('M-23 0 H23 M0 -23 V23','none','white',13);
+  return at(500,587,button('rod',0,width<unit?'はんぶんの ぼうを おく':'ぼうを おく',
+    group('press',face+at(-width/2-40,-4,rod(width))+at(width/2+22,-4,plus))));
+}
+function render() {
+  measured = 0;
+  scale = [130,78,78,49,71,65][level];
+  origin = level===2 ? 216 : 110;
+  unit = scale*problem.unit2;
+  const length = scale*problem.len2;
+  const gutter = rect(100,310,Math.max(800,length+20),78,17,'#f4e7c9','#e3cba5',4)+
+    path('M119 318 H882','none','#ecdab3',5);
+  const guides = [origin,origin+length].map(x=>
+    `<path d="M${x} 96 V397" fill="none" stroke="#d77056" stroke-width="4" stroke-dasharray="8 10"/>`+
+    dot(x,90,6,'#ed906a')+dot(x,397,6,'#ed906a')).join('');
+  board.innerHTML = gutter+guides+
+    `<g id="object" role="img" aria-label="${names[level]}" transform="translate(${origin} 194) scale(${length/780} 1)">
+      ${objects[level]()}
+     </g><g id="bars"></g><g id="controls">${controls()}</g>`;
+}
+function act(action,value,el) {
+  if (action==='rod' && measured<problem.len2) {
+    const n = Math.min(problem.unit2,problem.len2-measured);
+    const x = origin+measured*scale;
+    const focused = document.activeElement===el;
+    $('#bars').insertAdjacentHTML('beforeend',at(x,349,group('pop rod',rod(n*scale))));
+    measured += n;
+    $('#controls').innerHTML = controls();
+    if (focused) $('#controls [data-action]').focus();
+  } else if (action==='choose' && measured===problem.len2) {
+    correct(problem,+value) ? win(el) : shake(el);
+  }
+}
+
+start(0);
+</script>
+</body>
+</html>
