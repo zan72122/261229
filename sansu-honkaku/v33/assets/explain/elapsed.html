@@ -1,0 +1,87 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title></title>
+<style>body{margin:0;background:#203a59}svg{display:block;width:100vw;height:100vh;height:100dvh}</style>
+<svg viewBox="0 0 960 540"><defs>
+<clipPath id="window"><rect x="24" y="24" width="304" height="338" rx="150"/></clipPath>
+<g id="girl"><g id="bob">
+    <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+    <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+  </g>
+  <g id="slippers">
+    <path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z M5 233 H33 V261 H5Z"/>
+    <path fill="#BD214B" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253 M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253"/>
+  </g>
+  <g id="gown">
+    <path fill="#F5445D" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+    <path fill="#FF7772" d="M-16 179 C-29 196 -37 218 -42 245 Q0 251 42 245 C37 218 29 196 16 179Z"/>
+    <path fill="#BD214B" d="M-67 232 Q0 247 67 232 C69 238 67 240 61 242 C31 251 -31 251 -61 242 C-67 240 -69 238 -67 232"/>
+    <path fill="#BD214B" d="M-26.4 169 Q0 172 26.4 169 L25 179 Q0 183 -25 179Z"/>
+    <path fill="#FFE8B1" d="M-12 138 L-10 149 Q0 160 10 149 L12 138Z"/>
+    <path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+    <circle cx="0" cy="155" r="5.8" fill="#FFCA39"/>
+    </g>
+  <g id="face">
+    <g fill="#FFBD80">
+      <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+      <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+    </g>
+    <path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+    </g><g id="fringe">
+    <path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+    <path fill="#B75730" d="M-69.9 90 C-69.9 52 -42 24 0 24 Q17 24 28 33 C19 56 -11 67 -44 68 Q-62 71 -69 89"/>
+  </g>
+  <g id="crown">
+    <path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+    <path fill="#F49B21" d="M-29.5 33 Q0 26 29.5 33 L28 39 Q0 32 -28 39Z"/>
+    <g fill="#FFCE34">
+      <circle cy="5" r="5"/>
+      <circle cx="-33.5" cy="14.5" r="4.7"/>
+      <circle cx="33.5" cy="14.5" r="4.7"/>
+    </g>
+    <path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+  </g>
+</g></defs><g id="stage"></g></svg>
+<script>
+const stage=document.getElementById('stage'), {sin,cos,PI,sqrt}=Math, tau=PI*2
+const ramp=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a))),ease=x=>x*x*(3-2*x),E=(a,b)=>ease(ramp(t,a,b)),span=(a,b,c,d)=>E(a,b)-E(c,d),mix=(a,b,p)=>a+(b-a)*p
+const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),
+g=(s,x=0,y=0,k=1,a=0,o=1,h=k)=>o<=0?'':`<g transform="translate(${x} ${y}) rotate(${a}) scale(${k} ${h})" opacity="${o}">${s}</g>`,
+c=(x,y,r,f,h=r)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${h}" fill="${f}"/>`,
+r=(x,y,w,h,b,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${b}" fill="${f}"/>`,
+p=(d,f)=>`<path d="${d}" fill="${f}"/>`,use=id=>`<use href="#${id}"/>`
+const cream='#fffbeb',gold='#ffbf32',leaf='#29ae86',pink='#ff5368',blue='#3984ed',ink='#283354'
+function flower(x,y,k,f){return g(many(5,i=>g(c(0,-12,10,f),0,0,1,i*72))+c(0,0,8,gold),x,y,k)}
+function room(wall,table,edge){
+return r(0,0,960,540,0,wall)+r(11,11,330,367,164,cream)+`<g clip-path="url(#window)">`+r(20,20,320,350,0,'#a7e6f8')+c(277,97,41,'#ffdf74')+c(75,122,71,'white',21)+c(91,105,31,'white')+c(65,314,160,'#71d2d9',112)+c(300,325,131,'#4fbecb',159)+c(239,370,270,'#35ad9e',107)+'</g>'+r(0,345,960,15,8,cream)+r(0,360,960,180,0,edge)+r(0,408,960,132,0,table)+r(0,503,960,37,0,edge)+many(15,i=>c(70*i,503,35,table,18))
+}
+function girl(tilt,joy,lift,look=0,blink=0,x=176){
+let b=Math.max(blink,...[1.6,5.6,10.1,14.9].map(a=>span(a,a+.09,a+.16,a+.25)))
+let head=g(use('bob')+use('face')+g(c(-22,0,6,'#311f2a',6.8-6*b)+c(22,0,6,'#311f2a',6.8-6*b)+p(`M-10 18 Q0 ${21+joy*13} 10 18 Q0 ${28+joy*15} -10 18`,'#763331'),6,102+look*5)+use('fringe')+use('crown'),0,-140)
+let arm=s=>g(g(r(-10,-6,20,45,10,'#ffcb89')+c(0,36,12,'#ffcb89')+c(0,2,17,'#ff7772'),0,0,1,-s*(29+lift*(s>0?96:53))),s*40,158)
+return g(use('slippers')+use('gown')+arm(-1)+arm(1)+g(head,0,140,1,tilt+1.5*sin(t*2)),x,87+3*sin(3*t)-10*joy,1.44)
+}
+function cloud(x,y,w,h,o){return g(c(-w-72,h*.86,8,cream)+c(-w-42,h*.62,15,cream)+r(-w,-h,2*w,2*h,85,cream)+many(12,i=>c((w-42)*cos(i*tau/12),(h-45)*sin(i*tau/12),59,cream)),x,y,1,0,o)}
+let t=0
+
+const D=16.8
+function scene(){
+let memory=span(7.6,8.25,11.95,12.65),v=E(1.45,6.65)-E(8.5,11.45)+E(12.6,15.05),a=v*270,
+happy=span(6.4,7,7.7,8)+span(11,11.5,12,12.6)+E(14.7,15.3)
+let clock=c(0,0,146,'#198ca0')+c(0,0,130,cream)+
+g(p(`M0 0V-118 A118 118 0 ${a>180?1:0} 1 ${118*sin(a*PI/180)} ${-118*cos(a*PI/180)}Z`,'#ffdb87'),0,0,1,0,v>0?1:0)+
+many(60,i=>g(c(0,-116,i%5?2.1:5.6,i%5?'#89bec0':ink),0,0,1,i*6))+
+g(r(-9,-74,18,81,9,ink),0,0,1,180+a/12)+g(r(-6,-108,12,119,6,pink),0,0,1,a)+c(0,0,13,ink)
+let dough=c(0,-8,82+35*v,'#efa543',32+109*v)+p('M-140 0H140Q126 115 48 115H-48Q-126 115 -140 0','#46b9b6')+r(-149,-9,298,24,12,'#178998')+flower(0,59,1.38,cream)
+return room('#ffe2c3','#ffcf86','#f59e66')+girl(8-15*memory+happy*5*sin(8*t),happy,happy*.83,cos(2*t),0)+
+g(r(0,0,960,540,0,'#e9b6a0'),0,0,1,0,.3*memory)+cloud(622,256,295,210,memory)+
+g(g(clock,505,190)+g(dough,767,343),63*memory,15*memory,1-.1*memory)
+}
+
+let start
+function frame(now){
+start??=now
+t=((now-start)/1000)%D
+stage.innerHTML=scene()+g(r(0,0,960,540,0,cream),0,0,1,0,1-E(0,.38)+E(D-.42,D))
+requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script></html>
