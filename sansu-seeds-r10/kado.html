@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>かどを さがす</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center;
+    font-family:"Hiragino Maru Gothic ProN",ui-rounded,"Hiragino Sans","Noto Sans CJK JP",sans-serif;
+    -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; padding:10px; }
+  main { width:min(1060px,97vw); }
+  #bar { display:flex; align-items:center; gap:10px; padding:4px 8px 8px; }
+  #dots { display:flex; gap:7px; }
+  #dots i { width:15px; height:15px; border-radius:50%; background:#ffffff88; display:block; }
+  #dots i.done { background:#fff; }
+  #dots i.now { background:#ffd93b; transform:scale(1.3); box-shadow:0 0 0 3px #ffffff99; }
+  h1 { flex:1; text-align:center; margin:0; font-size:clamp(20px,3.6vw,30px); letter-spacing:.08em; }
+  #stage { width:100%; height:auto; display:block; }
+  .tap { cursor:pointer; }
+  .shake { animation:shk .4s; transform-box:fill-box; transform-origin:center; }
+  @keyframes shk { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  @keyframes pls { 0%,100%{transform:scale(1)} 50%{transform:scale(1.12)} }
+  text { pointer-events:none; }
+  body { background:linear-gradient(#e3f2fd,#fff7ec); }
+  h1 { color:#1565c0; }
+</style>
+</head>
+<body>
+<main>
+  <div id="bar"><div id="dots"></div><h1>かどを さがす</h1><div style="width:120px"></div></div>
+  <svg id="stage" viewBox="0 0 1000 720"></svg>
+</main>
+<script>
+'use strict';
+const BG = '#e3f2fd';
+const PROBLEMS = [{"kind":"bigger","angles":[{"deg":40,"len":1,"rot":0},{"deg":110,"len":1,"rot":20}],"answer":1},{"kind":"right","angles":[{"deg":70,"len":1,"rot":0},{"deg":90,"len":1,"rot":35},{"deg":130,"len":1,"rot":10}],"answer":1},{"kind":"vsRight","angle":{"deg":130,"len":1,"rot":0},"choices":["smaller","same","bigger"],"answer":"bigger"},{"kind":"same","target":{"deg":60,"len":1,"rot":0},"angles":[{"deg":45,"len":1.5,"rot":30},{"deg":60,"len":0.6,"rot":120},{"deg":80,"len":1.2,"rot":200}],"answer":1},{"kind":"countRight","polygon":[[0,0],[3,0],[2,2],[0,2]],"choices":[1,2,3],"answer":2},{"kind":"sumRight","a":30,"b":60,"choices":["smaller","same","bigger"],"answer":"same"}];
+window.__MOCK__ = { id:'kado', problems: PROBLEMS };
+
+const svg = document.getElementById('stage');
+const NS = 'http://www.w3.org/2000/svg';
+function el(name, attrs, parent){ const e=document.createElementNS(NS,name); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function txt(x,y,s,size,parent,anchor,fill){ const t=el('text',{x,y,'font-size':size,'text-anchor':anchor||'middle',fill:fill||'#333'},parent); t.textContent=s; return t; }
+let idx = 0, busy = false;
+const dotsEl = document.getElementById('dots');
+function drawDots(){ dotsEl.innerHTML=''; PROBLEMS.forEach((_,i)=>{ const d=document.createElement('i'); if(i<idx)d.className='done'; if(i===idx)d.className='now'; dotsEl.appendChild(d); }); }
+function shake(node){ node.classList.remove('shake'); void node.getBBox; requestAnimationFrame(()=>node.classList.add('shake')); }
+function success(){ if(busy) return; busy=true; setTimeout(()=>{ idx++; if(idx>=PROBLEMS.length){ celebrate(); } else { render(); } }, 950); }
+function celebrate(){ drawDots(); svg.innerHTML=''; el('rect',{x:0,y:0,width:1000,height:720,fill:BG},svg);
+  const stars=[[300,220],[500,150],[700,220],[400,330],[600,330]];
+  stars.forEach(([x,y])=>{ const t=txt(x,y,'⭐',64,svg); t.style.animation='pls 1s ease-in-out infinite'; });
+  const g=el('g',{'data-act':'again',class:'tap'},svg);
+  el('rect',{x:370,y:430,width:260,height:84,rx:42,fill:'#ff9f2e',stroke:'#e07f00','stroke-width':4},g);
+  const t=txt(500,486,'もういちど',40,g); t.setAttribute('fill','#fff'); t.setAttribute('font-weight','900');
+  g.addEventListener('click',()=>{ idx=0; render(); });
+}
+const RAD = Math.PI/180;
+function drawAngle(parent, cx, cy, a, scale){
+  const g = el('g',{},parent); const L = 150*(scale||1)*a.len;
+  const r0 = -a.rot*RAD, r1 = -(a.rot+a.deg)*RAD;
+  const x0 = cx+Math.cos(r0)*L, y0 = cy+Math.sin(r0)*L;
+  const x1 = cx+Math.cos(r1)*L, y1 = cy+Math.sin(r1)*L;
+  el('path',{d:`M ${x0} ${y0} L ${cx} ${cy} L ${x1} ${y1}`,fill:'none',stroke:'#37474f','stroke-width':9,'stroke-linecap':'round'},g);
+  const ar = 62*(scale||1);
+  const ax0 = cx+Math.cos(r0)*ar, ay0 = cy+Math.sin(r0)*ar, ax1 = cx+Math.cos(r1)*ar, ay1 = cy+Math.sin(r1)*ar;
+  el('path',{d:`M ${ax0} ${ay0} A ${ar} ${ar} 0 ${a.deg>180?1:0} 0 ${ax1} ${ay1}`,fill:'none',stroke:'#ff7043','stroke-width':7},g);
+  if (a.deg===90){ // 直角マーク
+    const s=34, ux=Math.cos(r0), uy=Math.sin(r0), vx=Math.cos(r1), vy=Math.sin(r1);
+    el('path',{d:`M ${cx+ux*s} ${cy+uy*s} L ${cx+(ux+vx)*s} ${cy+(uy+vy)*s} L ${cx+vx*s} ${cy+vy*s}`,fill:'none',stroke:'#42a5f5','stroke-width':6},g);
+  }
+  el('circle',{cx,cy,r:11,fill:'#37474f'},g);
+  return g;
+}
+function tapZone(x,y,w,h,onTap){
+  const g=el('g',{class:'tap'},svg);
+  el('rect',{x,y,width:w,height:h,fill:'#ffffff00'},g);
+  g.addEventListener('click',()=>onTap(g));
+  return g;
+}
+function wordBtn(cx, word, val, answer){
+  const g=el('g',{class:'tap'},svg);
+  el('rect',{x:cx-105,y:556,width:210,height:88,rx:26,fill:'#ffffff',stroke:'#42a5f5','stroke-width':5},g);
+  const t=txt(cx,612,word,42,g); t.setAttribute('font-weight','900');
+  g.addEventListener('click',()=>{ if(busy) return; if(val===answer) success(); else shake(g); });
+  return g;
+}
+const WORDS = { smaller:'ちいさい', same:'おなじ', bigger:'おおきい' };
+function render(){
+  busy=false; drawDots(); svg.innerHTML='';
+  el('rect',{x:0,y:0,width:1000,height:720,fill:BG},svg);
+  const P = PROBLEMS[idx];
+  if (P.kind==='bigger'){
+    txt(500,84,'おおきく ひらいたのは どっち？',40,svg).setAttribute('font-weight','900');
+    P.angles.forEach((a,i)=>{ drawAngle(svg, i===0?280:720, 330, a, 1); tapZone(i===0?60:500,140,440,400,g=>{ if(busy)return; if(i===P.answer) success(); else shake(g); }); });
+  } else if (P.kind==='right'){
+    txt(500,84,'しかくの かどと おなじ かどは どれ？',38,svg).setAttribute('font-weight','900');
+    P.angles.forEach((a,i)=>{ const cx=200+i*300; drawAngle(svg,cx,340,a,0.82); tapZone(cx-140,170,280,340,g=>{ if(busy)return; if(i===P.answer) success(); else shake(g); }); });
+  } else if (P.kind==='vsRight'){
+    txt(500,84,'しかくの かどと くらべて どう？',40,svg).setAttribute('font-weight','900');
+    drawAngle(svg,280,320,{deg:90,len:1,rot:0},1);
+    drawAngle(svg,720,320,P.angle,1);
+    P.choices.forEach((c,i)=>wordBtn(250+i*250, WORDS[c], c, P.answer));
+  } else if (P.kind==='same'){
+    txt(500,70,'うえと おなじ かどは どれ？',40,svg).setAttribute('font-weight','900');
+    drawAngle(svg,500,215,P.target,0.8);
+    P.angles.forEach((a,i)=>{ const cx=200+i*300; drawAngle(svg,cx,470,a,0.66); tapZone(cx-140,320,280,300,g=>{ if(busy)return; if(i===P.answer) success(); else shake(g); }); });
+  } else if (P.kind==='countRight'){
+    txt(500,84,'しかくの かどは いくつ ある？',40,svg).setAttribute('font-weight','900');
+    const v=P.polygon, xs=v.map(p=>p[0]), ys=v.map(p=>p[1]);
+    const sc=105, ox=500-(Math.max(...xs)+Math.min(...xs))/2*sc, oy=300-(Math.max(...ys)+Math.min(...ys))/2*sc;
+    const pts=v.map(([x,y])=>(ox+x*sc)+','+(oy+y*sc)).join(' ');
+    el('polygon',{points:pts,fill:'#ffe082',stroke:'#37474f','stroke-width':7,'stroke-linejoin':'round'},svg);
+    P.choices.forEach((n,i)=>{ const g=el('g',{class:'tap'},svg); const cx=250+i*250;
+      el('rect',{x:cx-80,y:556,width:160,height:88,rx:26,fill:'#ffffff',stroke:'#42a5f5','stroke-width':5},g);
+      const t=txt(cx,614,String(n),46,g); t.setAttribute('font-weight','900');
+      g.addEventListener('click',()=>{ if(busy)return; if(n===P.answer) success(); else shake(g); }); });
+  } else if (P.kind==='sumRight'){
+    txt(500,84,'2つの かどを あわせると しかくの かどと どう？',34,svg).setAttribute('font-weight','900');
+    drawAngle(svg,240,330,{deg:P.a,len:1,rot:0},0.9);
+    txt(430,345,'＋',54,svg).setAttribute('font-weight','900');
+    drawAngle(svg,600,330,{deg:P.b,len:1,rot:0},0.9);
+    txt(770,345,'＝',54,svg).setAttribute('font-weight','900');
+    drawAngle(svg,905,330,{deg:P.a+P.b,len:0.62,rot:0},0.62);
+    P.choices.forEach((c,i)=>wordBtn(250+i*250, WORDS[c], c, P.answer));
+  }
+}
+render();
+</script>
+</body>
+</html>
