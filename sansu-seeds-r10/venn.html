@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>わっかの ぶんるい</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center;
+    font-family:"Hiragino Maru Gothic ProN",ui-rounded,"Hiragino Sans","Noto Sans CJK JP",sans-serif;
+    -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; padding:10px; }
+  main { width:min(1060px,97vw); }
+  #bar { display:flex; align-items:center; gap:10px; padding:4px 8px 8px; }
+  #dots { display:flex; gap:7px; }
+  #dots i { width:15px; height:15px; border-radius:50%; background:#ffffff88; display:block; }
+  #dots i.done { background:#fff; }
+  #dots i.now { background:#ffd93b; transform:scale(1.3); box-shadow:0 0 0 3px #ffffff99; }
+  h1 { flex:1; text-align:center; margin:0; font-size:clamp(20px,3.6vw,30px); letter-spacing:.08em; }
+  #stage { width:100%; height:auto; display:block; }
+  .tap { cursor:pointer; }
+  .shake { animation:shk .4s; transform-box:fill-box; transform-origin:center; }
+  @keyframes shk { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  @keyframes pls { 0%,100%{transform:scale(1)} 50%{transform:scale(1.12)} }
+  text { pointer-events:none; }
+  body { background:linear-gradient(#fff3e0,#fff7ec); }
+  h1 { color:#e65100; }
+</style>
+</head>
+<body>
+<main>
+  <div id="bar"><div id="dots"></div><h1>わっかの ぶんるい</h1><div style="width:120px"></div></div>
+  <svg id="stage" viewBox="0 0 1000 720"></svg>
+</main>
+<script>
+'use strict';
+const BG = '#fff3e0';
+const PROBLEMS = [{"kind":"sort","items":[{"color":"red","shape":"circle"},{"color":"red","shape":"square"},{"color":"blue","shape":"circle"},{"color":"blue","shape":"square"}],"answers":["overlap","left","right","outside"]},{"kind":"sort","items":[{"color":"red","shape":"triangle"},{"color":"yellow","shape":"circle"},{"color":"red","shape":"circle"},{"color":"blue","shape":"triangle"},{"color":"yellow","shape":"square"}],"answers":["left","right","overlap","outside","outside"]},{"kind":"sort","items":[{"color":"red","shape":"circle"},{"color":"blue","shape":"circle"},{"color":"red","shape":"square"},{"color":"yellow","shape":"triangle"},{"color":"red","shape":"triangle"},{"color":"blue","shape":"square"}],"answers":["overlap","right","left","outside","left","outside"]},{"kind":"findOverlap","choices":[{"color":"blue","shape":"circle"},{"color":"red","shape":"circle"},{"color":"red","shape":"square"}],"answer":1},{"kind":"fixError","placed":[{"item":{"color":"red","shape":"circle"},"region":"overlap"},{"item":{"color":"red","shape":"square"},"region":"overlap"},{"item":{"color":"blue","shape":"circle"},"region":"right"},{"item":{"color":"blue","shape":"square"},"region":"outside"}],"answer":1},{"kind":"countRegion","placed":[{"item":{"color":"red","shape":"circle"},"region":"overlap"},{"item":{"color":"red","shape":"square"},"region":"left"},{"item":{"color":"blue","shape":"circle"},"region":"right"},{"item":{"color":"red","shape":"circle"},"region":"overlap"},{"item":{"color":"yellow","shape":"square"},"region":"outside"}],"region":"overlap","choices":[1,2,3],"answer":2}];
+window.__MOCK__ = { id:'venn', problems: PROBLEMS };
+
+const svg = document.getElementById('stage');
+const NS = 'http://www.w3.org/2000/svg';
+function el(name, attrs, parent){ const e=document.createElementNS(NS,name); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function txt(x,y,s,size,parent,anchor,fill){ const t=el('text',{x,y,'font-size':size,'text-anchor':anchor||'middle',fill:fill||'#333'},parent); t.textContent=s; return t; }
+let idx = 0, busy = false, selected = -1, placedCount = 0;
+const dotsEl = document.getElementById('dots');
+function drawDots(){ dotsEl.innerHTML=''; PROBLEMS.forEach((_,i)=>{ const d=document.createElement('i'); if(i<idx)d.className='done'; if(i===idx)d.className='now'; dotsEl.appendChild(d); }); }
+function shake(node){ node.classList.remove('shake'); void node.getBBox; requestAnimationFrame(()=>node.classList.add('shake')); }
+function success(){ if(busy) return; busy=true; setTimeout(()=>{ idx++; if(idx>=PROBLEMS.length){ celebrate(); } else { render(); } }, 950); }
+function celebrate(){ drawDots(); svg.innerHTML=''; el('rect',{x:0,y:0,width:1000,height:720,fill:BG},svg);
+  const stars=[[300,220],[500,150],[700,220],[400,330],[600,330]];
+  stars.forEach(([x,y])=>{ const t=txt(x,y,'⭐',64,svg); t.style.animation='pls 1s ease-in-out infinite'; });
+  const g=el('g',{'data-act':'again',class:'tap'},svg);
+  el('rect',{x:370,y:430,width:260,height:84,rx:42,fill:'#ff9f2e',stroke:'#e07f00','stroke-width':4},g);
+  const t=txt(500,486,'もういちど',40,g); t.setAttribute('fill','#fff'); t.setAttribute('font-weight','900');
+  g.addEventListener('click',()=>{ idx=0; render(); });
+}
+const COL = { red:'#ef5350', blue:'#42a5f5', yellow:'#ffd93b' };
+function drawItem(parent, x, y, item, s){
+  s = s||1; const g=el('g',{},parent); const fill=COL[item.color];
+  if (item.shape==='circle') el('circle',{cx:x,cy:y,r:26*s,fill,stroke:'#37474f','stroke-width':3},g);
+  else if (item.shape==='square') el('rect',{x:x-24*s,y:y-24*s,width:48*s,height:48*s,rx:6,fill,stroke:'#37474f','stroke-width':3},g);
+  else el('polygon',{points:`${x},${y-28*s} ${x-26*s},${y+20*s} ${x+26*s},${y+20*s}`,fill,stroke:'#37474f','stroke-width':3,'stroke-linejoin':'round'},g);
+  return g;
+}
+const REGION_PT = { left:[295,300], overlap:[500,300], right:[705,300], outside:[130,545] };
+const SLOTS = { left:[[255,255],[335,255],[255,350],[335,350]], overlap:[[475,250],[525,250],[475,350],[525,350]], right:[[665,255],[745,255],[665,350],[745,350]], outside:[[95,520],[170,520],[95,575],[170,575]] };
+function drawRings(){
+  el('rect',{x:40,y:465,width:190,height:150,rx:18,fill:'#ffffff88',stroke:'#90a4ae','stroke-width':3,'stroke-dasharray':'8 6'},svg);
+  txt(135,500,'そと',26,svg);
+  el('circle',{cx:390,cy:300,r:168,fill:'#ef535022',stroke:'#ef5350','stroke-width':7},svg);
+  el('circle',{cx:610,cy:300,r:168,fill:'#42a5f522',stroke:'#42a5f5','stroke-width':7},svg);
+  // 見本：左の輪=あかい、右の輪=まる
+  el('rect',{x:318,y:52,width:44,height:44,rx:8,fill:'#ef5350',stroke:'#37474f','stroke-width':3},svg);
+  txt(390,88,'の わ',30,svg,'start');
+  el('circle',{cx:640,cy:74,r:24,fill:'#ffffff',stroke:'#37474f','stroke-width':4},svg);
+  txt(672,88,'の わ',30,svg,'start');
+}
+function render(){
+  busy=false; selected=-1; placedCount=0; drawDots(); svg.innerHTML='';
+  el('rect',{x:0,y:0,width:1000,height:720,fill:BG},svg);
+  const P=PROBLEMS[idx];
+  drawRings();
+  if (P.kind==='sort'){
+    txt(500,44,'ものを タップして、 おく ばしょを タップしてね',30,svg).setAttribute('font-weight','900');
+    const used={left:0,overlap:0,right:0,outside:0};
+    const itemGs=[];
+    P.items.forEach((item,i)=>{
+      const x=240+i*(520/Math.max(1,P.items.length-1||1))*(P.items.length>1?1:0), y=655;
+      const gx = P.items.length===1?500:200+i*(600/(P.items.length-1));
+      const g=el('g',{class:'tap'},svg);
+      el('circle',{cx:gx,cy:y,r:40,fill:'#ffffff',stroke:'#ffb300','stroke-width':4},g);
+      drawItem(g,gx,y,item,1);
+      g.addEventListener('click',()=>{ if(busy) return; selected=i; itemGs.forEach(o=>o.firstChild.setAttribute('stroke','#ffb300')); g.firstChild.setAttribute('stroke','#ff7043'); });
+      itemGs.push(g);
+    });
+    for (const region of ['left','overlap','right','outside']){
+      const [px,py]=REGION_PT[region];
+      const g=el('g',{class:'tap'},svg);
+      el('rect',{x:px-70,y:py-60,width:140,height:120,fill:'#ffffff00'},g);
+      g.addEventListener('click',()=>{
+        if(busy||selected<0) return;
+        const item=P.items[selected];
+        if (P.answers[selected]===region){
+          const [sx,sy]=SLOTS[region][used[region]%4]; used[region]++;
+          drawItem(svg,sx,sy,item,0.9);
+          itemGs[selected].style.opacity='0.25'; itemGs[selected].style.pointerEvents='none';
+          selected=-1; placedCount++;
+          if (placedCount>=P.items.length) success();
+        } else {
+          shake(itemGs[selected]);
+        }
+      });
+    }
+  } else if (P.kind==='findOverlap'){
+    txt(500,44,'かさなりに はいる ものは どれ？',36,svg).setAttribute('font-weight','900');
+    const ov=el('circle',{cx:500,cy:300,r:52,fill:'#ffecb3',stroke:'#ffb300','stroke-width':4},svg); ov.style.animation='pls 1.2s ease-in-out infinite';
+    P.choices.forEach((item,i)=>{ const gx=300+i*200, gy=620;
+      const g=el('g',{class:'tap'},svg);
+      el('circle',{cx:gx,cy:gy,r:46,fill:'#ffffff',stroke:'#ffb300','stroke-width':4},g);
+      drawItem(g,gx,gy,item,1.1);
+      g.addEventListener('click',()=>{ if(busy)return; if(i===P.answer){ drawItem(svg,500,300,item,1); success(); } else shake(g); });
+    });
+  } else if (P.kind==='fixError'){
+    txt(500,44,'まちがって おいてある ものは どれ？',36,svg).setAttribute('font-weight','900');
+    const used={left:0,overlap:0,right:0,outside:0};
+    P.placed.forEach((pl,i)=>{
+      const [sx,sy]=SLOTS[pl.region][used[pl.region]%4]; used[pl.region]++;
+      const g=el('g',{class:'tap'},svg);
+      el('circle',{cx:sx,cy:sy,r:36,fill:'#ffffff',stroke:'#ffb300','stroke-width':3},g);
+      drawItem(g,sx,sy,pl.item,0.95);
+      g.addEventListener('click',()=>{ if(busy)return; if(i===P.answer) success(); else shake(g); });
+    });
+  } else if (P.kind==='countRegion'){
+    txt(500,44,'かさなりの なかには いくつ ある？',36,svg).setAttribute('font-weight','900');
+    const used={left:0,overlap:0,right:0,outside:0};
+    P.placed.forEach((pl)=>{ const [sx,sy]=SLOTS[pl.region][used[pl.region]%4]; used[pl.region]++; drawItem(svg,sx,sy,pl.item,0.9); });
+    const ov=el('circle',{cx:500,cy:300,r:56,fill:'none',stroke:'#ff7043','stroke-width':5},svg); ov.style.animation='pls 1.2s ease-in-out infinite';
+    P.choices.forEach((n,i)=>{ const g=el('g',{class:'tap'},svg); const cx=300+i*200;
+      el('rect',{x:cx-70,y:586,width:140,height:80,rx:24,fill:'#ffffff',stroke:'#ffb300','stroke-width':5},g);
+      const t=txt(cx,638,String(n),44,g); t.setAttribute('font-weight','900');
+      g.addEventListener('click',()=>{ if(busy)return; if(n===P.answer) success(); else shake(g); }); });
+  }
+}
+render();
+</script>
+</body>
+</html>
