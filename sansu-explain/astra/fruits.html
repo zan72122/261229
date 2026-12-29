@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  * { margin:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#41C5EC }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs>
+    <g id="leaves">
+    <path fill="#15885C" d="M0 1C-24-6-36-27-31-49C-10-46-1-30 0-10C4-43 24-62 41-57C44-28 25-11 0 1"/>
+    <path fill="#47BE54" d="M-1 0C4-17 29-25 54-19Q42 4-1 0M-3 0Q-43 0-55-28Q-21-37-3 0"/>
+  </g>
+    <g id="waterlily">
+      <path fill="#0D9381" d="M-79-3A80 28 0 1 1 -75 10L-8 4Z"/>
+      <path fill="#F17DA9" d="M0 1Q-41 6-54-29Q-22-32 0-8Q22-32 54-29Q41 6 0 1Z"/>
+      <path fill="#FFA9BE" d="M0 1Q-28-3-24-47Q-13-46 0-29Q13-46 24-47Q28-3 0 1Z"/>
+      <path fill="#FFF0DB" d="M0-55Q28-22 0 0Q-28-22 0-55"/>
+      <ellipse fill="#FFBE32" cy="-3" rx="20" ry="8"/>
+    </g>
+    <g id="apple">
+      <rect x="-3" y="-31" width="6" height="21" rx="3" fill="#793632" transform="rotate(8 0 -11)"/>
+      <path fill="#128552" d="M1-22Q4-41 24-37Q22-19 1-22Z"/>
+      <path fill="#F02D46" d="M0-19C-17-29-33-14-24 7C-20 18-14 27 0 22C14 27 20 18 24 7C33-14 17-29 0-19Z"/>
+    </g>
+    <g id="leaf">
+      <path fill="#8CDB51" d="M85 8A93 34 0 1 0 69 23L25 8Z"/>
+      <path fill="#4CBD57" d="M-82 6Q-57 2-20 6Q-57 13-82 6M-54-17Q-21-14-11-4Q-40-7-54-17M1-21Q6-13 3-5Q-6-10 1-21M61-14Q46-4 19-3Q30-10 61-14"/>
+    </g>
+    <g id="reed">
+      <path d="M0 0Q-27-8-37-67Q-20-63-5-28Q-5-97 16-114Q28-75 6-22Q30-66 50-56Q45-17 0 0" fill="#0D8766"/>
+      <path d="M0 0Q-35-1-55-42Q-14-34 0 0Q26-42 53-40Q42-4 0 0" fill="#33B964"/>
+    </g>
+    <g id="ear">
+      <path d="M-14 6C-23-11-13-31 0-31Q17-30 16 7Z" fill="#DC6224"/>
+      <ellipse rx="8" ry="15" cy="-8" fill="#FFA185"/>
+    </g>
+  </defs>
+  <rect width="960" height="540" fill="#A1EDFF"/>
+  <path fill="#5FCD90" d="M0 48Q130-14 213 34Q256-27 329 18Q438-6 455 44Q502 2 561 46Q661-24 771 37Q822-12 960 47V155H0Z"/>
+  <path fill="#169F7B" d="M0 77Q55 12 135 45Q194-30 254 38Q330 14 346 64Q423 14 502 69Q526 47 573 65Q618 15 705 58Q805 26 870 80Q916 26 960 55V170H0Z"/>
+  <path fill="#8CDA66" d="M0 87Q179 63 328 86T662 80Q796 66 960 91V145H0Z"/>
+  <path fill="#41C5EC" d="M0 114Q183 86 369 107T686 105Q831 90 960 113V540H0Z"/>
+  <path fill="#28ACDE" d="M0 345Q192 390 327 353T649 366T960 341V540H0Z"/>
+  <path fill="#1E96CD" d="M0 473Q142 428 325 489T663 479Q851 440 960 481V540H0Z"/>
+  <g id="ripples" fill="#85E5F8">
+    <rect x="14" y="167" width="65" height="7" rx="4"/><rect x="95" y="144" width="43" height="7" rx="4"/><rect x="249" y="130" width="50" height="7" rx="4"/><rect x="546" y="139" width="79" height="7" rx="4"/><rect x="602" y="154" width="34" height="7" rx="4"/><rect x="220" y="288" width="48" height="7" rx="4"/><rect x="206" y="304" width="21" height="7" rx="4"/><rect x="441" y="339" width="62" height="7" rx="4"/><rect x="306" y="386" width="65" height="7" rx="4"/><rect x="525" y="263" width="56" height="7" rx="4"/><rect x="611" y="450" width="95" height="7" rx="4"/><rect x="587" y="468" width="40" height="7" rx="4"/><rect x="248" y="488" width="46" height="7" rx="4"/><rect x="475" y="524" width="67" height="7" rx="4"/><rect x="41" y="328" width="36" height="7" rx="4"/>
+  </g>
+  <path fill="#905232" d="M0 173Q40 154 44 95C53 40 99 47 145 23V0H0Z"/>
+  <path fill="#118F62" d="M0 0H272Q264 25 221 28Q212 70 165 55Q113 86 91 45Q56 77 0 60Z"/>
+  <path fill="#43B858" d="M0 0H201Q163 42 123 22Q73 57 43 25Q27 43 0 38Z"/>
+  <use href="#reed" transform="translate(25 174) rotate(0) scale(1.13 1.13)"/>
+  <use href="#leaves" transform="translate(283 106) rotate(0) scale(0.71 0.71)"/>
+  <use href="#leaves" transform="translate(570 100) rotate(0) scale(0.78 0.78)"/>
+  <use href="#waterlily" transform="translate(660 160) rotate(0) scale(0.61 0.61)"/>
+  <use href="#waterlily" transform="translate(17 276) rotate(0) scale(0.76 0.76)"/>
+  <g id="pier">
+    <path fill="#AC5336" d="M588 302H960V405H588Z"/>
+    <rect x="608" y="384" width="35" height="60" rx="8" fill="#AC5336"/>
+    <rect x="849" y="384" width="35" height="60" rx="8" fill="#AC5336"/>
+    <g fill="#FFB960">
+      <rect x="582" y="278" width="388" height="32" rx="8"/>
+      <rect x="577" y="313" width="394" height="35" rx="8"/>
+      <rect x="572" y="351" width="398" height="37" rx="8"/>
+    </g>
+  </g>
+  <g id="pad0">
+    <use href="#leaf" id="leaf0"/>
+    <path fill="#B4F6FA" fill-rule="evenodd" id="wake0"/>
+    <path fill="#B4F6FA" fill-rule="evenodd" id="ring0"/>
+    <g fill="#C9FCFF">
+      <ellipse id="drop00" rx="6" ry="12"/>
+  <ellipse id="drop01" rx="6" ry="12"/>
+  <ellipse id="drop02" rx="6" ry="12"/>
+  <ellipse id="drop03" rx="6" ry="12"/>
+  <ellipse id="drop04" rx="6" ry="12"/>
+    </g>
+  </g>
+  <g id="pad1">
+    <use href="#leaf" id="leaf1"/>
+    <path fill="#B4F6FA" fill-rule="evenodd" id="wake1"/>
+    <path fill="#B4F6FA" fill-rule="evenodd" id="ring1"/>
+    <g fill="#C9FCFF">
+      <ellipse id="drop10" rx="6" ry="12"/>
+  <ellipse id="drop11" rx="6" ry="12"/>
+  <ellipse id="drop12" rx="6" ry="12"/>
+  <ellipse id="drop13" rx="6" ry="12"/>
+  <ellipse id="drop14" rx="6" ry="12"/>
+    </g>
+  </g>
+  <g id="pad2">
+    <use href="#leaf" id="leaf2"/>
+    <path fill="#B4F6FA" fill-rule="evenodd" id="wake2"/>
+    <path fill="#B4F6FA" fill-rule="evenodd" id="ring2"/>
+    <g fill="#C9FCFF">
+      <ellipse id="drop20" rx="6" ry="12"/>
+  <ellipse id="drop21" rx="6" ry="12"/>
+  <ellipse id="drop22" rx="6" ry="12"/>
+  <ellipse id="drop23" rx="6" ry="12"/>
+  <ellipse id="drop24" rx="6" ry="12"/>
+    </g>
+  </g>
+  <g id="pad3">
+    <use href="#leaf" id="leaf3"/>
+    <path fill="#B4F6FA" fill-rule="evenodd" id="wake3"/>
+    <path fill="#B4F6FA" fill-rule="evenodd" id="ring3"/>
+    <g fill="#C9FCFF">
+      <ellipse id="drop30" rx="6" ry="12"/>
+  <ellipse id="drop31" rx="6" ry="12"/>
+  <ellipse id="drop32" rx="6" ry="12"/>
+  <ellipse id="drop33" rx="6" ry="12"/>
+  <ellipse id="drop34" rx="6" ry="12"/>
+    </g>
+  </g>
+    <g id="princess">
+      <g id="hair">
+        <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+        <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+      </g>
+      <g id="shoes">
+        <g id="shoeL">
+          <path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z"/>
+          <path fill="#3643A5" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253Z"/>
+        </g>
+        <g id="shoeR">
+          <path fill="#FFE8CD" d="M5 233 H33 V261 H5Z"/>
+          <path fill="#3643A5" d="M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253Z"/>
+        </g>
+      </g>
+      <g id="dress">
+        <path fill="#3578E8" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+        <path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+        <circle cy="155" r="5.8" fill="#FFCA39"/>
+      </g>
+      <g id="head">
+        <g fill="#FFBD80">
+          <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+          <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+        </g>
+        <path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+        <g id="look" fill="#301E2B">
+          <g id="eyes">
+            <ellipse cx="-24" rx="6.9" ry="9.8"/>
+            <ellipse cx="24" rx="6.9" ry="9.8"/>
+          </g>
+          <path id="mouth" fill="#702D34"/>
+        </g>
+        <path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+        <path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+        <g fill="#FFCE34">
+          <circle cy="5" r="5"/>
+          <circle cx="-33.5" cy="14.5" r="4.7"/>
+          <circle cx="33.5" cy="14.5" r="4.7"/>
+        </g>
+        <path fill="#3643A5" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+      </g>
+      <g>
+        <path id="leftArm" fill="#FFCB89"/>
+        <g id="leftSleeve" fill="#3578E8">
+          <path d="M-13 -7C-17 6 -14 20 0 21C14 20 17 6 13 -7Q0 -15 -13 -7Z"/>
+          <circle r="15"/>
+        </g>
+        <g id="leftHand" fill="#FFCB89">
+          <ellipse rx="11" ry="12"/>
+          <circle cx="8" cy="-2" r="4.8"/>
+        </g>
+      </g>
+      <g>
+        <path id="rightArm" fill="#FFCB89"/>
+        <g id="rightSleeve" fill="#3578E8">
+          <path d="M-13 -7C-17 6 -14 20 0 21C14 20 17 6 13 -7Q0 -15 -13 -7Z"/>
+          <circle r="15"/>
+        </g>
+        <g id="rightHand" fill="#FFCB89">
+          <ellipse rx="11" ry="12"/>
+          <circle cx="8" cy="-2" r="4.8"/>
+        </g>
+      </g>
+    </g>
+  <g id="basketBack">
+    <path fill="#AC4B23" fill-rule="evenodd" d="M-59 6A59 80 0 0 1 59 6H48A48 68 0 0 0-48 6Z"/>
+    <rect x="-73" y="-7" width="146" height="29" rx="10" fill="#A53B29"/>
+  </g>
+  <g id="squirrel">
+    <g id="tail">
+      <path d="M-4-10C-44 11-116-12-116-76C-116-133-37-132-56-78C-71-39-47-32-4-44Z" fill="#DF6126"/>
+      <path d="M-105-46Q-73-47-56-78C-37-132-116-133-116-76Q-115-56-105-46" fill="#FFDA91"/>
+    </g>
+    <ellipse cx="-4" cy="-46" rx="42" ry="45" fill="#F4852B"/>
+    <ellipse cx="2" cy="-44" rx="27" ry="34" fill="#FFE1A3"/>
+    <g fill="#CA5628"><ellipse cx="-24" cy="-8" rx="24" ry="10"/><ellipse cx="25" cy="-8" rx="24" ry="10"/></g>
+    <g id="squirrelHead">
+      <use href="#ear" transform="translate(-33 -134) rotate(-15)"/>
+      <use href="#ear" transform="translate(33 -134) rotate(15)"/>
+      <path d="M-57-108C-56-168 56-168 57-108Q59-66 0-66Q-59-66-57-108" fill="#FA8827"/>
+      <path fill="#CA5221" d="M-18-151Q-12-130-8-153Q-1-118 6-153Q14-132 18-151Q2-155-18-151"/>
+      <g id="muzzle">
+        <path fill="#FFE2A1" d="M-32-81C-32-101-13-99 0-95C13-99 32-101 32-81C32-65-32-65-32-81"/>
+        <g id="squirrelEyes" fill="#3A2032"><ellipse cx="-21" rx="5.7" ry="7.8"/><ellipse cx="21" rx="5.7" ry="7.8"/></g>
+        <path fill="#502638" d="M-7-95Q0-99 7-95Q9-92 0-87Q-9-92-7-95M-12-84Q-6-79 0-85Q6-79 12-84Q14-80 9-79Q3-77 0-81Q-10-75-12-84"/>
+      </g>
+    </g>
+  </g>
+  <use href="#apple" id="fruit0"/>
+  <use href="#apple" id="fruit1"/>
+  <use href="#apple" id="fruit2"/>
+  <g fill="#CC5E20">
+    <ellipse rx="11" ry="15" id="palmL"/>
+    <ellipse rx="11" ry="15" id="palmR"/>
+  </g>
+  <g id="basket">
+    <path fill="#E8842A" d="M-71 4H71L59 49Q56 60 43 60H-43Q-56 60-59 49Z"/>
+    <path fill="#FFBD46" d="M-53 4H-34L-27 60H-43ZM-9 4H9V60H-9ZM53 4H34L27 60H43Z"/>
+    <rect x="-77" y="-5" width="154" height="17" rx="8.5" fill="#B75621"/>
+    <rect x="-65" y="29" width="130" height="9" rx="4" fill="#DF7429"/>
+  </g>
+  <g id="grip"><use href="#leftHand"/></g>
+  <use href="#waterlily" transform="translate(94 508) rotate(0) scale(1.07 1.07)"/>
+  <use href="#reed" transform="translate(895 539) rotate(0) scale(1.32 1.32)"/>
+  <use href="#reed" transform="translate(947 552) rotate(-10) scale(1.43 1.43)"/>
+  <use href="#waterlily" transform="translate(768 502) rotate(0) scale(0.9 0.9)"/>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const duration=17.6;
+  const get = id => document.getElementById(id);
+  const set = (id,name,value) => get(id).setAttribute(name, value);
+  const tr = (id,value) => set(id,'transform',value);
+  const move = (id,x,y,a=0,s=1,sy=s) =>
+    tr(id,`translate(${x} ${y}) rotate(${a}) scale(${s} ${sy})`);
+  const visible = (id,on) => set(id,'display',on?'inline':'none');
+  const mix = (a,b,u) => a+(b-a)*u;
+  const clamp = v => Math.max(0,Math.min(1,v));
+  const ramp = (t,a,b) => clamp((t-a)/(b-a));
+  const ease = u => u*u*(3-2*u);
+  const step = (t,a,b) => ease(ramp(t,a,b));
+  const hold = (t,a,b,c,d) => step(t,a,b)-step(t,c,d);
+  const arc = u => 4*u*(1-u);
+  const bump = (t,a,b) => arc(step(t,a,b));
+  function keys(t,points) {
+    let [a,v] = points[0];
+    for (let i=1; i<points.length; i++) {
+      let [b,w] = points[i];
+      if (t<=b) return mix(v,w,step(t,a,b));
+      a=b; v=w;
+    }
+    return v;
+  }
+  function blink(t,...at) {
+    return 1 - .94*Math.max(0,...at.map(b=>hold(t,b-.11,b-.018,b+.018,b+.12)));
+  }
+
+  // Coordinates for hands are relative to the top of the crown.
+  function arm(side,[x,y]) {
+    const id=side<0?'left':'right', ax=side*36, ay=158;
+    const a=Math.atan2(ax-x,y-ay)*180/Math.PI;
+    const len=Math.hypot(x-ax,y-ay)||1;
+    const dx=9*(y-ay)/len, dy=9*(ax-x)/len;
+    const ex=(x+ax)/2, ey=(ay+y)/2+Math.min(9,len*.12);
+    set(id+'Arm','d',`M${ax+dx} ${ay+dy} Q${ex+dx} ${ey+dy} ${x+dx} ${y+dy}
+        L${x-dx} ${y-dy} Q${ex-dx} ${ey-dy} ${ax-dx} ${ay-dy}Z`);
+    move(id+'Sleeve',ax,ay,a);
+    move(id+'Hand',x,y,a,side,1);
+  }
+  function pose({x,y,s,tilt=0,look=0,down=0,eyes=1,smile=.55,
+                 left=[-67,190],right=[67,190],stride=0,breath=0}) {
+    move('princess',x,y,0,s);
+    const nod = `translate(0 ${breath}) rotate(${tilt} 0 141)`;
+    tr('hair',nod); tr('head',nod);
+    move('look',look,down);
+    move('eyes',0,101,0,1,eyes);
+    const w=9+5*smile, y0=123-2*smile, depth=1+12*smile;
+    set('mouth','d',`M${-w} ${y0} q${w} ${depth} ${2*w} 0 a1.9 1.9 0 0 1 2.8 2.6
+       Q0 ${y0+depth+5} ${-w-2.8} ${y0+2.6} a1.9 1.9 0 0 1 2.8 -2.6Z`);
+    move('shoeL',-8*stride,-10*Math.max(0,stride));
+    move('shoeR', 8*stride, 10*Math.min(0,stride));
+    arm(-1,left); arm(1,right);
+  }
+
+  const wave = (t,n=1,offset=0) => Math.sin(2*Math.PI*(t*n/duration+offset));
+  const at = (t,poses) => [1,2].map(j=>keys(t,poses.map(p=>[p[0],p[j]])));
+  // Each leaf sinks once the squirrel pushes off. Ripples linger in
+  // the space it used to occupy, including the last gap beside the pier.
+  const landings=[[151,231],[405,238],[187,404],[408,456],[605,362]];
+  const leaps=[[1.07,2.13],[6.86,7.95],[9.64,10.65],[12.16,13.28]];
+  function ellipse(rx,ry) {
+    return 'M'+(-rx)+' 0a'+rx+' '+ry+' 0 1 0 '+2*rx+' 0a'+rx+' '+ry+' 0 1 0 '+(-2*rx)+' 0';
+  }
+  function water(t,i) {
+    const [x,y]=landings[i];
+    const local=(t-leaps[i][0])*(i===0 ? .53 : 1);
+    const sink=step(local,.03,i===0?1.48:.81);
+    const tap=i?bump(t,leaps[i-1][1]-.09,leaps[i-1][1]+.33):0;
+    const bob=2*wave(t,8,i*.15)+8*tap;
+    move('pad'+i,x,y+5);
+    move('leaf'+i,6*sink,bob+9*sink,8*sink-3*tap,1-sink,1-sink);
+    visible('leaf'+i,sink<1);
+    for(let j=0;j<2;j++) {
+      const a=ramp(local,.27+j*.38,2.26+j*.38);
+      const id=(j?'ring':'wake')+i;
+      visible(id,a>0&&a<1);
+      const w=30+85*ease(a),h=w*.31,thick=5*arc(a);
+      set(id,'d',ellipse(w,h)+ellipse(w-2*thick,h-thick));
+    }
+    for(let j=0;j<5;j++) {
+      const z=ramp(local,.19+.048*j,.85+.056*j);
+      const p=(j-2)*.5;
+      move('drop'+i+j,p*(44+44*z),5-arc(z)*(65-26*Math.abs(p)),34*p,arc(z));
+    }
+    return bob;
+  }
+  function draw(t) {
+    const k=p=>keys(t,p);
+    move('ripples',19*wave(t,2),0);
+    const rest=landings.map(([x,y],i)=>[x,y+(i<4?water(t,i):0)]);
+    let [sx,sy]=rest[0],flight=0,squat=0;
+    for(const [i,[a,b]] of leaps.entries()) {
+      const u=ramp(t,a,b);
+      const [x,y]=rest[i+1];
+      sx=mix(sx,x,u); sy=mix(sy,y,u)-[55,75,74,82][i]*arc(u);
+      flight+=arc(u);
+      squat+=bump(t,a-.29,a+.02)+bump(t,b-.04,b+.39);
+    }
+
+    // The first look is towards the empty basket. The glance back at the
+    // disappearing leaf and down at the remaining apples interrupts the leap.
+    const ready=hold(t,2.46,3.14,3.3,3.91);
+    const check=hold(t,3.02,3.79,5.47,6.38);
+    const left=hold(t,3.39,4.19,8.88,9.49);
+    const direction=1-2*left;
+    const reach1=hold(t,7.98,8.34,8.38,8.97);
+    const reach2=hold(t,10.65,11.07,11.11,11.9);
+    const bend=reach1+reach2;
+    const done=step(t,14.67,15.44);
+    const cheer=bump(t,15.63,16.4)+.6*bump(t,16.47,17.05);
+    sx+=42*ready+10*(reach2-reach1);
+    sy-=26*cheer;
+    const h=.93-.09*squat-.065*ready-.07*bend;
+    move('squirrel',sx,sy,0,.93+.04*squat,h);
+    move('tail',0,0,(7*wave(t,7)+12*flight)*direction,direction,1);
+    const turn=direction*(6+5*ready)+3*bend;
+    tr('squirrelHead','translate('+[8*direction-16*hold(t,10.86,11.43,13.79,14.36),5*bend+3*check]+') rotate('+turn+' 0 -90)');
+    move('muzzle',10*direction,-4+4*bend+4*check);
+    move('squirrelEyes',0,-110,0,1,blink(t,.73,2.24,3.73,5.51,8.17,9.68,11.12,13.46,15.83));
+
+    const basketLift=step(t,15.19,16.01);
+    const bx=749-48*ready-15*check+5*basketLift,by=294-18*ready+12*check-24*basketLift-4*cheer;
+    for(const id of ['basketBack','basket'])move(id,bx,by);
+    const gather1=step(t,8.37,9.02),gather2=step(t,11.06,11.93);
+    const give=[];
+    for(let i=0;i<3;i++) {
+      const throwTime=13.46+(2-i)*.47;
+      const u=ramp(t,throwTime,throwTime+.64);
+      give.push(u);
+      let ax=sx+[8*direction-23*gather1,8*direction+23,54][i];
+      let ay=sy+[-33,-33,-65][i]*h;
+      const lift=i===1?gather1:i===2?gather2:1;
+      if(i) {
+        const [x,y]=rest[i+1];
+        ax=mix(x+(i===1?-59:58),ax,lift);
+        ay=mix(y-23,ay,lift)-24*arc(lift);
+      }
+      const cx=bx+[0,31,-31][i],cy=by+[-51,-13,-13][i];
+      move('fruit'+i,mix(ax,cx,u),mix(ay,cy,u)-arc(u)*97,
+        [4,17,3][i]+u*360-17*flight+((i===1||i===2)?12*bump(t,4.78+i*.48,5.59+i*.48):0),.9);
+    }
+    const toss=Math.max(...give.map(arc));
+    const raise=done*cheer;
+    const full=gather2*(1-give[2]);
+    const paws=1-give[0];
+    move('palmL',sx-33-9*gather1-10*reach1-12*raise,
+         sy-34+6*reach1-8*toss-21*raise,24);
+    move('palmR',sx+34+11*gather1*paws+15*full+9*reach2+14*raise,
+         sy-34-14*full-12*toss-27*raise,-23);
+
+    const joy=step(t,12.4,13.48);
+    const catchIt=bump(t,13.44,14.17)+bump(t,14.17,14.78);
+    const stop=hold(t,2.89,3.47,5.75,6.88);
+    const nod=bump(t,15.4,16.2)+.7*bump(t,16.46,17.14);
+    const px=832-21*ready-11*stop+4*basketLift,py=30+4*stop-3*cheer,s=1.21;
+    const grip=[(bx+36-px)/s,(by-55-py)/s];
+    pose({x:px,y:py,s,look:-9+3*joy,down:1+6*clamp((sy-220)/180)-4*catchIt+6*hold(t,4.28,4.93,6.4,7.64),
+      tilt:k([[0,-5],[1.78,-9],[3.07,1],[3.79,-10],[4.63,3],[5.82,-11],[7.98,-11],
+        [10.68,-6],[12.35,-9],[13.42,-1],[14.96,-7],[15.66,-2]])+4*nod,
+      eyes:blink(t,.85,2.27,4.84,6.71,8.12,10.84,12.09,13.71,15.55,16.83)*(1+.24*stop),
+      smile:.6-.73*stop-.24*bend+.43*joy,breath:wave(t,6)+3*nod,
+      left:grip,right:at(t,[[0,66,187],[1.32,72,145],[2.46,70,169],[3.72,40,128],
+        [5.77,39,133],[6.88,45,145],[8.26,65,189],[10.72,52,166],[12.3,64,177],
+        [13.18,82,133],[14.2,67,162],[15.1,48,144],[15.9,80,108],[16.4,70,134],[17.3,65,158]])});
+    move('grip',px,py,0,s);
+  }
+
+  // Advance only while this page is visible, including when embedded in the app.
+  let origin=performance.now(), hiddenAt=document.hidden ? origin : null;
+  let handle;
+  function frame() {
+    draw(((performance.now()-origin)/1000)%duration);
+    handle=requestAnimationFrame(frame);
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden) {
+      hiddenAt=performance.now();
+      cancelAnimationFrame(handle);
+    } else if(hiddenAt!==null) {
+      origin+=performance.now()-hiddenAt;
+      hiddenAt=null;
+      frame();
+    }
+  });
+  draw(0);
+  if(hiddenAt===null) handle=requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
