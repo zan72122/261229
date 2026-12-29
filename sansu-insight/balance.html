@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>てんびん</title>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+body {
+  margin:0; color:#27476e;
+  font-family:"Hiragino Maru Gothic ProN",ui-rounded,"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation;
+}
+svg {display:block; overflow:visible; stroke-linecap:round; stroke-linejoin:round}
+a {text-decoration:none; color:inherit}
+html,body {height:100%; overflow:hidden}
+body {display:grid; grid-template-rows:clamp(52px,7.8vh,82px) minmax(0,1fr)}
+header {
+  position:relative; z-index:1; display:flex; justify-content:center; align-items:center;
+  color:white; background:linear-gradient(#8878eb,#7164d9); border-bottom:3px solid #6154c1;
+  box-shadow:0 2px #ffffff66,0 5px 12px #394f9422;
+}
+h1 {
+  display:flex; align-items:center; gap:.52em; margin:0;
+  font-size:min(clamp(24px,3.75vh,38px),5.4vw); font-weight:900; letter-spacing:.055em;
+  line-height:1; -webkit-text-stroke:.025em; text-shadow:0 3px #5848ba;
+}
+h1 svg {width:1em; height:1.2em}
+h1 svg:last-child {transform:scaleX(-1)}
+#progress {position:absolute; left:max(2.8vw,env(safe-area-inset-left)); width:min(23vw,23vh)}
+header a {
+  position:absolute; right:max(2.4vw,env(safe-area-inset-right)); padding:5px 9px;
+  background:#5246b154; border-radius:40%; box-shadow:inset 0 2px 2px #4e43ae66,0 1px #ad9cff;
+}
+header a svg {width:clamp(31px,4vh,42px)}
+header a:active {transform:translateY(2px)}
+main {position:relative; overflow:hidden}
+#stage {width:100%; height:100%}
+[role=button] {cursor:pointer; outline:none}
+[role=button]:focus-visible {outline:4px solid #8553e9; outline-offset:2px}
+[aria-disabled=true] {cursor:default}
+#actions {
+  position:absolute; left:0; right:0; bottom:max(4%,env(safe-area-inset-bottom));
+  display:flex; justify-content:center; gap:clamp(18px,5vw,64px); pointer-events:none;
+  font-size:min(4vh,5vw,40px);
+}
+button {
+  --top:#9783ff; --bottom:#7060df; --base:#5645b6;
+  pointer-events:auto; cursor:pointer; border:.135em solid white; color:white;
+  font:inherit; font-weight:900; letter-spacing:.06em; line-height:1;
+  min-width:7.4em; min-height:2.52em; padding:.35em 1.1em; border-radius:2em;
+  display:flex; align-items:center; justify-content:center; gap:.4em;
+  background:linear-gradient(var(--top),var(--bottom)); text-shadow:0 .08em var(--base);
+  box-shadow:inset 0 .1em #ffffff44,0 .17em var(--base),0 .24em white,0 .4em .2em #4d44983b;
+  -webkit-text-stroke:.026em;
+}
+button svg {width:1em; height:1em; fill:white}
+button:active,button[aria-pressed=true] {transform:translateY(.13em); box-shadow:0 .07em var(--base),0 .12em white}
+button:disabled {cursor:default; filter:saturate(.48); opacity:.78}
+button[hidden], [hidden] {display:none !important}
+#advance {--top:#ffac55; --bottom:#ff7952; --base:#d95339; animation:pop .44s both}
+#party {pointer-events:none}
+.confetti {animation:fly 1.42s cubic-bezier(.15,.6,.33,1) both}
+.prize {animation:pop .58s both}
+.pop {transform-box:fill-box; transform-origin:center; animation:pop .28s ease-out}
+@keyframes pop {0% {transform:scale(.35)} 65% {transform:scale(1.07)} 100% {transform:scale(1)}}
+@keyframes fly {
+  0% {transform:scale(0)}
+  36% {transform:translate(var(--x),var(--y)) rotate(70deg) scale(1)}
+  100% {transform:translate(var(--end),var(--fall)) rotate(210deg) scale(0)}
+}
+@media (prefers-reduced-motion:reduce) {
+  * {animation-duration:.01ms !important; transition-duration:.01ms !important; animation-iteration-count:1 !important}
+  .confetti {display:none}
+}
+main {background:linear-gradient(#908fe6,#a9c7fe 46%,#d8e8ff 83%,#f4dcff)}
+#answer {--top:#ffb352; --bottom:#fa8051; --base:#d05d42}
+#answer[aria-pressed=true] {box-shadow:0 0 0 .14em #ffcd52,0 0 26px white}
+[data-box] .badge {font:900 30px ui-rounded,"Arial Rounded MT Bold",sans-serif; fill:white; stroke:white; stroke-width:.7px}
+.lift {transform:translateY(-11px)}
+.halo {opacity:.88; animation:pulse .72s infinite alternate}
+.choosing .pick {animation:float .78s infinite alternate ease-in-out}
+.feather {animation:drift 1.45s ease-in-out both}
+@keyframes drift {0% {transform:translateY(-44px) scale(.25)} 50% {transform:translate(-24px,-136px) rotate(-24deg)} 100% {transform:translate(38px,-64px) rotate(24deg)}}
+@keyframes pulse {to {opacity:.46}}
+@keyframes float {to {transform:translateY(-8px)}}
+.sling .plus {opacity:.5}
+.sling.ready .plus {opacity:1}
+.sling.ready .rim {fill:#fff9b8; opacity:.64}
+[data-sling] {cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <svg id="progress" viewBox="0 0 180 30" role="img"></svg>
+  <h1>
+    <svg viewBox="0 0 34 40" aria-hidden="true"><use href="#glints"/></svg>
+    てんびん
+    <svg viewBox="0 0 34 40" aria-hidden="true"><use href="#glints"/></svg>
+  </h1>
+  <a href="index.html" aria-label="もどる">
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+      <path fill="white" d="M5 16L18 5 31 16V30Q31 33 28 33H22V21H14V33H8Q5 33 5 30Z"/>
+      <path stroke="white" stroke-width="4" fill="none" d="M2 17L18 3 34 17"/>
+    </svg>
+  </a>
+</header>
+<main>
+<svg id="stage" viewBox="0 0 1180 756" aria-label="てんびん">
+  <defs>
+    <linearGradient id="gold" x2=".16" y2="1">
+      <stop stop-color="#fff999"/><stop offset=".48" stop-color="#ffdf4e"/><stop offset="1" stop-color="#ffae29"/>
+    </linearGradient>
+    <linearGradient id="cloud" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#e4f3ff"/>
+    </linearGradient>
+    <path id="spark" d="M0-16Q2-2 12 0Q2 2 0 16Q-2 2-12 0Q-2-2 0-16"/>
+    <g id="star">
+      <path d="M-5-19Q0-29 5-19L10-10 21-8Q31-7 23 1L16 8 18 19Q20 29 10 24L0 19-10 24Q-20 29-18 19L-16 8-23 1Q-31-7-21-8L-10-10Z"
+        fill="url(#gold)" stroke="#ed9032" stroke-width="2"/>
+      <path d="M-6-11L-2-19M-20-4L-14-5" fill="none" stroke="white" stroke-width="3.5"/>
+    </g>
+    <g id="puff">
+      <path d="M-104 0C-113 0-118-18-93-22Q-87-48-57-42C-48-93 31-98 45-48Q79-55 85-25C111-29 126-1 104 0Z" fill="url(#cloud)"/>
+      <path d="M-95-15Q-84-46-56-33Q-42-75 0-71Q-45-86-57-42Q-88-49-95-15" fill="white"/>
+    </g>
+    <g id="glints">
+      <use href="#spark" x="12" y="16" fill="#ffe356"/>
+      <use href="#spark" transform="translate(27 30) scale(.53)" fill="#fff9c7"/>
+    </g>
+    <linearGradient id="milk" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#f3f5ff"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fffbb7"/><stop offset=".52" stop-color="#fff9b5" stop-opacity=".8"/><stop offset="1" stop-color="#fffad1" stop-opacity="0"/>
+    </radialGradient>
+    <g id="medal">
+      <circle r="148" fill="url(#light)"/>
+      <use href="#star" transform="rotate(-7) scale(2.65)" stroke="white" stroke-width="5"/>
+      <g fill="#663f3e"><ellipse cx="-19" cy="-3" rx="5" ry="8"/><ellipse cx="19" cy="-3" rx="5" ry="8"/></g>
+      <g fill="#ff9284"><ellipse cx="-26" cy="9" rx="8" ry="5"/><ellipse cx="26" cy="9" rx="8" ry="5"/></g>
+      <path d="M-8 9Q0 21 8 9" fill="none" stroke="#663f3e" stroke-width="4"/>
+      <use href="#spark" x="-81" y="-29" fill="white"/><use href="#spark" x="77" y="20" fill="white"/>
+    </g>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#fff7a1"/><stop offset=".48" stop-color="#ffca49"/><stop offset="1" stop-color="#ed8e32"/>
+    </linearGradient>
+    <linearGradient id="marine" x2=".1" y2="1">
+      <stop stop-color="#67eae4"/><stop offset=".55" stop-color="#28bfca"/><stop offset="1" stop-color="#3499c6"/>
+    </linearGradient>
+    <g id="scaleBase" stroke="#3e5283" stroke-width="5">
+      <path d="M-20-12H20Q15 153 58 206H-58Q-15 153-20-12Z" fill="url(#marine)"/>
+      <path d="M-9 33Q-9 143-29 184" fill="none" stroke="#9ff9f1" stroke-width="9"/>
+      <rect x="-59" y="186" width="118" height="30" rx="15" fill="url(#brass)" stroke="#ae633b"/>
+      <rect x="-106" y="207" width="212" height="42" rx="21" fill="url(#marine)"/>
+      <path d="M-80 218H35" stroke="#b6fff4" stroke-width="7"/>
+      <rect x="-117" y="237" width="234" height="18" rx="9" fill="url(#brass)" stroke="#ae633b"/>
+    </g>
+    <g id="pivot">
+      <circle r="44" fill="url(#brass)" stroke="#a96042" stroke-width="5"/>
+      <circle r="33" fill="url(#marine)" stroke="#af6841" stroke-width="3"/>
+      <use href="#star" transform="scale(.9)"/>
+    </g>
+    <g id="bowl" stroke="#aa5b38" stroke-width="5">
+      <path d="M-191 0Q-173 46-110 46H110Q173 46 191 0Z" fill="url(#brass)"/>
+      <path d="M-157 20Q-140 34-91 34H-11" stroke="#ffe791" stroke-width="7" fill="none"/>
+      <rect x="-198" y="-6" width="396" height="19" rx="9.5" fill="url(#brass)"/>
+    </g>
+    <linearGradient id="ruby" x2="0" y2="1">
+      <stop stop-color="#ffaaa0"/><stop offset=".48" stop-color="#ff7562"/><stop offset="1" stop-color="#e24747"/>
+    </linearGradient>
+    <g id="chestBase" stroke="#8c4544" stroke-width="3">
+      <rect x="-51" y="-45" width="102" height="44" rx="6" fill="url(#ruby)"/>
+      <path d="M-48-16H48" stroke="#c93c45" stroke-width="2"/>
+      <path d="M-45-41V-8M45-41V-8" stroke="#ffc04c" stroke-width="10"/>
+      <rect x="-53" y="-11" width="106" height="11" rx="4" fill="url(#brass)"/>
+    </g>
+    <g id="lid" stroke="#8c4544" stroke-width="3">
+      <path d="M-54-39V-55Q-54-80-31-80H31Q54-80 54-55V-39Z" fill="url(#ruby)"/>
+      <path d="M-46-46V-57Q-46-73-36-75M46-46V-57Q46-73 36-75" fill="none" stroke="#ffda55" stroke-width="10"/>
+      <path d="M-25-71H8" stroke="#ffcec1" stroke-width="5"/>
+      <rect x="-55" y="-51" width="110" height="14" rx="4" fill="url(#brass)"/>
+      <rect x="-14" y="-54" width="28" height="30" rx="6" fill="url(#gold)"/>
+      <path d="M-3-39A5 5 0 1 1 3-39L5-31H-5Z" fill="#6f3f46" stroke="none"/>
+    </g>
+    <g id="chest"><use href="#chestBase"/><use href="#lid"/></g>
+    <g id="token" fill="none" stroke-width="4" stroke="currentColor">
+      <path d="M0-18V17M-12 17H12M-22-11H22"/>
+      <path d="M-19-11L-28 7H-10ZM19-11L10 7H28Z" stroke-width="2.5"/>
+      <path d="M-28 7Q-19 21-10 7ZM10 7Q19 21 28 7Z" fill="currentColor" stroke-width="2"/>
+      <circle cy="-11" r="4" fill="currentColor"/>
+    </g>
+    <g id="feather">
+      <path d="M-17 17Q-24-14-5-26L-4-17 1-29Q10-36 25-36L23-16 12-9 22-11Q21 9-17 17Z" fill="white" stroke="#86aad6" stroke-width="3"/>
+      <path d="M-25 26L13-20" stroke="#91b2e1" stroke-width="3"/>
+    </g>
+    <g id="open">
+      <path d="M-53-46V-86Q-53-95-43-95H43Q53-95 53-86V-46Z" fill="#924b4e" stroke="#8d413b" stroke-width="5"/>
+      <rect x="-44" y="-88" width="88" height="36" rx="6" fill="#683541" stroke="#ffc047" stroke-width="4"/>
+      <rect x="-51" y="-55" width="102" height="28" rx="8" fill="#572740" stroke="#ffc552" stroke-width="6"/>
+      <use href="#chestBase"/>
+      <rect x="-53" y="-47" width="106" height="11" rx="4" fill="url(#brass)" stroke="#8c4544" stroke-width="3"/>
+    </g>
+  </defs>
+  <g aria-hidden="true">
+    <g id="stardust" fill="white"></g>
+    <g transform="translate(98 94) rotate(-16)">
+      <circle r="100" fill="url(#light)" opacity=".54"/>
+      <path d="M8-52Q17-53 12-41A45 45 0 0 0 47 23Q54 23 48 31A55 55 0 1 1 8-52Z" fill="url(#gold)" stroke="#f0a542" stroke-width="3"/>
+      <path d="M-44-14Q-37-36-13-42" fill="none" stroke="#fff8ca" stroke-width="6"/>
+      <use href="#star" transform="translate(37 -17) scale(.56)"/>
+    </g>
+    <path d="M1097 86Q1170 6 1302 11" stroke="#ffa6cc" stroke-width="13" fill="none"/>
+    <path d="M1097 99Q1170 19 1302 24" stroke="#ffebb4" stroke-width="13" fill="none"/>
+    <path d="M1097 112Q1170 32 1302 37" stroke="#83ede1" stroke-width="13" fill="none"/>
+    <use href="#star" transform="translate(1091 109) rotate(13) scale(1.66)"/>
+    <use href="#puff" transform="translate(10 288) scale(1.4)" opacity=".8"/>
+    <use href="#puff" transform="translate(1170 338) scale(1.2)" opacity=".74"/>
+    <path d="M-900 470H-130Q-11 322 75 450Q180 362 222 458Q300 414 381 462Q535 385 604 478Q701 386 787 460Q889 386 991 460Q1132 321 1280 421H2080V1300H-900Z" fill="#edf1ff"/>
+    <path d="M-900 612H-150Q-68 482 44 583Q118 523 196 637Q275 575 358 630Q492 541 591 655Q717 515 838 630Q928 575 1010 627Q1085 536 1157 572Q1210 470 1380 586H2080V1300H-900Z" fill="#fffbff"/>
+    <path d="M-900 724H-132Q-56 590 24 669Q104 603 200 723Q311 659 367 751Q476 699 581 757Q684 693 803 746Q898 640 974 708Q1040 628 1098 688Q1200 559 1328 668H2080V1300H-900Z" fill="#e8e7ff"/>
+    <use href="#star" transform="translate(140 667) rotate(-14) scale(.68)"/>
+    <use href="#star" transform="translate(1020 694) rotate(16) scale(.69)"/>
+    <use href="#spark" x="217" y="702" fill="#ffde68"/>
+  </g>
+  <g id="remaining" transform="translate(590 49)" role="img"></g>
+  <g id="machine" transform="translate(590 156)">
+    <ellipse cy="266" rx="144" ry="15" fill="#7769bb" opacity=".23"/>
+    <use href="#scaleBase"/>
+    <g id="beam">
+      <rect x="-328" y="-13" width="656" height="26" rx="13" fill="url(#brass)" stroke="#a6613b" stroke-width="5"/>
+      <path d="M-308-5H308" stroke="#fff1a5" stroke-width="5"/>
+    </g>
+    <use href="#pivot"/>
+    <g id="left"></g>
+    <g id="right"></g>
+  </g>
+  <g id="rack">
+    <rect x="52" y="466" width="1076" height="153" rx="37" fill="#a8ade7" stroke="#8182d0" stroke-width="4"/>
+    <rect x="52" y="458" width="1076" height="152" rx="37" fill="url(#milk)" stroke="#8588d5" stroke-width="4"/>
+    <g id="shelf"></g>
+  </g>
+  <g id="party" aria-hidden="true"></g>
+</svg>
+<div id="actions">
+  <button id="weigh"><svg viewBox="-32 -30 64 60"><use href="#token"/></svg>はかる</button>
+  <button id="answer">こたえ</button>
+  <button id="advance" hidden></button>
+</div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const copy = data => JSON.parse(JSON.stringify(data));
+const times = (n,fn) => Array.from({length:n}, (_,i)=>fn(i)).join('');
+const actions = [...document.querySelectorAll('#actions button:not(#advance)')];
+const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const pause = ms => new Promise(resolve=>setTimeout(resolve, ms));
+let index = 0, phase = 'play';
+
+function bind(selector, act) {
+  document.querySelectorAll(selector).forEach(el=>{
+    el.setAttribute('role','button');
+    el.setAttribute('tabindex','0');
+    el.onclick = () => act(el);
+    el.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (!e.repeat) act(el);
+      }
+    };
+  });
+}
+
+function progress(done) {
+  $('progress').setAttribute('aria-label',(index+1)+'もんめ');
+  $('progress').innerHTML = times(rounds.length, i=>{
+    const x=15+30*i;
+    if (i<index || (done && i===index)) return `<use href="#star" transform="translate(${x} 14) scale(.43)"/>`;
+    return `<g transform="translate(${x} 15)">
+      <circle r="${i===index?11:8}" cy="2" fill="#5744b5"/>
+      <circle r="${i===index?10.5:7.5}" fill="${i===index?'url(#gold)':'#b3a9f6'}" stroke="${i===index?'white':'none'}" stroke-width="2"/>
+    </g>`;
+  });
+}
+
+function start(next) {
+  index=next;
+  phase='play';
+  $('advance').hidden=true;
+  actions.forEach(button=>button.hidden=false);
+  $('party').replaceChildren();
+  progress(false);
+  reset();
+}
+
+function celebrate(x,y) {
+  phase='won';
+  progress(true);
+  actions.forEach(button=>button.hidden=true);
+  const last=index===rounds.length-1;
+  $('advance').innerHTML=last
+    ? '<svg viewBox="0 0 32 32"><path d="M15 5A11 11 0 1 1 5 16M10 1L16 5 11 11" fill="none" stroke="white" stroke-width="4"/></svg>もういちど'
+    : 'つぎ<svg viewBox="0 0 32 32"><path d="M4 16H27L17 5M27 16L17 27" fill="none" stroke="white" stroke-width="5"/></svg>';
+  $('advance').hidden=false;
+  const bits=times(42,i=>{
+    const a=i*2.4, r=155+(i%8)*38, dx=Math.cos(a)*r, dy=Math.sin(a)*r*.79-60;
+    const shape=i%3===0 ? '<use href="#star" transform="scale(.55)"/>'
+      : `<${i%3===1?'use href="#spark"':'rect x="-5" width="11" height="24" rx="3"'} fill="${['#ff7090','#ffffff','#fff775','#63e5ca','#afa3ff'][i%5]}"/>`;
+    return `<g class="confetti" style="--x:${dx}px;--y:${dy}px;--end:${dx*1.3}px;--fall:${dy+275}px;animation-delay:${i%6*31}ms">${shape}</g>`;
+  });
+  $('party').innerHTML=`<g transform="translate(${x} ${y})">
+      <g class="prize"><use href="#medal"/></g>${bits}</g>`;
+}
+$('advance').onclick=()=>start((index+1)%rounds.length);
+
+const ids=Array.from({length:8},(_,i)=>i);
+// 軽い箱を2、重い箱を3とし、左右の個数が異なる操作も同じ式で量る。
+function compare(heavy,l,r) {
+  const sum=pan=>pan.reduce((s,id)=>s+(id===heavy?3:2),0);
+  return Math.sign(sum(l)-sum(r));
+}
+
+// 4対4から始める場合と3対3から始める場合の、2回後に残る候補。
+function candidates(heavy,n) {
+  const a=ids.slice(0,n), b=ids.slice(n,2*n);
+  const first=compare(heavy,a,b);
+  const group=first>0?a:first<0?b:ids.slice(2*n);
+  const second=compare(heavy,[group[0]],[group[1]]);
+  return second>0?[group[0]]:second<0?[group[1]]:group.slice(2);
+}
+function drawRounds() {
+  const normal=[], trap=[];
+  for (const h of ids) {
+    const smart=candidates(h,3), simple=candidates(h,4);
+    if (smart.length!==1 || smart[0]!==h || !simple.includes(h)) throw Error('候補の検証に失敗');
+    (simple.length===1?normal:trap).push(h);
+  }
+  if (normal.length<3 || trap.length<3) throw Error('てんびんの採択数が不足');
+  const pick=pool=>pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+  return [0,1,2].flatMap(pair=>[
+    {kind:'normal',pair,heavy:pick(normal)}, {kind:'trap',pair,heavy:pick(trap)}
+  ]);
+}
+
+let rounds=drawRounds();
+let pans, selected, history, tilt, answer;
+const position=()=>({
+  ...pans, selected, history, tilt, answer, remaining:2-history.length
+});
+function reset() {
+  if (index===0 && history) rounds=drawRounds();
+  pans={left:[],right:[]};
+  selected=answer=null;
+  history=[];
+  tilt=null;
+  draw();
+}
+
+$('stardust').innerHTML=times(73,i=>{
+  const x=(i*319+6)%1360-90,y=(i*179+42)%430;
+  return i%5===0?`<use href="#spark" transform="translate(${x} ${y}) scale(.67)"/>`
+    : `<circle cx="${x}" cy="${y}" r="${i%3+1}" opacity=".77"/>`;
+});
+function box(id,x,y,scale) {
+  const active=id===selected, opening=answer===id;
+  const lit=active || phase==='answer';
+  return `<g transform="translate(${x} ${y}) scale(${scale})" data-box="${id}" aria-label="${id+1}ばん">
+    <g class="${active?'lift':'pick'}">
+      ${lit?'<ellipse class="halo" cy="-45" rx="72" ry="81" fill="url(#light)"/>':''}
+      <use href="${opening?'#open':'#chest'}"/>
+      <g transform="translate(0 -84)">
+        <circle r="22" fill="#465399" stroke="white" stroke-width="4"/>
+        <text text-anchor="middle" y="10.5" class="badge">${id+1}</text>
+      </g>
+      ${opening?(phase==='empty'?'<g class="feather"><use href="#feather"/></g>':
+         '<use href="#star" transform="translate(0 -51) scale(.75)"/>'):''}
+      <rect x="-56" y="-104" width="112" height="108" fill="transparent"/>
+    </g>
+  </g>`;
+}
+
+function drawPan(side) {
+  const contents=pans[side], ready=selected!==null;
+  const items=contents.map((id,i)=>{
+    const count=Math.min(4,contents.length-4*Math.floor(i/4));
+    return box(id,(i%4-(count-1)/2)*94,i<4?-5:-94,.8);
+  }).join('');
+  $(side).innerHTML=`<g class="sling ${ready?'ready':''}">
+    <path d="M-180 190L0 0 180 190" fill="none" stroke="#92513b" stroke-width="10"/>
+    <path d="M-180 190L0 0 180 190" fill="none" stroke="#ffd662" stroke-width="5"/>
+    <circle r="14" stroke="#a66741" stroke-width="4" fill="url(#brass)"/>
+    <ellipse class="rim" cy="182" rx="192" ry="21" fill="#d68333"/>
+    ${!contents.length?`<g class="plus" transform="translate(0 119)">
+      <circle r="33" fill="white"/><path d="M-15 0H15M0-15V15" stroke="#736ccd" stroke-width="9"/>
+    </g>`:''}
+    <use href="#bowl" y="190"/>
+    <rect data-sling="${side}" x="-205" y="29" width="410" height="151" fill="transparent"/>
+    <rect data-pan="${side}" x="-205" y="180" width="410" height="60" fill="transparent"
+      aria-label="${side==='left'?'ひだり':'みぎ'}の さら"/>
+  </g><g transform="translate(0 190)">${items}</g>`;
+}
+
+// 皿は常に水平に保ち、梁の両端に沿って動かす。
+function angle(deg) {
+  const a=deg*Math.PI/180;
+  $('beam').setAttribute('transform',`rotate(${deg})`);
+  for (const [side,arm] of [['left',-318],['right',318]]) {
+    $(side).setAttribute('transform',`translate(${arm*Math.cos(a)} ${arm*Math.sin(a)})`);
+  }
+}
+function draw() {
+  const left=2-history.length;
+  $('remaining').setAttribute('aria-label','あと'+left+'かい');
+  $('remaining').innerHTML=`<rect x="-89" y="-31" width="178" height="62" rx="31" fill="#655cb6" stroke="#c8c6ff" stroke-width="3"/>
+    ${times(2,i=>`<use href="#token" x="${i*78-39}" color="${i<left?'#ffe875':'#958bd8'}"/>`)}`;
+  const on=[...pans.left,...pans.right];
+  $('stage').classList.toggle('choosing',phase==='answer');
+  $('shelf').innerHTML=ids.map(id=>{
+    const cx=128+132*id;
+    return `<ellipse cx="${cx}" cy="587" rx="56" ry="11" fill="#d9dbf4"/>
+      ${on.includes(id)?'':box(id,cx,587,1.02)}`;
+  }).join('');
+  drawPan('left');
+  drawPan('right');
+  angle(-9*(tilt||0));
+  $('weigh').disabled=phase!=='play' || left===0 || !on.length;
+  $('answer').disabled=!['play','answer'].includes(phase);
+  $('answer').setAttribute('aria-pressed',String(phase==='answer'));
+  bind('[data-box]',el=>choose(Number(el.dataset.box)));
+  bind('[data-pan]',el=>{
+    if (phase!=='play' || selected===null) return;
+    pans[el.dataset.pan].push(selected);
+    selected=tilt=null;
+    draw();
+  });
+  for (const el of document.querySelectorAll('[data-sling]')) {
+    el.onclick=$(el.dataset.sling).querySelector('[data-pan]').onclick;
+  }
+}
+
+function choose(id) {
+  if (phase==='answer') return submit(id);
+  if (phase!=='play') return;
+  const pan=Object.values(pans).find(arr=>arr.includes(id));
+  if (pan) {
+    pan.splice(pan.indexOf(id),1);
+    selected=tilt=null;
+  } else {
+    selected=selected===id?null:id;
+  }
+  draw();
+}
+
+$('weigh').onclick=()=>{
+  if (phase!=='play' || history.length>=2 || !(pans.left.length+pans.right.length)) return;
+  phase='weighing';
+  selected=null;
+  const outcome=compare(rounds[index].heavy,pans.left,pans.right);
+  history.push(copy({...pans,outcome}));
+  const from=-9*(tilt||0), to=-9*outcome;
+  draw();
+  const begin=performance.now(), duration=reduced?60:850;
+  function swing(now) {
+    const t=Math.max(0,Math.min(1,(now-begin)/duration));
+    const wobble=Math.sin(t*Math.PI*3)*(1-t)*(outcome?2:5);
+    angle(from+(to-from)*(1-(1-t)**3)+wobble);
+    if (t<1) return requestAnimationFrame(swing);
+    tilt=outcome;
+    phase='play';
+    draw();
+  }
+  requestAnimationFrame(swing);
+};
+
+$('answer').onclick=()=>{
+  if (phase!=='play' && phase!=='answer') return;
+  selected=null;
+  phase=phase==='answer'?'play':'answer';
+  draw();
+};
+
+async function submit(id) {
+  answer=id;
+  if (id===rounds[index].heavy) {
+    celebrate(590,276);
+    draw();
+    return;
+  }
+  // 空箱から羽が出る。量った回数と配置を保ったまま、もう一度選べる。
+  phase='empty';
+  draw();
+  await pause(1550);
+  answer=null;
+  phase='play';
+  draw();
+}
+
+window.__PROTO__ = Object.freeze({
+  list: () => copy(rounds),
+  state: () => copy({index, number:index+1, phase, ...rounds[index], ...position()})
+});
+start(0);
+</script>
+</body>
+</html>
