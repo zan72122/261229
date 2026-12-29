@@ -1,16 +1,19 @@
 // src/game.js
-// Main Three.js True-3D Interactive Game Engine for 『ひとくちだけ（幾何学の厚かましさ）』
-// Upgraded to Stylized PBR (PS4-target) lighting, 3-layer patisserie interior + terrace street trees + distant Paris facades,
-// responsive aspect-ratio framing, grounded cutlery rest & tableware layout, and dynamic piping/lift camera choreography.
+// Main Three.js True-3D Interactive Game Engine for 『ひとくちだけ ぜんぶとる（Hitokuchi Dake 3D）』(v3 Full Visual Overhaul):
+// - Wide-plank satin oak tabletop (long-grain normalized UVs + world macro shader) + center placemat runner exposing all contact AOs
+// - Branching street & indoor trees (treeBark + 280-leaflet canopyFoliage + welded organic tufts + 3D leaf sprigs + terrace planters)
+// - CNC aluminum & obsidian-bezel Cafe Digital Menu Tablet (wordless/numberless 2x2 illustrated Gorilla-Glass LCD + radiosity debris tray)
+// - 2-layer folded ecru herringbone linen napkin, concave saddle brass cutlery rest, bolstered mirror silver fork + forkRestAO
+// - High-contrast patisserie lighting ratio (Key 1.44 / Fill 0.17 / Rim 0.58 / Hemi 0.23) + interior corner & under-table dark anchors.
 (function (global) {
   'use strict';
 
   const TABLE_TOP_Y = 1.60;
-  const SAUCER_POS = new THREE.Vector3(1.78, TABLE_TOP_Y, 1.12);
-  const DEBRIS_TRAY_POS = new THREE.Vector3(2.26, TABLE_TOP_Y, 0.16);
-  const FORK_REST_POS = new THREE.Vector3(1.26, 1.66, 1.20);
-  const ARCHIVE_ORIGIN = new THREE.Vector3(-2.05, TABLE_TOP_Y, -0.35);
-  const BELL_POS = new THREE.Vector3(-1.28, TABLE_TOP_Y, 1.06);
+  const SAUCER_POS = new THREE.Vector3(2.04, TABLE_TOP_Y, 1.02);
+  const DEBRIS_TRAY_POS = new THREE.Vector3(2.36, TABLE_TOP_Y, 0.02);
+  const FORK_REST_POS = new THREE.Vector3(1.618, TABLE_TOP_Y + 0.055, 1.226);
+  const ARCHIVE_ORIGIN = new THREE.Vector3(-2.12, TABLE_TOP_Y, -0.35);
+  const BELL_POS = new THREE.Vector3(-1.36, TABLE_TOP_Y, 1.16);
 
   const GameApp = {
     scene: null,
@@ -19,6 +22,7 @@
     registry: null,
     pmremGen: null,
     keyLight: null,
+    animatedCanopies: [],
 
     // True-3D PerspectiveCamera spherical orbit + parallax + dynamic action offsets
     camSpherical: {
@@ -53,6 +57,7 @@
     friendEntity: null,
     forkEntity: null,
     forkHaloMesh: null,
+    forkRestAO: null,
     bellEntity: null,
     clocheEntity: null,
     slumpedRimMessGroup: null,
@@ -88,7 +93,7 @@
     pointerNDC: new THREE.Vector2(),
     gesture: {
       active: false,
-      mode: 'NONE', // 'DISH_INTERACT' | 'ORBIT_CAMERA'
+      mode: 'NONE',
       downX: 0,
       downY: 0,
       lastX: 0,
@@ -120,25 +125,23 @@
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 0.96;
+      this.renderer.toneMappingExposure = 0.98;
       if (THREE.sRGBEncoding) {
         this.renderer.outputEncoding = THREE.sRGBEncoding;
       }
       container.appendChild(this.renderer.domElement);
 
       this.scene = new THREE.Scene();
-      this.scene.fog = new THREE.FogExp2(global.OKLCH.PALETTE.fogWarmAtrium, 0.016);
+      this.scene.fog = new THREE.FogExp2(global.OKLCH.PALETTE.fogWarmAtrium, 0.0155);
 
-      // FOV = 45 deg for rich dining-table depth & clear interior/exterior framing
       this.camera = new THREE.PerspectiveCamera(45, w / Math.max(1, h), 0.1, 160);
 
-      // PMREMGenerator + RoomEnvironment for crisp porcelain/fruit clearcoat & silverware reflections
+      // PMREMGenerator + RoomEnvironment for crisp clearcoat porcelain, Gorilla glass, berries & silverware
       this.pmremGen = new THREE.PMREMGenerator(this.renderer);
       this.pmremGen.compileEquirectangularShader();
       const envScene = global.OKLCH.createRoomEnvironmentScene();
       this.scene.environment = this.pmremGen.fromScene(envScene, 0.04).texture;
 
-      // Initialize continuous distance-attenuated Radiosity stamps & procedural PBR texture sets
       global.Radiosity.initPrebakedStamps();
       this.registry = global.Textures.MaterialRegistry.initAll();
 
@@ -150,12 +153,14 @@
 
       this.loadStage(0, false);
 
-      // Snap initial camera cleanly to Stage 1 preset on startup
       const cp0 = this.stageData.def.cameraPreset;
       this.camSpherical.radius = cp0.radius;
       this.camSpherical.phi = cp0.phi;
       this.camSpherical.theta = cp0.theta;
       this.camSpherical.lookAt.set(cp0.target[0], cp0.target[1], cp0.target[2]);
+
+      this.update(0.016, 0.0);
+      this.renderer.render(this.scene, this.camera);
 
       this.clock = new THREE.Clock();
       const self = this;
@@ -172,42 +177,41 @@
     _setupLighting: function () {
       const P = global.OKLCH.PALETTE;
 
-      // (1) Key Light: Warm afternoon sunlight streaming through patisserie window (2048x2048 tight PCFSoftShadowMap)
-      const keyLight = new THREE.DirectionalLight(P.keyWarmLight, 1.32);
+      // (1) Key Light: Warm afternoon sunlight streaming through patisserie windows (high-contrast 1.44 intensity)
+      const keyLight = new THREE.DirectionalLight(P.keyWarmLight, 1.44);
       keyLight.position.set(-5.6, 9.2, 5.0);
       keyLight.target.position.set(0.2, 1.5, -0.3);
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(2048, 2048);
       keyLight.shadow.camera.near = 1.0;
       keyLight.shadow.camera.far = 28.0;
-      keyLight.shadow.bias = -0.00018;
-      keyLight.shadow.normalBias = 0.006; // Tight 1/3 normalBias eliminates Peter-Panning shadow detachment!
-      keyLight.shadow.radius = 2.6;
+      keyLight.shadow.bias = -0.00014;
+      keyLight.shadow.normalBias = 0.0045;
+      keyLight.shadow.radius = 2.4;
       this.scene.add(keyLight);
       this.scene.add(keyLight.target);
       this.keyLight = keyLight;
       this._updateShadowFrustumForStage(0);
 
-      // (2) Fill Light: Soft opposite sky bounce (low intensity preserves deep sculptural darks!)
-      const fillLight = new THREE.DirectionalLight(P.fillCoolLight, 0.28);
+      // (2) Fill Light: Restrained opposite sky bounce (0.17 preserves rich shadow-side sculpting & darks!)
+      const fillLight = new THREE.DirectionalLight(P.fillCoolLight, 0.17);
       fillLight.position.set(6.4, 4.4, -4.2);
       fillLight.castShadow = false;
       this.scene.add(fillLight);
 
-      // (3) Rim / Back Light: Warm backlight from rear patisserie windows outlining Friend's hair/beret, cream & berry edges!
-      const rimLight = new THREE.DirectionalLight(P.rimWarmLight, 0.54);
+      // (3) Rim / Back Light: Warm backlight from rear patisserie windows outlining Friend, whipped crown & juicy berries!
+      const rimLight = new THREE.DirectionalLight(P.rimWarmLight, 0.58);
       rimLight.position.set(0.4, 5.4, -5.8);
       rimLight.target.position.set(0.0, 1.7, 0.0);
       rimLight.castShadow = false;
       this.scene.add(rimLight);
       this.scene.add(rimLight.target);
 
-      // (4) HemisphereLight: Cool sky upper + deep blue-violet ground shadow bounce (NO flat AmbientLight washout!)
-      const hemiLight = new THREE.HemisphereLight(P.shadowAmbientSky, P.shadowGroundBounce, 0.34);
+      // (4) HemisphereLight: Restrained 0.23 intensity + deep blue-violet ground bounce OKLCH(0.20, 0.068, 282)
+      const hemiLight = new THREE.HemisphereLight(P.shadowAmbientSky, P.shadowGroundBounce, 0.23);
       this.scene.add(hemiLight);
     },
 
-    // Optimizes shadow map texel density per stage (d = 4.2m -> 4.1mm/texel on Stages 1..3; d = 9.8m on Stage 4 shop)
     _updateShadowFrustumForStage: function (stageIndex) {
       if (!this.keyLight) return;
       const d = (stageIndex === 3) ? 9.8 : 4.2;
@@ -222,13 +226,14 @@
     _buildPatisserieEnvironment: function () {
       const reg = this.registry;
       const G = global.Geometries;
+      this.animatedCanopies = [];
 
       // Sky gradient dome
       const skyDome = new THREE.Mesh(new THREE.SphereGeometry(88, 32, 24), reg.get('mat_sky_dome'));
       this.scene.add(skyDome);
 
-      // Interior Patisserie Stone Tile Floor (8x8 low-frequency-varied terracotta & limestone, repeat 2.5x2.5)
-      const floorGeo = G.createBeveledBlock(22, 0.2, 16, 0.04, 6);
+      // Interior Patisserie Stone Tile Floor (normalized scaleU/V -> authentic ~31cm terracotta & limestone tiles)
+      const floorGeo = G.createBeveledBlock(22, 0.2, 16, 0.04, 6, { scaleU: 1.0 / 6.2, scaleV: 1.0 / 6.2 });
       const floor = new THREE.Mesh(floorGeo, reg.get('mat_patisserie_floor'));
       floor.position.set(0, -0.1, -0.2);
       floor.receiveShadow = true;
@@ -238,21 +243,48 @@
       // LAYER 1: Patisserie Interior Midground (z = -3.2m .. -5.45m, x = +/-8.8m)
       // =========================================================================
       const backWallZ = -5.45;
+      const wainscotMat = reg.get('mat_wainscot_wood');
 
-      // 1A. Wainscot Wood Paneling (height 1.38m) + Molding Rail + Brass Medallions
-      const wainscotBack = new THREE.Mesh(G.createBeveledBlock(18.2, 1.38, 0.28, 0.04, 6), reg.get('mat_oak_table'));
+      // 1A. Vertical-Grain Wainscot Wood Paneling + Horizontal Molding Rail
+      const wainscotBack = new THREE.Mesh(
+        G.createBeveledBlock(18.2, 1.38, 0.28, 0.04, 6, { scaleU: 1.0 / 2.2, scaleV: 1.0 / 1.15, verticalGrain: true }),
+        wainscotMat
+      );
       wainscotBack.position.set(0, 0.69, backWallZ);
       wainscotBack.receiveShadow = true;
       this.scene.add(wainscotBack);
 
-      const moldingBack = new THREE.Mesh(G.createBeveledBlock(18.3, 0.09, 0.34, 0.02, 6), reg.get('mat_oak_table'));
+      const moldingBack = new THREE.Mesh(
+        G.createBeveledBlock(18.3, 0.09, 0.34, 0.02, 6, { scaleU: 1.0 / 2.8, scaleV: 1.0 / 1.2 }),
+        wainscotMat
+      );
       moldingBack.position.set(0, 1.40, backWallZ + 0.02);
       moldingBack.castShadow = true;
       moldingBack.receiveShadow = true;
       this.scene.add(moldingBack);
 
-      // Warm Plaster Pillars framing 3 large lattice windows:
-      // Center window x in [-2.4 .. +2.4], Left window x in [-7.3 .. -3.8], Right window x in [+3.8 .. +7.3], height y in [1.45 .. 4.35]
+      // Interior Corner Crease Ambient Occlusion Strips (anchoring dark wall-to-floor & ceiling corners!)
+      const cornerMat = reg.get('mat_corner_ao');
+      const backWallCreaseUp = new THREE.Mesh(new THREE.PlaneGeometry(18.0, 0.48), cornerMat);
+      backWallCreaseUp.position.set(0, 0.24, backWallZ + 0.145);
+      backWallCreaseUp.renderOrder = 1;
+      this.scene.add(backWallCreaseUp);
+
+      const backWallCreaseFloorGeo = new THREE.PlaneGeometry(18.0, 0.62);
+      backWallCreaseFloorGeo.rotateX(-Math.PI / 2);
+      backWallCreaseFloorGeo.rotateY(Math.PI); // Dark edge (v=0) flush against back wall!
+      const backWallCreaseFloor = new THREE.Mesh(backWallCreaseFloorGeo, cornerMat);
+      backWallCreaseFloor.position.set(0, 0.004, backWallZ + 0.45);
+      backWallCreaseFloor.renderOrder = 1;
+      this.scene.add(backWallCreaseFloor);
+
+      const ceilingCrease = new THREE.Mesh(new THREE.PlaneGeometry(18.0, 0.50), cornerMat);
+      ceilingCrease.rotation.z = Math.PI;
+      ceilingCrease.position.set(0, 4.86, backWallZ + 0.185);
+      ceilingCrease.renderOrder = 1;
+      this.scene.add(ceilingCrease);
+
+      // Warm Plaster Pillars framing 3 large lattice windows
       const pillarSpecs = [
         { x: -8.15, w: 1.50 },
         { x: -3.10, w: 1.40 },
@@ -261,38 +293,59 @@
       ];
       for (let i = 0; i < pillarSpecs.length; i++) {
         const ps = pillarSpecs[i];
-        const pil = new THREE.Mesh(G.createBeveledBlock(ps.w, 3.20, 0.34, 0.05, 6), reg.get('mat_wall_plaster'));
+        const pil = new THREE.Mesh(G.createBeveledBlock(ps.w, 3.20, 0.34, 0.05, 6, { scaleU: 0.4, scaleV: 0.4 }), reg.get('mat_wall_plaster'));
         pil.position.set(ps.x, 2.98, backWallZ);
         pil.castShadow = true;
         pil.receiveShadow = true;
         this.scene.add(pil);
       }
 
-      // Upper plaster wall header & exposed oak ceiling beams (y = 5.15m)
-      const upperHeader = new THREE.Mesh(G.createBeveledBlock(18.2, 1.55, 0.36, 0.05, 6), reg.get('mat_wall_plaster'));
+      // Upper plaster wall header & exposed wainscot-stained ceiling beams
+      const upperHeader = new THREE.Mesh(G.createBeveledBlock(18.2, 1.55, 0.36, 0.05, 6, { scaleU: 0.35, scaleV: 0.35 }), reg.get('mat_wall_plaster'));
       upperHeader.position.set(0, 5.12, backWallZ);
       this.scene.add(upperHeader);
 
       for (let b = -2; b <= 2; b++) {
-        const beam = new THREE.Mesh(G.createBeveledBlock(0.24, 0.28, 11.5, 0.03, 6), reg.get('mat_oak_table'));
+        const beam = new THREE.Mesh(
+          G.createBeveledBlock(0.24, 0.28, 11.5, 0.03, 6, { scaleU: 1.0 / 2.6, scaleV: 1.0 / 1.2, swapXZ: true }),
+          wainscotMat
+        );
         beam.position.set(b * 3.1, 5.22, -0.5);
         this.scene.add(beam);
       }
 
-      // Left & Right Interior Side Walls (x = +/-8.8m)
+      // Left & Right Interior Side Walls + Side Floor Corner Crease AO
       [-8.8, 8.8].forEach(function (sx) {
-        const swLow = new THREE.Mesh(G.createBeveledBlock(0.30, 1.40, 13.5, 0.04, 6), reg.get('mat_oak_table'));
+        const sign = sx < 0 ? 1 : -1;
+        const swLow = new THREE.Mesh(
+          G.createBeveledBlock(0.30, 1.40, 13.5, 0.04, 6, { scaleU: 1.0 / 2.2, scaleV: 1.0 / 1.15, verticalGrain: true }),
+          wainscotMat
+        );
         swLow.position.set(sx, 0.70, 0.8);
         swLow.receiveShadow = true;
         this.scene.add(swLow);
 
-        const swHigh = new THREE.Mesh(G.createBeveledBlock(0.30, 4.40, 13.5, 0.04, 6), reg.get('mat_wall_plaster'));
+        const swHigh = new THREE.Mesh(G.createBeveledBlock(0.30, 4.40, 13.5, 0.04, 6, { scaleU: 0.35, scaleV: 0.35 }), reg.get('mat_wall_plaster'));
         swHigh.position.set(sx, 3.60, 0.8);
         swHigh.receiveShadow = true;
         this.scene.add(swHigh);
+
+        const sideCreaseUp = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 0.48), cornerMat);
+        sideCreaseUp.rotation.y = sign * Math.PI * 0.5;
+        sideCreaseUp.position.set(sx + sign * 0.155, 0.24, 0.8);
+        sideCreaseUp.renderOrder = 1;
+        this.scene.add(sideCreaseUp);
+
+        const sideCreaseFloorGeo = new THREE.PlaneGeometry(13.5, 0.62);
+        sideCreaseFloorGeo.rotateX(-Math.PI / 2);
+        sideCreaseFloorGeo.rotateY(sign * Math.PI * 0.5);
+        const sideCreaseFloor = new THREE.Mesh(sideCreaseFloorGeo, cornerMat);
+        sideCreaseFloor.position.set(sx + sign * 0.46, 0.004, 0.8);
+        sideCreaseFloor.renderOrder = 1;
+        this.scene.add(sideCreaseFloor);
       }, this);
 
-      // Brass Wainscot Stud Medallions along wainscot rail
+      // Brass Wainscot Stud Medallions
       const studGeo = new THREE.SphereGeometry(0.055, 18, 14);
       const wallStuds = new THREE.InstancedMesh(studGeo, reg.get('mat_gold_bell'), 36);
       const dummy = new THREE.Object3D();
@@ -314,7 +367,7 @@
       wallStuds.instanceMatrix.needsUpdate = true;
       this.scene.add(wallStuds);
 
-      // 1B. Three Arched/Lattice Wood-Framed Patisserie Windows + Marble Sills + Red-and-Ivory Striped Canopies!
+      // 1B. Three Wood-Framed Lattice Patisserie Windows + Marble Sills + Striped Canopies
       const windowSpecs = [
         { cx: -5.55, w: 3.45 },
         { cx:  0.00, w: 4.75 },
@@ -325,44 +378,40 @@
         const wGrp = new THREE.Group();
         wGrp.position.set(ws.cx, 0, backWallZ);
 
-        // Marble windowsill (y = 1.44m)
         const sill = new THREE.Mesh(G.createBeveledBlock(ws.w + 0.24, 0.08, 0.44, 0.02, 6), reg.get('mat_porcelain_plate'));
         sill.position.set(0, 1.44, 0.04);
         sill.receiveShadow = true;
         wGrp.add(sill);
 
-        // Outer wood frame (top, left, right)
-        const topFrame = new THREE.Mesh(G.createBeveledBlock(ws.w + 0.16, 0.12, 0.22, 0.02, 6), reg.get('mat_oak_table'));
+        const topFrame = new THREE.Mesh(G.createBeveledBlock(ws.w + 0.16, 0.12, 0.22, 0.02, 6, { scaleU: 0.4, scaleV: 0.4 }), wainscotMat);
         topFrame.position.set(0, 4.34, 0.0);
         wGrp.add(topFrame);
 
         [-ws.w * 0.5, ws.w * 0.5].forEach(function (fx) {
-          const jamb = new THREE.Mesh(G.createBeveledBlock(0.11, 2.90, 0.20, 0.02, 6), reg.get('mat_oak_table'));
+          const jamb = new THREE.Mesh(G.createBeveledBlock(0.11, 2.90, 0.20, 0.02, 6, { scaleU: 0.4, scaleV: 0.4, verticalGrain: true }), wainscotMat);
           jamb.position.set(fx, 2.89, 0.0);
           wGrp.add(jamb);
         });
 
-        // Vertical & horizontal wood lattice mullions
         const vCols = ws.w > 4.0 ? 3 : 2;
         for (let vc = 1; vc < vCols; vc++) {
           const mx = -ws.w * 0.5 + (vc / vCols) * ws.w;
-          const vMul = new THREE.Mesh(G.createBeveledBlock(0.065, 2.86, 0.12, 0.015, 5), reg.get('mat_oak_table'));
+          const vMul = new THREE.Mesh(G.createBeveledBlock(0.065, 2.86, 0.12, 0.015, 5, { scaleU: 0.4, scaleV: 0.4, verticalGrain: true }), wainscotMat);
           vMul.position.set(mx, 2.89, 0.0);
           wGrp.add(vMul);
         }
         [2.38, 3.38].forEach(function (my) {
-          const hMul = new THREE.Mesh(G.createBeveledBlock(ws.w, 0.06, 0.12, 0.015, 5), reg.get('mat_oak_table'));
+          const hMul = new THREE.Mesh(G.createBeveledBlock(ws.w, 0.06, 0.12, 0.015, 5, { scaleU: 0.4, scaleV: 0.4 }), wainscotMat);
           hMul.position.set(0, my, 0.0);
           wGrp.add(hMul);
         });
 
-        // Red & Warm-Ivory Striped Patisserie Window Canopy Valance at top of window (y = 4.25m)
         const stripeCount = ws.w > 4.0 ? 9 : 7;
         const sw = ws.w / stripeCount;
         for (let s = 0; s < stripeCount; s++) {
           const isRed = (s % 2 === 0);
           const sl = new THREE.Mesh(
-            G.createBeveledBlock(sw * 0.98, 0.36, 0.52, 0.02, 5),
+            G.createBeveledBlock(sw * 0.98, 0.36, 0.52, 0.02, 5, { scaleU: 0.6, scaleV: 0.6 }),
             reg.get(isRed ? 'mat_canopy_red' : 'mat_linen_cloth')
           );
           sl.position.set(-ws.w * 0.5 + (s + 0.5) * sw, 4.18, 0.24);
@@ -374,19 +423,18 @@
         this.scene.add(wGrp);
       }
 
-      // 1C. Two Wooden Patisserie Wall Shelves on Pillar Faces (x = +/-3.10m, z = -5.22m) + Cloche/Jam Jars/Copper Pots + Potted Olive Trees
+      // 1C. Two Wooden Patisserie Wall Shelves + Rolled-Rim Terracotta Potted Olive/Ficus Indoor Trees
       [-3.10, 3.10].forEach(function (px, idx) {
         const shelfGrp = new THREE.Group();
         shelfGrp.position.set(px, 0, backWallZ + 0.24);
 
         [2.15, 2.88].forEach(function (sy, tier) {
-          const board = new THREE.Mesh(G.createBeveledBlock(1.18, 0.055, 0.32, 0.015, 6), reg.get('mat_oak_table'));
+          const board = new THREE.Mesh(G.createBeveledBlock(1.18, 0.055, 0.32, 0.015, 6, { scaleU: 0.5, scaleV: 0.5 }), wainscotMat);
           board.position.set(0, sy, 0.12);
           board.castShadow = true;
           board.receiveShadow = true;
           shelfGrp.add(board);
 
-          // Brass shelf brackets
           [-0.42, 0.42].forEach(function (bx) {
             const br = new THREE.Mesh(G.createBeveledBlock(0.04, 0.16, 0.22, 0.01, 5), reg.get('mat_gold_bell'));
             br.position.set(bx, sy - 0.10, 0.08);
@@ -394,7 +442,6 @@
           });
 
           if (tier === 0) {
-            // Mini pastry stand & berry jam jars
             const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.06, 20), reg.get('mat_porcelain_plate'));
             stand.position.set(-0.26, sy + 0.06, 0.12);
             shelfGrp.add(stand);
@@ -402,7 +449,7 @@
             miniDome.position.set(-0.26, sy + 0.09, 0.12);
             shelfGrp.add(miniDome);
 
-            const jar1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.19, 18), reg.get('mat_strawberry_1'));
+            const jar1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.19, 18), reg.get('mat_strawberry_3'));
             jar1.position.set(0.16, sy + 0.12, 0.12);
             shelfGrp.add(jar1);
             const lid1 = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.086, 0.035, 18), reg.get('mat_gold_bell'));
@@ -413,7 +460,6 @@
             jar2.position.set(0.36, sy + 0.10, 0.10);
             shelfGrp.add(jar2);
           } else {
-            // Gleaming brass/copper patisserie kettle & canister
             const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.24, 22), reg.get('mat_gold_bell'));
             pot.position.set((idx === 0 ? -0.18 : 0.18), sy + 0.14, 0.12);
             pot.castShadow = true;
@@ -426,39 +472,14 @@
         });
         this.scene.add(shelfGrp);
 
-        // Potted Olive / Ficus Indoor Tree flanking the pillars (z = -4.85m, clear of Stage 4 showcase)
-        const plantGrp = new THREE.Group();
-        plantGrp.position.set(px + (idx === 0 ? -0.58 : 0.58), 0, -4.82);
-        const potMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.52, 24), reg.get('mat_wall_brick'));
-        potMesh.position.y = 0.26;
-        potMesh.castShadow = true;
-        plantGrp.add(potMesh);
-
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.062, 1.45, 14), reg.get('mat_oak_table'));
-        trunk.position.y = 1.15;
-        plantGrp.add(trunk);
-
-        const leafOffsets = [
-          [0.0, 1.92, 0.0, 0.42, 'mat_foliage_mid'],
-          [-0.22, 1.74, 0.14, 0.32, 'mat_foliage_deep'],
-          [0.24, 1.78, -0.10, 0.34, 'mat_foliage_sun'],
-          [0.05, 2.16, 0.08, 0.29, 'mat_foliage_sun']
-        ];
-        for (let lf = 0; lf < leafOffsets.length; lf++) {
-          const lo = leafOffsets[lf];
-          const crown = new THREE.Mesh(new THREE.SphereGeometry(lo[3], 20, 16), reg.get(lo[4]));
-          crown.position.set(lo[0], lo[1], lo[2]);
-          crown.scale.set(1.08, 0.88, 1.04);
-          crown.castShadow = true;
-          plantGrp.add(crown);
-        }
-        const plantAO = reg.createContactDisc(0.42);
-        plantAO.position.y = 0.003;
-        plantGrp.add(plantAO);
-        this.scene.add(plantGrp);
+        // Organic Terracotta Potted Indoor Olive/Ficus Tree (forked bark trunk + 10 welded tufts + 8 leaf sprigs)
+        const indoorTree = G.createIndoorPottedTree(reg, idx + 1);
+        indoorTree.group.position.set(px + (idx === 0 ? -0.58 : 0.58), 0, -4.82);
+        this.scene.add(indoorTree.group);
+        this.animatedCanopies.push({ crown: indoorTree.crownGroup, seed: idx + 11, amp: 0.005 });
       }, this);
 
-      // 1D. Three Warm Glowing Brass & Opal-Glass Pendant Lamps hanging from ceiling (y = 3.45m, z = -2.45m)
+      // 1D. Three Warm Glowing Brass & Opal-Glass Pendant Lamps
       [-2.35, 0.00, 2.35].forEach(function (lx) {
         const lampGrp = new THREE.Group();
         lampGrp.position.set(lx, 3.48, -2.45);
@@ -483,7 +504,7 @@
         this.scene.add(lampGrp);
       }, this);
 
-      // 1E. Background Sub-Bistro Round Tables (2 tables) & Complete Bistro Chairs (4 chairs with seat, legs & backrest)
+      // 1E. Background Sub-Bistro Round Tables & Chairs (in mat_wainscot_wood with deep floor contact AO)
       const bgTables = [[-5.65, -3.55], [5.75, -3.55]];
       for (let bt = 0; bt < bgTables.length; bt++) {
         const bx = bgTables[bt][0];
@@ -491,7 +512,7 @@
         const subT = new THREE.Group();
         subT.position.set(bx, 0, bz);
 
-        const sTop = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.88, 0.07, 32), reg.get('mat_oak_table'));
+        const sTop = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.88, 0.07, 32), wainscotMat);
         sTop.position.y = 1.42;
         sTop.castShadow = true;
         sTop.receiveShadow = true;
@@ -509,45 +530,43 @@
         sBase.position.y = 0.025;
         subT.add(sBase);
 
-        const sAO = reg.createContactDisc(0.66);
+        const sAO = reg.createContactDisc(0.88);
         sAO.position.y = 0.003;
         subT.add(sAO);
         this.scene.add(subT);
 
-        // Two complete Bistro Chairs flanking each background table
         [-0.96, 0.96].forEach(function (chOffset, cIdx) {
           const ch = new THREE.Group();
           ch.position.set(bx + chOffset, 0, bz - 0.18);
           ch.rotation.y = cIdx === 0 ? 1.15 : -1.15;
 
-          const cSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.33, 0.05, 24), reg.get('mat_oak_table'));
+          const cSeat = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.33, 0.05, 24), wainscotMat);
           cSeat.position.y = 0.84;
           cSeat.castShadow = true;
           ch.add(cSeat);
 
           [[-0.20, -0.20], [0.20, -0.20], [-0.20, 0.20], [0.20, 0.20]].forEach(function (lp) {
-            const cLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.018, 0.84, 12), reg.get('mat_oak_table'));
+            const cLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.018, 0.84, 12), wainscotMat);
             cLeg.position.set(lp[0], 0.42, lp[1]);
             ch.add(cLeg);
           });
 
-          // Curved backrest arch & 3 spindles
-          const bPostL = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.76, 12), reg.get('mat_oak_table'));
+          const bPostL = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.76, 12), wainscotMat);
           bPostL.position.set(-0.22, 1.22, -0.24);
           ch.add(bPostL);
           const bPostR = bPostL.clone();
           bPostR.position.x = 0.22;
           ch.add(bPostR);
-          const bCrest = new THREE.Mesh(G.createBeveledBlock(0.50, 0.07, 0.05, 0.015, 5), reg.get('mat_oak_table'));
+          const bCrest = new THREE.Mesh(G.createBeveledBlock(0.50, 0.07, 0.05, 0.015, 5, { scaleU: 0.5, scaleV: 0.5 }), wainscotMat);
           bCrest.position.set(0, 1.58, -0.24);
           ch.add(bCrest);
           for (let sp = -1; sp <= 1; sp++) {
-            const spM = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.68, 10), reg.get('mat_oak_table'));
+            const spM = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.68, 10), wainscotMat);
             spM.position.set(sp * 0.10, 1.20, -0.24);
             ch.add(spM);
           }
 
-          const chAO = reg.createContactDisc(0.42);
+          const chAO = reg.createContactDisc(0.50);
           chAO.position.y = 0.003;
           ch.add(chAO);
           this.scene.add(ch);
@@ -555,9 +574,9 @@
       }
 
       // =========================================================================
-      // LAYER 2: Exterior Sunlit Terrace, Iron Balustrade & 6 Lush Street Trees (z = -6.8m .. -9.8m)
+      // LAYER 2: Exterior Sunlit Terrace, Iron Balustrade, Planter Shrubbery & 6 Branching Boulevard Trees
       // =========================================================================
-      const terraceFloor = new THREE.Mesh(G.createBeveledBlock(34, 0.22, 10, 0.04, 5), reg.get('mat_exterior_stone'));
+      const terraceFloor = new THREE.Mesh(G.createBeveledBlock(34, 0.22, 10, 0.04, 5, { scaleU: 0.25, scaleV: 0.25 }), reg.get('mat_exterior_stone'));
       terraceFloor.position.set(0, -0.05, -10.5);
       terraceFloor.receiveShadow = true;
       this.scene.add(terraceFloor);
@@ -582,45 +601,34 @@
       balusters.instanceMatrix.needsUpdate = true;
       this.scene.add(balusters);
 
-      // 6 Sun-dappled Boulevard Street Trees (3 foliage tones creating rich dappled sunlight contrast through the windows!)
+      // 4 Terrace Balustrade Planter Boxes with Low Shrubbery (z = -7.22m, enriching lower window view!)
+      const planterXs = [-5.55, -1.52, 1.52, 5.55];
+      for (let pIdx = 0; pIdx < planterXs.length; pIdx++) {
+        const planter = G.createTerracePlanterBox(reg, 2.25, pIdx + 1);
+        planter.position.set(planterXs[pIdx], 0.05, -7.24);
+        this.scene.add(planter);
+      }
+
+      // 6 Branching Organic Boulevard Street Trees (trunk forks at y = 1.48..1.64m right inside window panes!)
       const treePositions = [
-        [-7.2, -8.2, 1.05],
-        [-3.9, -7.8, 1.12],
-        [-1.35, -8.6, 0.96],
-        [ 1.55, -8.4, 1.06],
-        [ 4.2, -7.9, 1.10],
-        [ 7.4, -8.3, 1.02]
+        [-7.15, -8.25, 1.04],
+        [-3.95, -7.90, 1.08],
+        [-1.35, -8.45, 0.98],
+        [ 1.50, -8.35, 1.04],
+        [ 4.15, -7.95, 1.07],
+        [ 7.35, -8.25, 1.02]
       ];
       for (let t = 0; t < treePositions.length; t++) {
         const tp = treePositions[t];
-        const treeGrp = new THREE.Group();
-        treeGrp.position.set(tp[0], 0, tp[1]);
-        treeGrp.scale.setScalar(tp[2]);
-
-        const trunkMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 2.75, 16), reg.get('mat_oak_table'));
-        trunkMesh.position.y = 1.35;
-        treeGrp.add(trunkMesh);
-
-        const clusters = [
-          [ 0.00, 3.05,  0.00, 0.95, 'mat_foliage_mid'],
-          [-0.58, 2.78,  0.25, 0.72, 'mat_foliage_deep'],
-          [ 0.56, 2.84, -0.18, 0.76, 'mat_foliage_mid'],
-          [-0.28, 3.55,  0.22, 0.74, 'mat_foliage_sun'],
-          [ 0.34, 3.48,  0.28, 0.68, 'mat_foliage_sun'],
-          [ 0.05, 2.52, -0.38, 0.66, 'mat_foliage_deep']
-        ];
-        for (let c = 0; c < clusters.length; c++) {
-          const cl = clusters[c];
-          const fSphere = new THREE.Mesh(new THREE.SphereGeometry(cl[3], 20, 16), reg.get(cl[4]));
-          fSphere.position.set(cl[0], cl[1], cl[2]);
-          fSphere.scale.set(1.12, 0.90, 1.05);
-          treeGrp.add(fSphere);
-        }
-        this.scene.add(treeGrp);
+        const builtTree = G.createOrganicTreeAssembly(reg, t + 1);
+        builtTree.group.position.set(tp[0], 0, tp[1]);
+        builtTree.group.scale.setScalar(tp[2]);
+        this.scene.add(builtTree.group);
+        this.animatedCanopies.push({ crown: builtTree.crownGroup, seed: t + 1, amp: 0.017 });
       }
 
       // =========================================================================
-      // LAYER 3: Distant European Stone Apartment & Cafe Facades (z = -15.5m .. -21.0m, softened by FogExp2)
+      // LAYER 3: Distant European Stone Apartment & Cafe Facades (z = -16.6m .. -17.6m)
       // =========================================================================
       const buildingSpecs = [
         { x: -9.8, z: -16.8, w: 6.2, h: 9.2 },
@@ -633,27 +641,23 @@
         const bGrp = new THREE.Group();
         bGrp.position.set(bs.x, 0, bs.z);
 
-        // Cream limestone facade
-        const body = new THREE.Mesh(G.createBeveledBlock(bs.w, bs.h, 2.4, 0.08, 5), reg.get('mat_exterior_stone'));
+        const body = new THREE.Mesh(G.createBeveledBlock(bs.w, bs.h, 2.4, 0.08, 5, { scaleU: 0.28, scaleV: 0.28 }), reg.get('mat_exterior_stone'));
         body.position.y = bs.h * 0.5;
         bGrp.add(body);
 
-        // Mansard slate roof & cornice
         const cornice = new THREE.Mesh(G.createBeveledBlock(bs.w + 0.25, 0.26, 2.6, 0.04, 5), reg.get('mat_porcelain_plate'));
         cornice.position.y = bs.h + 0.05;
         bGrp.add(cornice);
 
-        const roof = new THREE.Mesh(G.createBeveledBlock(bs.w - 0.3, 1.45, 2.1, 0.08, 5), reg.get('mat_exterior_roof'));
+        const roof = new THREE.Mesh(G.createBeveledBlock(bs.w - 0.3, 1.45, 2.1, 0.08, 5, { scaleU: 0.35, scaleV: 0.35 }), reg.get('mat_exterior_roof'));
         roof.position.y = bs.h + 0.85;
         bGrp.add(roof);
 
-        // Red street-level cafe awning across across-street shops
-        const cafeAwning = new THREE.Mesh(G.createBeveledBlock(bs.w * 0.78, 0.48, 1.25, 0.04, 5), reg.get('mat_canopy_red'));
+        const cafeAwning = new THREE.Mesh(G.createBeveledBlock(bs.w * 0.78, 0.48, 1.25, 0.04, 5, { scaleU: 0.4, scaleV: 0.4 }), reg.get('mat_canopy_red'));
         cafeAwning.position.set(0, 2.45, 1.45);
         cafeAwning.rotation.x = 0.38;
         bGrp.add(cafeAwning);
 
-        // Rows of dark French apartment windows with stone Juliet balconies
         for (let row = 0; row < 2; row++) {
           const wy = 4.2 + row * 2.45;
           for (let col = -1; col <= 1; col++) {
@@ -672,40 +676,67 @@
       }
 
       // =========================================================================
-      // FOREGROUND HERO DINING TABLE (Walnut/Oak Wood + Woven Linen Runner + Napkin & Brass Cutlery Rest)
+      // FOREGROUND HERO DINING TABLE (Wide-Plank Satin Oak + Center Placemat Runner + 2-Fold Napkin & Saddle Brass Rest)
       // =========================================================================
       const tableGroup = new THREE.Group();
-      const tabletop = new THREE.Mesh(G.createBeveledBlock(6.6, 0.18, 3.5, 0.07, 8), reg.get('mat_oak_table'));
+
+      // Normalized long-grain wide-board oak UVs (scaleU = 1/2.8m along X, scaleV = 1/1.45m across Z)
+      const tabletop = new THREE.Mesh(
+        G.createBeveledBlock(6.6, 0.18, 3.5, 0.07, 8, { scaleU: 1.0 / 2.8, scaleV: 1.0 / 1.45 }),
+        reg.get('mat_oak_table')
+      );
       tabletop.position.set(0.10, TABLE_TOP_Y - 0.09, 0.18);
       tabletop.castShadow = true;
       tabletop.receiveShadow = true;
       tableGroup.add(tabletop);
 
-      const runner = new THREE.Mesh(G.createBeveledBlock(6.1, 0.022, 2.48, 0.010, 6), reg.get('mat_linen_cloth'));
-      runner.position.set(0.10, TABLE_TOP_Y - 0.004, 0.18);
+      // Center Woven Placemat Runner (2.36m x 0.008m x 2.18m at x=-0.20 -> leaves right tableware 100% on bare solid wood!)
+      const runner = new THREE.Mesh(
+        G.createBeveledBlock(2.36, 0.008, 2.18, 0.004, 6, { scaleU: 0.42, scaleV: 0.45 }),
+        reg.get('mat_linen_cloth')
+      );
+      runner.position.set(-0.20, TABLE_TOP_Y + 0.004, -0.02);
       runner.receiveShadow = true;
       tableGroup.add(runner);
 
-      // Folded Linen Napkin + Brass Cutlery Rest on right foreground where Silver Fork rests grounded!
-      const napkin = new THREE.Mesh(G.createBeveledBlock(0.52, 0.028, 0.74, 0.012, 6), reg.get('mat_linen_cloth'));
-      napkin.position.set(1.26, TABLE_TOP_Y + 0.016, 1.18);
-      napkin.rotation.y = -0.06;
+      const runnerAO = reg.createRectContactPlane(2.48, 2.30, 0.68);
+      runnerAO.position.set(-0.20, TABLE_TOP_Y + 0.0018, -0.02);
+      tableGroup.add(runnerAO);
+
+      // 2-Layer U-Folded Ecru Herringbone Linen Napkin angled tangentially outside the center plate rim on bare oak wood!
+      const napkinAngle = -0.75;
+      const napkin = new THREE.Mesh(G.createFoldedNapkinGeometry(0.42, 0.64, 0.022), reg.get('mat_napkin_cloth'));
+      napkin.position.set(1.38, TABLE_TOP_Y + 0.001, 1.48);
+      napkin.rotation.y = napkinAngle;
       napkin.castShadow = true;
       napkin.receiveShadow = true;
       tableGroup.add(napkin);
 
-      const napkinAO = reg.createContactDisc(0.44);
-      napkinAO.scale.set(0.85, 1, 1.18);
-      napkinAO.position.set(1.26, TABLE_TOP_Y + 0.003, 1.18);
+      const napkinAO = reg.createRectContactPlane(0.49, 0.72, 0.88);
+      napkinAO.position.set(1.38, TABLE_TOP_Y + 0.0028, 1.48);
+      napkinAO.rotation.y = napkinAngle;
       tableGroup.add(napkinAO);
 
-      const cutleryRest = new THREE.Mesh(G.createBeveledBlock(0.24, 0.044, 0.052, 0.016, 8), reg.get('mat_gold_bell'));
-      cutleryRest.position.set(1.26, TABLE_TOP_Y + 0.048, 1.04);
-      cutleryRest.rotation.y = -0.06;
+      // Concave Saddle Brass Cutlery Rest seated on upper half of folded napkin (r = 2.02m > 1.85m plate rim -> 100% visible!)
+      const cutleryRest = new THREE.Mesh(G.createCutleryRestGeometry(), reg.get('mat_gold_bell'));
+      cutleryRest.position.set(1.468, TABLE_TOP_Y + 0.019, 1.387);
+      cutleryRest.rotation.y = napkinAngle;
       cutleryRest.castShadow = true;
       cutleryRest.receiveShadow = true;
       tableGroup.add(cutleryRest);
 
+      const cutleryRestAO = reg.createRectContactPlane(0.27, 0.085, 0.80);
+      cutleryRestAO.position.set(1.468, TABLE_TOP_Y + 0.0225, 1.387);
+      cutleryRestAO.rotation.y = napkinAngle;
+      tableGroup.add(cutleryRestAO);
+
+      // Dedicated resting contact shadow for the Silver Fork on the napkin (shown when forkEntity.mode === 'REST_SIDE')
+      this.forkRestAO = reg.createRectContactPlane(0.11, 0.74, 0.76);
+      this.forkRestAO.position.set(1.365, TABLE_TOP_Y + 0.0232, 1.495);
+      this.forkRestAO.rotation.y = napkinAngle;
+      tableGroup.add(this.forkRestAO);
+
+      // Turned wooden table legs + strengthened under-table floor dark anchor
       const legPts = [
         new THREE.Vector2(0.0,  0.0),
         new THREE.Vector2(0.11, 0.0),
@@ -724,15 +755,21 @@
         leg.castShadow = true;
         tableGroup.add(leg);
 
-        const ao = reg.createContactDisc(0.42);
+        const ao = reg.createContactDisc(0.52);
         ao.position.set(legCoords[i][0], 0.003, legCoords[i][1]);
         tableGroup.add(ao);
       }
 
-      const underTableAO = reg.createContactDisc(3.5);
-      underTableAO.scale.set(1.08, 1, 0.65);
-      underTableAO.position.set(0.10, 0.003, 0.18);
-      tableGroup.add(underTableAO);
+      // Deep anchored under-table floor shadow (L ~= 0.14..0.20)
+      const underTableRectAO = reg.createRectContactPlane(6.9, 4.0, 0.94);
+      underTableRectAO.position.set(0.10, 0.0035, 0.18);
+      tableGroup.add(underTableRectAO);
+
+      const underTableCoreAO = reg.createContactDisc(3.2);
+      underTableCoreAO.scale.set(1.15, 1, 0.68);
+      underTableCoreAO.position.set(0.10, 0.0045, 0.18);
+      tableGroup.add(underTableCoreAO);
+
       this.scene.add(tableGroup);
     },
 
@@ -740,51 +777,105 @@
       const reg = this.registry;
       const G = global.Geometries;
 
-      // ACCUMULATION 1: Player's Stolen Topping Saucer (Foreground Right, 100% framed on screen, opaque clearcoat porcelain!)
+      // ACCUMULATION 1: Player's Stolen Topping Saucer (Foreground Right on bare oak wood, crisp exposed saucerAO!)
       this.stolenSaucerWrap = new THREE.Group();
       this.stolenSaucerWrap.position.copy(SAUCER_POS);
       this.scene.add(this.stolenSaucerWrap);
 
       this.playerSaucerRadiosity = global.Radiosity.createRadiositySurface(
         reg, 'mat_rad_player_saucer', 'porcelain', 512, 0.44,
-        { roughness: 0.15, metalness: 0.0, clearcoat: 0.88, clearcoatRoughness: 0.08, envMapIntensity: 0.88 }
+        { roughness: 1.0, metalness: 0.0, clearcoat: 0.92, clearcoatRoughness: 0.07, envMapIntensity: 0.92 }
       );
       const saucerMesh = new THREE.Mesh(G.createPorcelainPlateGeometry(0.44, 0.095), this.playerSaucerRadiosity.material);
       saucerMesh.castShadow = true;
       saucerMesh.receiveShadow = true;
       this.stolenSaucerWrap.add(saucerMesh);
 
-      // Strictly y = 0.003m below saucer top well (y ~= 0.017m)
-      const saucerAO = reg.createContactDisc(0.50);
-      saucerAO.position.y = 0.003;
+      const saucerAO = reg.createContactDisc(0.52);
+      saucerAO.position.y = 0.0028;
       this.stolenSaucerWrap.add(saucerAO);
 
-      // ACCUMULATION 2: Silver Tray for Collapsed Bridges (Cleanly framed inside right table edge!)
+      // ACCUMULATION 2: Cafe Tabletop Digital Menu Tablet (CNC Aluminum Unibody + Obsidian Bezel + Front Camera + Wordless Gorilla-Glass LCD)
+      // 100% preserves debrisTrayWrap & debrisTrayRadiosity collapsed-bridge accumulation & color bleed!
       this.debrisTrayWrap = new THREE.Group();
       this.debrisTrayWrap.position.copy(DEBRIS_TRAY_POS);
+      this.debrisTrayWrap.rotation.y = -0.09;
       this.scene.add(this.debrisTrayWrap);
 
-      const trayRim = new THREE.Mesh(G.createBeveledBlock(0.88, 0.062, 1.14, 0.036, 8), reg.get('mat_silver_metal'));
-      trayRim.position.y = 0.031;
-      trayRim.castShadow = true;
-      trayRim.receiveShadow = true;
-      this.debrisTrayWrap.add(trayRim);
+      // Rounded-rect contact AO directly on bare oak tabletop (y = 0.0028m)
+      const tabletAO = reg.createRectContactPlane(0.96, 1.22, 0.92);
+      tabletAO.position.y = 0.0028;
+      this.debrisTrayWrap.add(tabletAO);
 
+      // 4 anti-slip dark rubber corner pads creating a crisp 3mm shadow gap under the aluminum chassis
+      const padGeo = new THREE.CylinderGeometry(0.036, 0.038, 0.005, 16);
+      const bezelMat = reg.get('mat_tablet_bezel');
+      const aluMat = reg.get('mat_tablet_aluminum');
+      const padCoords = [[-0.33, -0.45], [0.33, -0.45], [-0.33, 0.45], [0.33, 0.45]];
+      for (let p = 0; p < padCoords.length; p++) {
+        const pad = new THREE.Mesh(padGeo, bezelMat);
+        pad.position.set(padCoords[p][0], 0.0035, padCoords[p][1]);
+        this.debrisTrayWrap.add(pad);
+      }
+
+      // CNC Anodized Aluminum Unibody Chassis + Chamfered Outer Lip + Physical Side Power/Volume Buttons
+      const chassis = new THREE.Mesh(G.createBeveledBlock(0.86, 0.032, 1.12, 0.052, 10, { scaleU: 1.0, scaleV: 1.0 }), aluMat);
+      chassis.position.y = 0.020;
+      chassis.castShadow = true;
+      chassis.receiveShadow = true;
+      this.debrisTrayWrap.add(chassis);
+
+      const chamferRim = new THREE.Mesh(G.createBeveledBlock(0.835, 0.006, 1.095, 0.046, 10, { scaleU: 1.0, scaleV: 1.0 }), aluMat);
+      chamferRim.position.y = 0.0365;
+      this.debrisTrayWrap.add(chamferRim);
+
+      const pwrBtn = new THREE.Mesh(G.createBeveledBlock(0.014, 0.010, 0.068, 0.003, 6), aluMat);
+      pwrBtn.position.set(0.433, 0.021, -0.26);
+      this.debrisTrayWrap.add(pwrBtn);
+
+      const volBtn = new THREE.Mesh(G.createBeveledBlock(0.014, 0.010, 0.118, 0.003, 6), aluMat);
+      volBtn.position.set(0.433, 0.021, -0.10);
+      this.debrisTrayWrap.add(volBtn);
+
+      const usbPort = new THREE.Mesh(G.createBeveledBlock(0.072, 0.008, 0.012, 0.003, 5), bezelMat);
+      usbPort.position.set(0.0, 0.019, 0.558);
+      this.debrisTrayWrap.add(usbPort);
+
+      // Recessed Obsidian Black Glass Bezel Plate (dark visual anchor L = 0.17, clearcoat 1.0)
+      const bezelPlate = new THREE.Mesh(G.createBeveledBlock(0.80, 0.008, 1.06, 0.040, 10, { scaleU: 1.0, scaleV: 1.0 }), bezelMat);
+      bezelPlate.position.y = 0.038;
+      bezelPlate.receiveShadow = true;
+      this.debrisTrayWrap.add(bezelPlate);
+
+      // Front-facing Camera Lens Assembly (metallic housing ring + deep sapphire glass lens + ambient sensor dot)
+      const camRingGeo = new THREE.TorusGeometry(0.013, 0.0028, 12, 24);
+      camRingGeo.rotateX(Math.PI / 2);
+      const camRing = new THREE.Mesh(camRingGeo, reg.get('mat_iron_railing'));
+      camRing.position.set(0.0, 0.0426, -0.494);
+      this.debrisTrayWrap.add(camRing);
+
+      const camLens = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 16, 12), reg.get('mat_friend_eye'));
+      camLens.scale.set(1.0, 0.32, 1.0);
+      camLens.position.set(0.0, 0.0425, -0.494);
+      this.debrisTrayWrap.add(camLens);
+
+      const sensorDot = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0045, 0.002, 12), reg.get('mat_iron_railing'));
+      sensorDot.position.set(0.042, 0.0424, -0.494);
+      this.debrisTrayWrap.add(sensorDot);
+
+      // Gorilla-Glass Wordless/Numberless Illustrated LCD Active Screen (radiosity-enabled + subtle LCD backlight emissive!)
       this.debrisTrayRadiosity = global.Radiosity.createRadiositySurface(
-        reg, 'mat_rad_debris_tray', 'porcelain', 512, 0.56,
-        { roughness: 0.24, metalness: 0.0, clearcoat: 0.65, clearcoatRoughness: 0.14 }
+        reg, 'mat_rad_debris_tray', 'tabletScreen', 512, 0.42,
+        { roughness: 1.0, metalness: 0.02, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.25 }
       );
-      const trayLiner = new THREE.Mesh(G.createBeveledBlock(0.76, 0.022, 1.00, 0.018, 6), this.debrisTrayRadiosity.material);
-      trayLiner.position.y = 0.058;
-      trayLiner.receiveShadow = true;
-      this.debrisTrayWrap.add(trayLiner);
+      const screenGeo = new THREE.PlaneGeometry(0.71, 0.92);
+      screenGeo.rotateX(-Math.PI / 2);
+      const screenMesh = new THREE.Mesh(screenGeo, this.debrisTrayRadiosity.material);
+      screenMesh.position.set(0.0, 0.0428, 0.012);
+      screenMesh.receiveShadow = true;
+      this.debrisTrayWrap.add(screenMesh);
 
-      const trayAO = reg.createContactDisc(0.72);
-      trayAO.scale.set(0.82, 1, 1.08);
-      trayAO.position.y = 0.003;
-      this.debrisTrayWrap.add(trayAO);
-
-      // ACCUMULATION 3: Archived Bare Dishes keeping their baked Radiosity stains (Left of Table)
+      // ACCUMULATION 3: Archived Bare Dishes keeping their baked Radiosity stains (Left bare oak tabletop)
       this.archivedDishesWrap = new THREE.Group();
       this.scene.add(this.archivedDishesWrap);
     },
@@ -798,14 +889,16 @@
       this.friendEntity.group.position.set(0, 0.68, -2.05);
       this.scene.add(this.friendEntity.group);
 
-      // 3D 4-Tine Silver Pastry Fork resting physically on the brass cutlery rest & linen napkin when idle!
+      // 3D 4-Tine Bolstered Mirror-Silver Pastry Fork cradled physically in the saddle brass cutlery rest & folded napkin!
       this.forkEntity = {
         mesh: G.createSilverForkMesh(reg),
-        mode: 'REST_SIDE', // 'REST_SIDE' | 'READY_PARTIAL' | 'READY_FULL_SWEEP' | 'LIFTING' | 'TIPPED_WHIFF'
+        mode: 'REST_SIDE',
         hoverPos: FORK_REST_POS.clone(),
         targetPos: FORK_REST_POS.clone()
       };
+      this.forkEntity.mesh.rotation.order = 'YXZ';
       this.forkEntity.mesh.position.copy(FORK_REST_POS);
+      this.forkEntity.mesh.scale.setScalar(0.60);
       this.scene.add(this.forkEntity.mesh);
 
       const haloGeo = new THREE.TorusGeometry(0.30, 0.026, 20, 36);
@@ -825,15 +918,13 @@
         group: null,
         active: false,
         currentY: TABLE_TOP_Y + 3.6,
-        targetY: TABLE_TOP_Y + 0.04
+        targetY: TABLE_TOP_Y + 0.048
       };
 
-      // Slumped Overhang Cream/Cheese Puddle (shown on unanchored overhang collapse failure!)
       this.slumpedRimMessGroup = new THREE.Group();
       this.slumpedRimMessGroup.visible = false;
       this.scene.add(this.slumpedRimMessGroup);
 
-      // Wordless initial finger-trace ring guide (disappears permanently once user bridges)
       const hintGeo = new THREE.TorusGeometry(0.19, 0.030, 20, 32);
       hintGeo.rotateX(Math.PI / 2);
       this.hintRingMesh = new THREE.Mesh(hintGeo, reg.get('mat_hint_ring'));
@@ -886,7 +977,6 @@
         this.adjacency[t] = new Set();
       }
 
-      // Build stage-sized glass cloche dome
       this.clocheEntity.group = global.Geometries.createGlassClocheMesh(this.registry, this.stageData.def.clocheRadius);
       this.clocheEntity.group.visible = false;
       this.clocheEntity.active = false;
@@ -894,7 +984,6 @@
       this.clocheEntity.group.position.set(0, this.clocheEntity.currentY, 0);
       this.scene.add(this.clocheEntity.group);
 
-      // Reset stage interactive permissions
       this.stageOutcomeState = 'STATE_ACTIVE_PLAY';
       this.canDrawBridge = true;
       this.canLiftTopping = true;
@@ -902,23 +991,22 @@
       this.bitesRemaining = 1;
       this.liftAnim = null;
 
-      // Update Friend 3D position (including Stage 3 left offset so parfait spire never covers Friend's face!)
       const fp = this.stageData.def.friendPos || [0, 0.68, this.stageData.def.friendZ];
       this.friendEntity.group.position.set(fp[0], fp[1], fp[2]);
-      // Slight gentle turn toward center dish when offset in Stage 3
       this.friendEntity.group.rotation.y = (fp[0] < -0.5) ? 0.28 : 0.0;
       this.friendEntity.setPose('OFFERING_ONE_BITE');
       this.friendEntity.setNervousCoverage(0);
 
-      // Reset Silver Fork grounded onto the brass cutlery rest & linen napkin (forkHaloMesh strictly hidden!)
+      // Reset Silver Fork grounded onto the saddle brass cutlery rest & folded linen napkin
       this.forkEntity.mode = 'REST_SIDE';
       this.forkEntity.targetPos.copy(FORK_REST_POS);
       this.forkEntity.mesh.position.copy(FORK_REST_POS);
-      this.forkEntity.mesh.rotation.set(1.48, -0.06, 0.04);
+      this.forkEntity.mesh.scale.setScalar(0.60);
+      this.forkEntity.mesh.rotation.set(1.59, -0.75, 0.0);
+      if (this.forkRestAO) this.forkRestAO.visible = true;
       this.forkHaloMesh.visible = false;
       this.bellEntity.group.visible = false;
 
-      // Smoothly transition True-3D PerspectiveCamera to stage preset
       const cp = this.stageData.def.cameraPreset;
       this.camSpherical.targetRadius = cp.radius;
       this.camSpherical.targetPhi = cp.phi;
@@ -947,7 +1035,7 @@
         const drop = new THREE.Mesh(dropGeo, this.registry.get(matId));
         drop.position.set(
           basePos.x + (i - 2) * 0.075,
-          TABLE_TOP_Y + 0.028 + (i % 2) * 0.018,
+          TABLE_TOP_Y + 0.034 + (i % 2) * 0.018,
           basePos.z + Math.sin(i * 1.4) * 0.085
         );
         drop.scale.set(1.35, 0.45, 1.25);
@@ -957,7 +1045,6 @@
       this.slumpedRimMessGroup.visible = true;
     },
 
-    // Graph BFS: returns array of Topping objects connected to rootToppingId
     getConnectedCluster: function (rootToppingId) {
       const visited = new Set();
       const queue = [rootToppingId];
@@ -1001,7 +1088,6 @@
       return this.stageData.toppings.filter(function (t) { return t.state !== 'STACKED_ON_SAUCER'; });
     },
 
-    // Links two toppings with a physical 3D Catenary Bridge & bakes smooth Radiosity bounce!
     _addBridgeLinkBetweenToppings: function (topA, topB) {
       if (!topA || !topB || topA.id === topB.id) return false;
       if (this.adjacency[topA.id].has(topB.id)) return false;
@@ -1023,7 +1109,6 @@
         entity: segEntity
       });
 
-      // Bake gentle distance-attenuated Radiosity color-bleed trail onto host dish surfaces along the bridge
       const steps = 4;
       for (let s = 1; s < steps; s++) {
         const u = s / steps;
@@ -1050,7 +1135,6 @@
       return true;
     },
 
-    // Cross-entity propagation: BridgeNetwork -> FriendCharacter emotion + SilverFork hover readiness
     _propagateClusterStateToActors: function () {
       const rem = this.getRemainingToppings();
       const largest = this.getLargestCluster();
@@ -1072,12 +1156,13 @@
         centroid.multiplyScalar(1 / largest.length);
         this.forkEntity.targetPos.set(centroid.x, maxY + 0.52, centroid.z);
         this.forkEntity.mode = (linkedSize === rem.length) ? 'READY_FULL_SWEEP' : 'READY_PARTIAL';
-        // Show subtle gold halo ONLY above dish when full or active cluster is hovered
         this.forkHaloMesh.visible = true;
+        if (this.forkRestAO) this.forkRestAO.visible = false;
       } else {
         this.forkEntity.mode = 'REST_SIDE';
         this.forkEntity.targetPos.copy(FORK_REST_POS);
         this.forkHaloMesh.visible = false;
+        if (this.forkRestAO) this.forkRestAO.visible = true;
       }
     },
 
@@ -1087,7 +1172,7 @@
       const connected = inputMetrics.connectedClusterCount || 0;
       const offDishRatio = inputMetrics.offDishRatio || 0;
       const anchoredCount = inputMetrics.anchoredCount || 0;
-      const gestureKind = inputMetrics.gestureKind; // 'LIFT_TAP' | 'BRIDGE_STROKE_END'
+      const gestureKind = inputMetrics.gestureKind;
 
       if (gestureKind === 'BRIDGE_STROKE_END') {
         if (anchoredCount === 0 && offDishRatio >= 0.45 && (inputMetrics.sampleCount || 0) >= 3) {
@@ -1114,7 +1199,6 @@
         };
       }
 
-      // gestureKind === 'LIFT_TAP'
       if (connected === 0) {
         return {
           outcomeStateId: 'STATE_OVERHANG_WHIFF_FAIL',
@@ -1163,6 +1247,7 @@
         this._spawnSlumpedRimMess(lastPoint);
         this.forkEntity.mode = 'TIPPED_WHIFF';
         this.forkEntity.targetPos.set(1.05, TABLE_TOP_Y + 0.14, 0.86);
+        if (this.forkRestAO) this.forkRestAO.visible = false;
         this.forkHaloMesh.visible = false;
         this.friendEntity.setPose('PUZZLED');
         global.AudioFX.playForkWhiffFail();
@@ -1175,8 +1260,8 @@
       this.canLiftTopping = false;
       this.bitesRemaining = 0;
       this.forkHaloMesh.visible = false;
+      if (this.forkRestAO) this.forkRestAO.visible = false;
 
-      // Refresh clean clamped Radiosity trace imprints where lifted toppings rested
       for (let i = 0; i < clusterToppings.length; i++) {
         const t = clusterToppings[i];
         t.state = 'LIFTING';
@@ -1234,7 +1319,7 @@
       const reg = this.registry;
       const existingCount = this.permanentStolenItems.length + this.currentAttemptStolenItems.length;
 
-      // 1. Stack all lifted toppings physically onto the player's Stolen Topping Saucer (scaled tightly to 0.76m saucer)
+      // 1. Stack all lifted toppings physically onto the player's Stolen Topping Saucer
       for (let i = 0; i < anim.clusterToppings.length; i++) {
         const t = anim.clusterToppings[i];
         t.state = 'STACKED_ON_SAUCER';
@@ -1264,7 +1349,7 @@
       }
       this.playerSaucerRadiosity.commitUpload();
 
-      // 2. Fracture & crumble every used bridge segment into the Silver Debris Tray (0.88x1.14m)
+      // 2. Fracture & crumble every used bridge segment directly onto the Gorilla-Glass Tablet Screen!
       const style = this.stageData.def.bridgeStyle;
       const chunkMatId = style === 'cheese' ? 'mat_bridge_cheese' : (style === 'custard' ? 'mat_bridge_custard' : 'mat_bridge_cream');
       const bridgePigment = this.stageData.def.bridgePigment;
@@ -1289,9 +1374,9 @@
 
           const pileIdx = this.permanentDebrisChunks.length + this.currentAttemptDebrisChunks.length;
           const pLayer = Math.floor(pileIdx / 10);
-          const tx = ((pileIdx * 37) % 100 / 100 - 0.5) * Math.max(0.20, 0.60 - pLayer * 0.04);
-          const tz = ((pileIdx * 61) % 100 / 100 - 0.5) * Math.max(0.26, 0.80 - pLayer * 0.05);
-          const ty = 0.085 + pLayer * 0.068;
+          const tx = ((pileIdx * 37) % 100 / 100 - 0.5) * Math.max(0.18, 0.54 - pLayer * 0.04);
+          const tz = ((pileIdx * 61) % 100 / 100 - 0.5) * Math.max(0.24, 0.72 - pLayer * 0.05);
+          const ty = 0.066 + pLayer * 0.064; // Flush onto Gorilla-glass screen at y = 0.0428m!
 
           cMesh.position.set(
             SAUCER_POS.x - DEBRIS_TRAY_POS.x + (Math.random() - 0.5) * 0.28,
@@ -1310,7 +1395,7 @@
             rotTarget: new THREE.Euler(Math.random() * 2.5, Math.random() * 3.1, Math.random() * 2.5)
           });
 
-          this.debrisTrayRadiosity.bakeBleedAtLocal(tx, tz, bridgePigment, 0.22, 0.45, true);
+          this.debrisTrayRadiosity.bakeBleedAtLocal(tx, tz, bridgePigment, 0.20, 0.52, true);
         }
       }
       this.debrisTrayRadiosity.commitUpload();
@@ -1361,7 +1446,7 @@
         bareDish.scale.setScalar(0.42);
         bareDish.position.set(
           ARCHIVE_ORIGIN.x + (slot % 2) * 0.22,
-          TABLE_TOP_Y + 0.008,
+          TABLE_TOP_Y + 0.002,
           ARCHIVE_ORIGIN.z + slot * 0.72
         );
         this.archivedDishesWrap.add(bareDish);
@@ -1376,7 +1461,7 @@
     },
 
     _spawnFinaleCelebration: function () {
-      const mats = ['mat_strawberry_1', 'mat_gold_bell', 'mat_macaron_rose', 'mat_macaron_pistachio', 'mat_butter_cookie'];
+      const mats = ['mat_strawberry_3', 'mat_gold_bell', 'mat_macaron_rose', 'mat_macaron_pistachio', 'mat_butter_cookie'];
       const geo = global.Geometries.createBeveledBlock(0.14, 0.03, 0.14, 0.02, 5);
       for (let i = 0; i < 36; i++) {
         const m = new THREE.Mesh(geo, this.registry.get(mats[i % mats.length]));
@@ -1515,7 +1600,6 @@
       g.offDishSamples = 0;
       g.lastOverhangPos = null;
 
-      // 1. Check 3D Golden Service Bell if stage is cleared
       if (this.canAdvanceStage && this.bellEntity.group.visible) {
         const bellHits = this.raycaster.intersectObject(this.bellEntity.group, true);
         if (bellHits.length > 0) {
@@ -1525,7 +1609,6 @@
         }
       }
 
-      // 2. If in STATE_OVERHANG_WHIFF_FAIL, tapping the tipped fork recovers upright play
       if (this.stageOutcomeState === 'STATE_OVERHANG_WHIFF_FAIL') {
         const forkHits = this.raycaster.intersectObject(this.forkEntity.mesh, true);
         if (forkHits.length > 0) {
@@ -1540,7 +1623,6 @@
         }
       }
 
-      // 3. Check hovering Silver Fork when active play
       if (this.stageOutcomeState === 'STATE_ACTIVE_PLAY') {
         const forkHits = this.raycaster.intersectObject(this.forkEntity.mesh, true);
         if (forkHits.length > 0 && (this.forkEntity.mode === 'READY_FULL_SWEEP' || this.forkEntity.mode === 'READY_PARTIAL')) {
@@ -1549,7 +1631,6 @@
           return;
         }
 
-        // 4. Check topping or dish surface
         const nearTop = this._findNearestToppingAtScreen(clientX, clientY, 4);
         const dishHit = this._raycastDishSurface();
 
@@ -1570,13 +1651,11 @@
         }
       }
 
-      // 5. Background drag -> True-3D PerspectiveCamera Orbit!
       g.mode = 'ORBIT_CAMERA';
     },
 
     _onPointerMove: function (clientX, clientY) {
       this._updatePointerNDC(clientX, clientY);
-      // Enhanced 3-layer motion parallax targets (foreground cake vs midground Friend vs distant street trees!)
       this.camSpherical.targetParallaxX = this.pointerNDC.x * 0.18;
       this.camSpherical.targetParallaxY = this.pointerNDC.y * 0.10;
 
@@ -1592,7 +1671,6 @@
         this.camSpherical.targetTheta -= dx * 0.0065;
         this.camSpherical.targetTheta = Math.max(-1.35, Math.min(1.35, this.camSpherical.targetTheta));
         this.camSpherical.targetPhi -= dy * 0.0055;
-        // Orbit clamp 0.48..1.18 rad allowing user to inspect from top-down to near eye-level!
         this.camSpherical.targetPhi = Math.max(0.48, Math.min(1.18, this.camSpherical.targetPhi));
         return;
       }
@@ -1633,7 +1711,6 @@
             this.camSpherical.pipeFocusPoint.copy(nearTop.homePos);
           }
 
-          // Stamp subtle cream/cheese trail trace onto dish RadiositySurface with 0.10m distance throttling (zero blotch buildup!)
           if (dishHit && dishHit.object) {
             const colEntry = this.stageData.dishColliders.find(function (c) { return c.mesh === dishHit.object; });
             if (colEntry && colEntry.radSurface) {
@@ -1778,7 +1855,6 @@
       cs.parallaxX += (cs.targetParallaxX - cs.parallaxX) * Math.min(1, dt * 6.5);
       cs.parallaxY += (cs.targetParallaxY - cs.parallaxY) * Math.min(1, dt * 6.5);
 
-      // Compute dynamic camera offsets for bridge piping vs "1-Bite" catenary hoist!
       let goalDynRadius = 0;
       let goalDynPhi = 0;
       const goalDynLook = new THREE.Vector3(0, 0, 0);
@@ -1787,11 +1863,11 @@
         const p = this.liftAnim.progress;
         const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
         const arc = Math.sin(ease * Math.PI);
-        goalDynRadius = 0.90 * arc;   // Pull wide to showcase hoisted catenary bridge & saucer landing
-        goalDynPhi = 0.09 * arc;      // Subtle low-angle tilt accentuating aerial catenary height
-        goalDynLook.set(0.22 * arc, 0.55 * arc, 0.05 * arc); // Keep soaring chain + jaw-dropped Friend centered!
+        goalDynRadius = 0.90 * arc;
+        goalDynPhi = 0.09 * arc;
+        goalDynLook.set(0.22 * arc, 0.55 * arc, 0.05 * arc);
       } else if (this.gesture.active && this.gesture.isDrawingBridge) {
-        goalDynRadius = -0.38;        // Tactile close-up zoom while piping cream/cheese bridges
+        goalDynRadius = -0.38;
         goalDynPhi = -0.05;
         const dx = cs.pipeFocusPoint.x - cs.targetLookAt.x;
         const dz = cs.pipeFocusPoint.z - cs.targetLookAt.z;
@@ -1804,7 +1880,6 @@
       cs.dynPhiOffset += (goalDynPhi - cs.dynPhiOffset) * Math.min(1, dt * 6.5);
       cs.dynLookOffset.lerp(goalDynLook, Math.min(1, dt * 6.5));
 
-      // Responsive aspect-ratio radius compensation so narrow/portrait viewports never clip Friend or right saucer!
       const aspectScale = Math.max(1.0, 1.30 / Math.max(0.68, this.camera.aspect));
       const effectiveRadius = Math.max(2.6, (cs.radius + cs.dynRadiusOffset) * aspectScale);
       const effTheta = cs.theta + cs.parallaxX;
@@ -1821,12 +1896,19 @@
       );
       this.camera.lookAt(effLookX, effLookY, effLookZ);
 
-      // 2. Update Friend character non-verbal body language
+      // 2. Gentle breeze sway across exterior street trees & indoor potted trees
+      for (let c = 0; c < this.animatedCanopies.length; c++) {
+        const ac = this.animatedCanopies[c];
+        ac.crown.rotation.z = Math.sin(elapsed * 1.35 + ac.seed * 1.7) * ac.amp;
+        ac.crown.rotation.x = Math.cos(elapsed * 1.05 + ac.seed * 2.1) * (ac.amp * 0.65);
+      }
+
+      // 3. Update Friend character non-verbal body language
       if (this.friendEntity) {
         this.friendEntity.update(dt, elapsed);
       }
 
-      // 3. Update Topping spring bounces & linked cluster idle shimmer
+      // 4. Update Topping spring bounces & linked cluster idle shimmer
       if (this.stageData) {
         const toppings = this.stageData.toppings;
         for (let i = 0; i < toppings.length; i++) {
@@ -1846,7 +1928,7 @@
         }
       }
 
-      // 4. Update Active Catenary Heist Lift Animation
+      // 5. Update Active Catenary Heist Lift Animation
       if (this.liftAnim) {
         const anim = this.liftAnim;
         anim.progress = Math.min(1, anim.progress + dt / anim.duration);
@@ -1859,6 +1941,8 @@
         const rootWorld = anim.startOrigin.clone().lerp(destTop, ease);
         rootWorld.y += Math.sin(ease * Math.PI) * anim.peakHeight;
 
+        if (this.forkRestAO) this.forkRestAO.visible = false;
+        this.forkEntity.mesh.scale.setScalar(1.0);
         this.forkEntity.mesh.position.set(rootWorld.x, rootWorld.y + 0.14, rootWorld.z);
         this.forkEntity.mesh.rotation.set(0.18 + Math.sin(elapsed * 14) * 0.03, 0, -0.12);
 
@@ -1901,38 +1985,48 @@
           this._completeLiftDelivery(anim);
         }
       } else {
-        // Grounded Cutlery-Rest Idle vs Active Hover vs Tipped Silver Fork motion
+        // Grounded Saddle Cutlery-Rest Idle vs Active Hover vs Tipped Silver Fork motion
         const fk = this.forkEntity;
         fk.mesh.position.lerp(fk.targetPos, Math.min(1, dt * 10));
+        const targetForkScale = (fk.mode === 'REST_SIDE') ? 0.60 : 1.0;
+        const curScale = fk.mesh.scale.x + (targetForkScale - fk.mesh.scale.x) * Math.min(1, dt * 10);
+        fk.mesh.scale.setScalar(curScale);
+
         if (fk.mode === 'READY_FULL_SWEEP') {
+          if (this.forkRestAO) this.forkRestAO.visible = false;
           fk.mesh.position.y = fk.targetPos.y + Math.sin(elapsed * 6.5) * 0.10;
           fk.mesh.rotation.set(0.12, elapsed * 1.4, 0);
           this.forkHaloMesh.visible = true;
           this.forkHaloMesh.position.set(fk.targetPos.x, fk.targetPos.y - 0.34, fk.targetPos.z);
           this.forkHaloMesh.scale.setScalar(1.02 + Math.sin(elapsed * 7) * 0.12);
         } else if (fk.mode === 'READY_PARTIAL') {
+          if (this.forkRestAO) this.forkRestAO.visible = false;
           fk.mesh.position.y = fk.targetPos.y + Math.sin(elapsed * 4.2) * 0.05;
           fk.mesh.rotation.set(0.18, 0, -0.08);
           this.forkHaloMesh.visible = true;
           this.forkHaloMesh.position.set(fk.targetPos.x, fk.targetPos.y - 0.34, fk.targetPos.z);
           this.forkHaloMesh.scale.setScalar(0.80);
         } else if (fk.mode === 'TIPPED_WHIFF') {
+          if (this.forkRestAO) this.forkRestAO.visible = false;
           this.forkHaloMesh.visible = false;
           fk.mesh.rotation.set(1.42, 0.35, 1.15);
         } else {
-          // REST_SIDE: Resting horizontally on brass cutlery rest & folded linen napkin (zero floating, halo hidden!)
+          // REST_SIDE: Physically cradled in the saddle brass cutlery rest & resting onto the 2-fold linen napkin!
           this.forkHaloMesh.visible = false;
-          fk.mesh.rotation.set(1.48, -0.06, 0.04);
+          if (this.forkRestAO) {
+            this.forkRestAO.visible = (fk.mesh.position.distanceToSquared(FORK_REST_POS) < 0.06);
+          }
+          fk.mesh.rotation.set(1.59, -0.75, 0.0);
         }
       }
 
-      // 5. Update Glass Cloche Dome sealing descent on partial-bite lock
+      // 6. Update Glass Cloche Dome sealing descent on partial-bite lock
       if (this.clocheEntity.active && this.clocheEntity.group) {
         this.clocheEntity.currentY += (this.clocheEntity.targetY - this.clocheEntity.currentY) * Math.min(1, dt * 9.5);
         this.clocheEntity.group.position.y = this.clocheEntity.currentY;
       }
 
-      // 6. Update Golden Service Bell pop-in bounce
+      // 7. Update Golden Service Bell pop-in bounce
       if (this.bellEntity.group.visible) {
         const s = this.bellEntity.group.scale.x;
         const nextS = s + (1.0 - s) * Math.min(1, dt * 11);
@@ -1940,7 +2034,7 @@
         this.bellEntity.group.scale.setScalar(nextS * pulse);
       }
 
-      // 7. Update falling crumbled bridge debris landing into Silver Tray
+      // 8. Update falling crumbled bridge debris landing onto Tablet Gorilla-Glass Screen
       for (let d = this.fallingDebrisList.length - 1; d >= 0; d--) {
         const fb = this.fallingDebrisList[d];
         fb.t = Math.min(1, fb.t + dt / fb.dur);
@@ -1956,7 +2050,7 @@
         }
       }
 
-      // 8. Update wordless finger-trace tutorial ring on Stage 1 before user bridges
+      // 9. Update wordless finger-trace tutorial ring on Stage 1 before user bridges
       if (this.hintRingMesh) {
         if (!this.userHasBridgedEver && this.stageIndex === 0 && this.stageOutcomeState === 'STATE_ACTIVE_PLAY' && this.stageData) {
           this.hintRingMesh.visible = true;
@@ -1973,7 +2067,7 @@
         }
       }
 
-      // 9. Finale celebration confetti
+      // 10. Finale celebration confetti
       for (let c = this.finaleConfetti.length - 1; c >= 0; c--) {
         const cf = this.finaleConfetti[c];
         cf.life -= dt;
@@ -2055,7 +2149,7 @@
           input: caseMaxInput,
           condition: 'connectedClusterCount === totalStageToppings on LIFT_TAP',
           outcomeStateId: res3.outcomeStateId,
-          structuralChange: 'All toppings lift in 1 catenary-sagging chain onto stolenSaucerWrap, bridges crumble into debrisTrayWrap, Radiosity traces remain on bare dish, friendPose -> SHOCKED_JAWDROP, 3D GoldenBell unlocks'
+          structuralChange: 'All toppings lift in 1 catenary-sagging chain onto stolenSaucerWrap, bridges crumble onto debrisTrayWrap tablet screen, Radiosity traces remain on bare dish, friendPose -> SHOCKED_JAWDROP, 3D GoldenBell unlocks'
         }
       ]
     };
