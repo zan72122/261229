@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>じかんの たび</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center;
+    font-family:"Hiragino Maru Gothic ProN",ui-rounded,"Hiragino Sans","Noto Sans CJK JP",sans-serif;
+    -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; padding:10px; }
+  main { width:min(1060px,97vw); }
+  #bar { display:flex; align-items:center; gap:10px; padding:4px 8px 8px; }
+  #dots { display:flex; gap:7px; }
+  #dots i { width:15px; height:15px; border-radius:50%; background:#ffffff88; display:block; }
+  #dots i.done { background:#fff; }
+  #dots i.now { background:#ffd93b; transform:scale(1.3); box-shadow:0 0 0 3px #ffffff99; }
+  h1 { flex:1; text-align:center; margin:0; font-size:clamp(20px,3.6vw,30px); letter-spacing:.08em; }
+  #stage { width:100%; height:auto; display:block; }
+  .tap { cursor:pointer; }
+  .shake { animation:shk .4s; transform-box:fill-box; transform-origin:center; }
+  @keyframes shk { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  .pulse { animation:pls 1s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+  @keyframes pls { 0%,100%{transform:scale(1)} 50%{transform:scale(1.12)} }
+  text { pointer-events:none; }
+
+  body { background:linear-gradient(#f3e8fb,#fff7fd); }
+  h1 { color:#6a3ea7; }
+</style>
+</head>
+<body>
+<main>
+  <div id="bar"><div id="dots"></div><h1>じかんの たび</h1><div style="width:120px"></div></div>
+  <svg id="stage" viewBox="0 0 1000 720"></svg>
+</main>
+<script>
+'use strict';
+const BG = '#f3e8fb';
+const PROBLEMS = [{"start":[3,0],"mins":60,"ask":{"kind":"after","choices":[[4,0],[5,0],[3,30]],"answer":0}},{"start":[2,0],"mins":30,"ask":{"kind":"after","choices":[[2,30],[3,0],[2,15]],"answer":0}},{"start":[2,30],"mins":30,"ask":{"kind":"after","choices":[[3,0],[3,30],[2,45]],"answer":0}},{"start":[3,0],"end":[4,0],"ask":{"kind":"between","choices":[30,60,90],"answer":60}},{"start":[1,30],"end":[2,30],"ask":{"kind":"between","choices":[30,60,120],"answer":60}},{"end":[3,0],"mins":30,"ask":{"kind":"before","choices":[[2,30],[2,0],[3,30]],"answer":0}}];
+window.__MOCK__ = { id:'elapsed', problems: PROBLEMS };
+
+const svg = document.getElementById('stage');
+const NS = 'http://www.w3.org/2000/svg';
+function el(name, attrs, parent){ const e=document.createElementNS(NS,name); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function txt(x,y,s,size,parent,anchor,fill){ const t=el('text',{x,y,'font-size':size,'text-anchor':anchor||'middle',fill:fill||'#333'},parent); t.textContent=s; return t; }
+let idx = 0, P = null, busy = false;
+const dotsEl = document.getElementById('dots');
+function drawDots(){ dotsEl.innerHTML=''; PROBLEMS.forEach((_,i)=>{ const d=document.createElement('i'); if(i<idx)d.className='done'; if(i===idx)d.className='now'; dotsEl.appendChild(d); }); }
+function shake(node){ node.classList.remove('shake'); void node.getBBox; requestAnimationFrame(()=>node.classList.add('shake')); }
+function success(){ if(busy) return; busy=true; setTimeout(()=>{ idx++; if(idx>=PROBLEMS.length){ celebrate(); } else { render(); } }, 950); }
+function celebrate(){ drawDots(); svg.innerHTML=''; el('rect',{x:0,y:0,width:1000,height:720,fill:BG},svg);
+  const stars=[[300,220],[500,150],[700,220],[400,330],[600,330]];
+  stars.forEach(([x,y],i)=>{ const t=txt(x,y,'⭐',64,svg); t.style.animation='pls 1s ease-in-out infinite'; });
+  const g=el('g',{'data-act':'again',class:'tap'},svg);
+  el('rect',{x:370,y:430,width:260,height:84,rx:42,fill:'#ff9f2e',stroke:'#e07f00','stroke-width':4},g);
+  const t=txt(500,486,'もういちど',40,g); t.setAttribute('fill','#fff'); t.setAttribute('font-weight','900');
+  g.addEventListener('click',()=>{ idx=0; render(); });
+}
+function dotsRow(x,y,n,parent,color,r){ r=r||11; for(let i=0;i<n;i++){ el('circle',{cx:x+i*(r*2+5),cy:y,r:r,fill:color||'#ffb300',stroke:'#e07f00','stroke-width':2},parent); } }
+function choiceCard(x,y,w,h,label,dotsN,onTap,dataAttrs){
+  const g=el('g',{class:'tap'},svg); for(const k in (dataAttrs||{})) g.setAttribute(k,dataAttrs[k]);
+  el('rect',{x,y,width:w,height:h,rx:26,fill:'#ffffff',stroke:'#ffb300','stroke-width':5},g);
+  if(dotsN!=null){ dotsRow(x+w/2-(dotsN*27-5)/2, y+h/2-16, dotsN, g); txt(x+w/2, y+h/2+42, label, 40, g).setAttribute('font-weight','900'); }
+  else { const t=txt(x+w/2, y+h/2+14, label, 44, g); t.setAttribute('font-weight','900'); }
+  g.addEventListener('click',()=>onTap(g));
+  return g;
+}
+
+
+function drawClock(parent, cx, cy, r, h, m){
+  const g=el('g',{},parent);
+  el('circle',{cx,cy,r,fill:'#ffffff',stroke:'#5d4037','stroke-width':7},g);
+  for(let i=0;i<12;i++){ const an=i*Math.PI/6; el('circle',{cx:cx+Math.sin(an)*(r-16),cy:cy-Math.cos(an)*(r-16),r:i%3===0?6:3.5,fill:'#5d4037'},g); }
+  const ha=((h%12)+m/60)*Math.PI/6, ma=m*Math.PI/30;
+  el('line',{x1:cx,y1:cy,x2:cx+Math.sin(ha)*(r*0.52),y2:cy-Math.cos(ha)*(r*0.52),stroke:'#37474f','stroke-width':11,'stroke-linecap':'round'},g);
+  el('line',{x1:cx,y1:cy,x2:cx+Math.sin(ma)*(r*0.8),y2:cy-Math.cos(ma)*(r*0.8),stroke:'#e53935','stroke-width':7,'stroke-linecap':'round'},g);
+  el('circle',{cx,cy,r:8,fill:'#37474f'},g);
+  return g;
+}
+function clockChoice(x, y, hm, onTap){
+  const g=el('g',{class:'tap'},svg);
+  el('rect',{x:x-86,y:y-86,width:172,height:172,rx:26,fill:'#ffffff',stroke:'#ffb300','stroke-width':5},g);
+  drawClock(g, x, y, 62, hm[0], hm[1]);
+  g.addEventListener('click',()=>onTap(g));
+  return g;
+}
+function minBadge(x, y, mins){
+  const g=el('g',{},svg);
+  el('rect',{x:x-88,y:y-42,width:176,height:84,rx:42,fill:'#fff3e0',stroke:'#fb8c00','stroke-width':4},g);
+  const t=txt(x, y+15, mins+'ぷん', 40, g); t.setAttribute('font-weight','900');
+}
+function render(){
+  P=PROBLEMS[idx]; busy=false; drawDots(); svg.innerHTML='';
+  el('rect',{x:0,y:0,width:1000,height:720,fill:BG},svg);
+  const a=P.ask;
+  if(a.kind==='after'){
+    drawClock(svg, 300, 250, 150, P.start[0], P.start[1]);
+    const arc=el('path',{d:'M 500 130 A 120 120 0 1 1 499 130',fill:'none',stroke:'#fb8c00','stroke-width':10,'stroke-linecap':'round','stroke-dasharray':(P.mins/60*754)+' 754'},svg);
+    minBadge(500, 300, P.mins);
+    txt(500, 430, 'すすむと…', 38, svg).setAttribute('font-weight','900');
+    a.choices.forEach((c,i)=>{ clockChoice(250+i*250, 590, c, (g)=>{ if(busy)return; if(i===a.answer){ g.classList.add('pulse'); success(); } else shake(g); }); });
+  } else if(a.kind==='between'){
+    drawClock(svg, 280, 230, 140, P.start[0], P.start[1]);
+    txt(500, 250, '➡', 64, svg);
+    drawClock(svg, 720, 230, 140, P.end[0], P.end[1]);
+    a.choices.forEach((c,i)=>{
+      choiceCard(180+i*230, 520, 200, 100, c+'ぷん', null, (g)=>{ if(busy)return; if(c===a.answer){ g.classList.add('pulse'); success(); } else shake(g); }, {'data-choice':c});
+    });
+  } else if(a.kind==='before'){
+    drawClock(svg, 680, 250, 150, P.end[0], P.end[1]);
+    minBadge(320, 220, P.mins);
+    txt(320, 330, 'かかった', 38, svg).setAttribute('font-weight','900');
+    txt(320, 430, 'はじめは？', 38, svg).setAttribute('font-weight','900');
+    a.choices.forEach((c,i)=>{ clockChoice(250+i*250, 590, c, (g)=>{ if(busy)return; if(i===a.answer){ g.classList.add('pulse'); success(); } else shake(g); }); });
+  }
+}
+
+render();
+</script>
+</body>
+</html>
