@@ -1,7 +1,8 @@
 /* ============================================================================
  * pathtracer-lighting.js
- * 舞台盆フラッシュ化に対応した連続光だまり・フレネル端減衰ボリュメトリック光束シェーダー・
- * 空気中を漂う劇場ダストモート96粒・2階層接触AO影＆実シャドウ（key 2048 + warm spot 1024）
+ * 斜め48°立体造形キーライト(2048)・引き締めた暗部ヘミスフィア環境光(0.14)・
+ * 後列樹冠の輪郭を分離するバックリムスポット・小川水面を煌めかせるエプロンフットライト補助灯2基・
+ * フレネル端減衰ボリュメトリック光束シェーダー・ダストモート96粒・2階層接触AO影
  * ============================================================================ */
 (function (global) {
   'use strict';
@@ -22,40 +23,50 @@
     // 講堂の奥行きフォグ（舞台袖・客席後方を深く引き締める）
     scene.fog = new THREE.FogExp2(PAL.auditoriumFog.hex, 0.020);
 
-    // メインの舞台キーライト（DirectionalLight 2048x2048, 舞台実寸にタイトフィット）
-    const keyDirLight = new THREE.DirectionalLight(0xfff1dc, 0.94);
-    keyDirLight.position.set(-3.2, 10.5, 6.8);
+    // メインの舞台キーライト（舞台上手前方・斜め約48°からの立体造形キーライト、輝度比3.5:1以上を確保）
+    const keyDirLight = new THREE.DirectionalLight(0xfff1dc, 1.12);
+    keyDirLight.position.set(-6.6, 9.6, 3.8);
     keyDirLight.castShadow = true;
     keyDirLight.shadow.mapSize.width = 2048;
     keyDirLight.shadow.mapSize.height = 2048;
     keyDirLight.shadow.camera.near = 2.0;
-    keyDirLight.shadow.camera.far = 22.0;
-    keyDirLight.shadow.camera.left = -6.2;
-    keyDirLight.shadow.camera.right = 6.2;
-    keyDirLight.shadow.camera.top = 5.4;
-    keyDirLight.shadow.camera.bottom = -5.4;
-    keyDirLight.shadow.bias = -0.0003;
+    keyDirLight.shadow.camera.far = 24.0;
+    keyDirLight.shadow.camera.left = -6.8;
+    keyDirLight.shadow.camera.right = 6.8;
+    keyDirLight.shadow.camera.top = 6.0;
+    keyDirLight.shadow.camera.bottom = -5.8;
+    keyDirLight.shadow.bias = -0.00025;
     if ('normalBias' in keyDirLight.shadow) {
-      keyDirLight.shadow.normalBias = 0.014;
+      keyDirLight.shadow.normalBias = 0.012;
     }
-    keyDirLight.shadow.radius = 2.8;
+    keyDirLight.shadow.radius = 2.6;
     scene.add(keyDirLight);
 
-    // 劇場の暗がりを確保するためヘミスフィア環境光を 0.22 に引き締め、明暗コントラストを拡大
-    const hemiLight = new THREE.HemisphereLight(PAL.skyMid.hex, PAL.darkApronOakDeep.hex, 0.22);
+    // 本物の劇場の暗がりを確保するためヘミスフィア環境光を 0.14・地面色 oklch(0.13, 0.022, 50) に引き締め
+    const darkGroundHex = global.StagePaletteAndTextures.oklch(0.13, 0.022, 50).hex;
+    const hemiLight = new THREE.HemisphereLight(PAL.skyMid.hex, darkGroundHex, 0.14);
     scene.add(hemiLight);
 
     // 舞台奥の遠景書き割り山並みとホリゾント幕下端をほんのり照らすロアーホリゾント灯
-    const cycHorizonLight = new THREE.PointLight(PAL.skyHorizon.hex, 0.42, 14.0, 1.8);
+    const cycHorizonLight = new THREE.PointLight(PAL.skyHorizon.hex, 0.44, 14.0, 1.8);
     cycHorizonLight.position.set(0.0, 0.65, -5.65);
     scene.add(cycHorizonLight);
+
+    // 舞台手前右の小川水面と最前列エプロンに温かい照り返し・水面スペキュラハイライトを与えるフットライト補助灯2基
+    const footlightFillR = new THREE.PointLight(0xffcf86, 0.34, 4.6, 1.8);
+    footlightFillR.position.set(2.6, 0.38, 3.82);
+    scene.add(footlightFillR);
+
+    const footlightFillL = new THREE.PointLight(0xffcf86, 0.34, 4.6, 1.8);
+    footlightFillL.position.set(-1.8, 0.35, 3.82);
+    scene.add(footlightFillL);
 
     // 過負荷破綻時に点灯する講堂の客電（通常は消灯）
     const houseLight = new THREE.DirectionalLight(0xfff5e4, 0.0);
     houseLight.position.set(0.5, 11.0, 9.0);
     scene.add(houseLight);
 
-    // 3色スポットライト（暖色フロント＝実シャドウ1024有効・寒色フロント・色物バック）
+    // 3色スポットライト（暖色フロント＝実シャドウ1024有効・寒色フロント・後列樹冠輪郭を立たせる色物バックリム）
     const spotConfigs = [
       {
         id: 'warm',
@@ -78,10 +89,10 @@
       {
         id: 'color',
         colorHex: PAL.spotColor.hex,
-        origin: new THREE.Vector3(0.0, 6.65, -2.65),
-        baseTarget: new THREE.Vector3(0.0, 0.0, 0.45),
-        radius: 2.95,
-        intensity: 1.38,
+        origin: new THREE.Vector3(0.35, 6.85, -3.85),
+        baseTarget: new THREE.Vector3(0.0, 0.45, -0.65),
+        radius: 3.35,
+        intensity: 1.52,
         castShadow: false
       }
     ];
@@ -130,7 +141,7 @@
     for (let i = 0; i < spotConfigs.length; i++) {
       const cfg = spotConfigs[i];
 
-      const light = new THREE.SpotLight(cfg.colorHex, cfg.intensity, 21.0, Math.PI / 5.0, 0.72, 1.32);
+      const light = new THREE.SpotLight(cfg.colorHex, cfg.intensity, 22.0, Math.PI / 4.8, 0.72, 1.32);
       light.position.copy(cfg.origin);
       if (cfg.castShadow) {
         light.castShadow = true;
@@ -186,7 +197,8 @@
       scene.add(streakMesh);
 
       // ソフトエッジ・ボリュメトリック光束（レンズ口径 0.18m → 床側 radius*0.88, 48x24分割, FrontSide ShaderMaterial）
-      const coneLen = cfg.origin.distanceTo(cfg.baseTarget);
+      const floorTarget = new THREE.Vector3(cfg.baseTarget.x, 0.0, cfg.baseTarget.z);
+      const coneLen = cfg.origin.distanceTo(floorTarget);
       const coneGeo = new THREE.CylinderGeometry(0.18, cfg.radius * 0.88, coneLen, 48, 24, true);
       coneGeo.translate(0, -coneLen * 0.5, 0);
       coneGeo.rotateX(-Math.PI / 2);
@@ -208,7 +220,7 @@
 
       const coneMesh = new THREE.Mesh(coneGeo, coneMat);
       coneMesh.position.copy(cfg.origin);
-      coneMesh.lookAt(cfg.baseTarget);
+      coneMesh.lookAt(floorTarget);
       coneMesh.renderOrder = 8;
       scene.add(coneMesh);
 
@@ -278,7 +290,7 @@
       map: texSets.contactShadowTex,
       color: 0x070510,
       transparent: true,
-      opacity: 0.56,
+      opacity: 0.58,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
@@ -290,7 +302,7 @@
       map: texSets.rectShadowTex,
       color: 0x070510,
       transparent: true,
-      opacity: 0.62,
+      opacity: 0.64,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
@@ -302,7 +314,7 @@
       map: texSets.contactShadowTex,
       color: 0x05030c,
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.68,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
@@ -406,16 +418,19 @@
     const tmpWorldPos = new THREE.Vector3();
     const tmpWorldQuat = new THREE.Quaternion();
     const tmpFootOffset = new THREE.Vector3();
+    const tmpBeamFloor = new THREE.Vector3();
 
     function update(sim, activeCamera, timeSec) {
       const lightsOn = sim.lightingState.spotlightsOn;
       const houseOn = sim.lightingState.houseLightsOn;
       const sparkle = sim.lightingState.finaleSparkle;
 
-      keyDirLight.intensity = lightsOn ? 0.94 : 0.44;
+      keyDirLight.intensity = lightsOn ? 1.12 : 0.44;
       houseLight.intensity += ((houseOn ? 1.22 : 0.0) - houseLight.intensity) * 0.12;
-      hemiLight.intensity = houseOn ? 0.82 : 0.22;
-      cycHorizonLight.intensity = lightsOn ? 0.45 : 0.18;
+      hemiLight.intensity = houseOn ? 0.80 : 0.14;
+      cycHorizonLight.intensity = lightsOn ? 0.46 : 0.18;
+      footlightFillR.intensity = lightsOn ? 0.34 : 0.0;
+      footlightFillL.intensity = lightsOn ? 0.34 : 0.0;
 
       const activePrince = sim.princes[Math.min(sim.stage - 1, sim.princes.length - 1)];
       let focusX = activePrince ? activePrince.worldX * 0.55 : 0;
@@ -436,9 +451,12 @@
         const swayX = Math.sin(timeSec * (0.7 + i * 0.23) + i * 2.1) * (sparkle ? 0.65 : 0.22);
         const swayZ = Math.cos(timeSec * (0.55 + i * 0.19) + i * 1.4) * (sparkle ? 0.35 : 0.16);
 
+        // バックリム光(i===2)は後列〜中列の樹冠もカバーし続けるようベース比重を高めに保つ
+        const baseWeightZ = i === 2 ? 0.72 : 0.45;
         const goalX = cfg.baseTarget.x * 0.55 + focusX * 0.45 + swayX;
-        const goalZ = cfg.baseTarget.z * 0.45 + focusZ * 0.55 + swayZ;
+        const goalZ = cfg.baseTarget.z * baseWeightZ + focusZ * (1.0 - baseWeightZ) + swayZ;
         rig.currentTarget.x += (goalX - rig.currentTarget.x) * 0.08;
+        rig.currentTarget.y = cfg.baseTarget.y;
         rig.currentTarget.z += (goalZ - rig.currentTarget.z) * 0.08;
         rig.targetObj.position.copy(rig.currentTarget);
 
@@ -449,7 +467,8 @@
 
         rig.poolMesh.position.x = rig.currentTarget.x;
         rig.poolMesh.position.z = rig.currentTarget.z;
-        rig.coneMesh.lookAt(rig.currentTarget);
+        tmpBeamFloor.set(rig.currentTarget.x, 0.0, rig.currentTarget.z);
+        rig.coneMesh.lookAt(tmpBeamFloor);
 
         // 視線フレネル角に応じた半艶ニス床スペキュラ反射ストリーク（opacity ~0.15）
         const camDx = activeCamera.position.x - rig.currentTarget.x;
@@ -515,7 +534,7 @@
         for (let f = 0; f < rec.footMeshes.length; f++) {
           const fm = rec.footMeshes[f];
           fm.mesh.visible = true;
-          tmpFootOffset.set(fm.side * 0.115, 0, 0.025).applyQuaternion(tmpWorldQuat);
+          tmpFootOffset.set(fm.side * 0.124, 0, 0.025).applyQuaternion(tmpWorldQuat);
           fm.mesh.position.set(
             tmpWorldPos.x + tmpFootOffset.x,
             floorY + 0.0005,
