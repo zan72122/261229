@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>れっしゃ</title>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+body {
+  margin:0; color:#27476e;
+  font-family:"Hiragino Maru Gothic ProN",ui-rounded,"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation;
+}
+svg {display:block; overflow:visible; stroke-linecap:round; stroke-linejoin:round}
+a {text-decoration:none; color:inherit}
+html,body {height:100%; overflow:hidden}
+body {display:grid; grid-template-rows:clamp(52px,7.8vh,82px) minmax(0,1fr)}
+header {
+  position:relative; z-index:1; display:flex; justify-content:center; align-items:center;
+  color:white; background:linear-gradient(#8878eb,#7164d9); border-bottom:3px solid #6154c1;
+  box-shadow:0 2px #ffffff66,0 5px 12px #394f9422;
+}
+h1 {
+  display:flex; align-items:center; gap:.52em; margin:0;
+  font-size:min(clamp(24px,3.75vh,38px),5.4vw); font-weight:900; letter-spacing:.055em;
+  line-height:1; -webkit-text-stroke:.025em; text-shadow:0 3px #5848ba;
+}
+h1 svg {width:1em; height:1.2em}
+h1 svg:last-child {transform:scaleX(-1)}
+#progress {position:absolute; left:max(2.8vw,env(safe-area-inset-left)); width:min(23vw,23vh)}
+header a {
+  position:absolute; right:max(2.4vw,env(safe-area-inset-right)); padding:5px 9px;
+  background:#5246b154; border-radius:40%; box-shadow:inset 0 2px 2px #4e43ae66,0 1px #ad9cff;
+}
+header a svg {width:clamp(31px,4vh,42px)}
+header a:active {transform:translateY(2px)}
+main {position:relative; overflow:hidden}
+#stage {width:100%; height:100%}
+[role=button] {cursor:pointer; outline:none}
+[role=button]:focus-visible {outline:4px solid #8553e9; outline-offset:2px}
+[aria-disabled=true] {cursor:default}
+#actions {
+  position:absolute; left:0; right:0; bottom:max(4%,env(safe-area-inset-bottom));
+  display:flex; justify-content:center; gap:clamp(18px,5vw,64px); pointer-events:none;
+  font-size:min(4vh,5vw,40px);
+}
+button {
+  --top:#9783ff; --bottom:#7060df; --base:#5645b6;
+  pointer-events:auto; cursor:pointer; border:.135em solid white; color:white;
+  font:inherit; font-weight:900; letter-spacing:.06em; line-height:1;
+  min-width:7.4em; min-height:2.52em; padding:.35em 1.1em; border-radius:2em;
+  display:flex; align-items:center; justify-content:center; gap:.4em;
+  background:linear-gradient(var(--top),var(--bottom)); text-shadow:0 .08em var(--base);
+  box-shadow:inset 0 .1em #ffffff44,0 .17em var(--base),0 .24em white,0 .4em .2em #4d44983b;
+  -webkit-text-stroke:.026em;
+}
+button svg {width:1em; height:1em; fill:white}
+button:active,button[aria-pressed=true] {transform:translateY(.13em); box-shadow:0 .07em var(--base),0 .12em white}
+button:disabled {cursor:default; filter:saturate(.48); opacity:.78}
+button[hidden], [hidden] {display:none !important}
+#advance {--top:#ffac55; --bottom:#ff7952; --base:#d95339; animation:pop .44s both}
+#party {pointer-events:none}
+.confetti {animation:fly 1.42s cubic-bezier(.15,.6,.33,1) both}
+.prize {animation:pop .58s both}
+.pop {transform-box:fill-box; transform-origin:center; animation:pop .28s ease-out}
+@keyframes pop {0% {transform:scale(.35)} 65% {transform:scale(1.07)} 100% {transform:scale(1)}}
+@keyframes fly {
+  0% {transform:scale(0)}
+  36% {transform:translate(var(--x),var(--y)) rotate(70deg) scale(1)}
+  100% {transform:translate(var(--end),var(--fall)) rotate(210deg) scale(0)}
+}
+@media (prefers-reduced-motion:reduce) {
+  * {animation-duration:.01ms !important; transition-duration:.01ms !important; animation-iteration-count:1 !important}
+  .confetti {display:none}
+}
+main {background:linear-gradient(#86d4ff,#ddf8ff 34%,#beefae 43%,#addef7 56%,#e1f7ff)}
+#run {--top:#4ccfad; --bottom:#12ae99; --base:#18857e}
+.gap {animation:shine .8s ease-in-out infinite alternate}
+@keyframes shine {to {fill:#fff9a0; stroke:#ffad30; stroke-width:6}}
+#smoke {opacity:0}
+.running #smoke {opacity:.83; animation:steam .48s infinite alternate}
+@keyframes steam {to {transform:translate(-24px,-16px); opacity:.2}}
+#impact {animation:pop .32s; transform-box:fill-box; transform-origin:center}
+</style>
+</head>
+<body>
+<header>
+  <svg id="progress" viewBox="0 0 180 30" role="img"></svg>
+  <h1>
+    <svg viewBox="0 0 34 40" aria-hidden="true"><use href="#glints"/></svg>
+    れっしゃ
+    <svg viewBox="0 0 34 40" aria-hidden="true"><use href="#glints"/></svg>
+  </h1>
+  <a href="index.html" aria-label="もどる">
+    <svg viewBox="0 0 36 36" aria-hidden="true">
+      <path fill="white" d="M5 16L18 5 31 16V30Q31 33 28 33H22V21H14V33H8Q5 33 5 30Z"/>
+      <path stroke="white" stroke-width="4" fill="none" d="M2 17L18 3 34 17"/>
+    </svg>
+  </a>
+</header>
+<main>
+<svg id="stage" viewBox="0 0 1180 756" aria-label="れっしゃ">
+  <defs>
+    <linearGradient id="gold" x2=".16" y2="1">
+      <stop stop-color="#fff999"/><stop offset=".48" stop-color="#ffdf4e"/><stop offset="1" stop-color="#ffae29"/>
+    </linearGradient>
+    <linearGradient id="cloud" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#e4f3ff"/>
+    </linearGradient>
+    <path id="spark" d="M0-16Q2-2 12 0Q2 2 0 16Q-2 2-12 0Q-2-2 0-16"/>
+    <g id="star">
+      <path d="M-5-19Q0-29 5-19L10-10 21-8Q31-7 23 1L16 8 18 19Q20 29 10 24L0 19-10 24Q-20 29-18 19L-16 8-23 1Q-31-7-21-8L-10-10Z"
+        fill="url(#gold)" stroke="#ed9032" stroke-width="2"/>
+      <path d="M-6-11L-2-19M-20-4L-14-5" fill="none" stroke="white" stroke-width="3.5"/>
+    </g>
+    <g id="puff">
+      <path d="M-104 0C-113 0-118-18-93-22Q-87-48-57-42C-48-93 31-98 45-48Q79-55 85-25C111-29 126-1 104 0Z" fill="url(#cloud)"/>
+      <path d="M-95-15Q-84-46-56-33Q-42-75 0-71Q-45-86-57-42Q-88-49-95-15" fill="white"/>
+    </g>
+    <g id="glints">
+      <use href="#spark" x="12" y="16" fill="#ffe356"/>
+      <use href="#spark" transform="translate(27 30) scale(.53)" fill="#fff9c7"/>
+    </g>
+    <linearGradient id="milk" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#f3f5ff"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fffbb7"/><stop offset=".52" stop-color="#fff9b5" stop-opacity=".8"/><stop offset="1" stop-color="#fffad1" stop-opacity="0"/>
+    </radialGradient>
+    <g id="medal">
+      <circle r="148" fill="url(#light)"/>
+      <use href="#star" transform="rotate(-7) scale(2.65)" stroke="white" stroke-width="5"/>
+      <g fill="#663f3e"><ellipse cx="-19" cy="-3" rx="5" ry="8"/><ellipse cx="19" cy="-3" rx="5" ry="8"/></g>
+      <g fill="#ff9284"><ellipse cx="-26" cy="9" rx="8" ry="5"/><ellipse cx="26" cy="9" rx="8" ry="5"/></g>
+      <path d="M-8 9Q0 21 8 9" fill="none" stroke="#663f3e" stroke-width="4"/>
+      <use href="#spark" x="-81" y="-29" fill="white"/><use href="#spark" x="77" y="20" fill="white"/>
+    </g>
+    <linearGradient id="lawn" x2="0" y2="1">
+      <stop stop-color="#cbf29b"/><stop offset="1" stop-color="#82daa1"/>
+    </linearGradient>
+    <g id="tree">
+      <path d="M-18-17Q-62-22-37-76Q-23-127 1-125Q32-125 45-59Q56-13 18-15Z" fill="#47ae81" stroke="#419e80" stroke-width="3"/>
+      <path d="M-42-57Q-25-139 10-123Q35-109 30-71Q26-29-16-35Q-43-37-42-57" fill="#76d575"/>
+      <path d="M-27-79Q-23-96-11-103" stroke="#bdf18e" stroke-width="9" fill="none"/>
+      <path d="M0 0V-65M0-30L-16-48M0-41L14-54" fill="none" stroke="#947153" stroke-width="9"/>
+    </g>
+    <g id="flower">
+      <path d="M0 21V0M-12 13L0 21 12 11" stroke="#51b075" fill="none" stroke-width="6"/>
+      <path d="M-4-5C-9-21 9-21 4-5C17-16 23 2 6 2C21 12 3 22 0 6C-3 22-21 12-6 2C-23 2-17-16-4-5" fill="currentColor"/>
+      <circle r="5.7" fill="#ffb12b"/>
+    </g>
+    <g id="flowers" color="white">
+      <use href="#flower" transform="translate(-33 17) scale(.75)"/>
+      <use href="#flower" transform="translate(0 -4) scale(1.16)" color="#fff7a5"/>
+      <use href="#flower" transform="translate(28 7) scale(.9)"/>
+      <path d="M-58 16L-50 24M-9 28L1 37L10 26M53 22L62 12" stroke="#68c686" fill="none" stroke-width="6"/>
+    </g>
+    <g id="bush">
+      <path d="M-90 0Q-103-37-61-36Q-46-74-8-54Q30-92 51-38Q98-43 93 0Z" fill="#68c782"/>
+      <path d="M-82-15Q-77-26-66-24M13-49Q24-56 32-45" fill="none" stroke="#abeb88" stroke-width="8"/>
+    </g>
+    <linearGradient id="red" x2="0" y2="1">
+      <stop stop-color="#ff9986"/><stop offset=".48" stop-color="#ff615a"/><stop offset="1" stop-color="#e7444c"/>
+    </linearGradient>
+    <linearGradient id="teal" x2="0" y2="1">
+      <stop stop-color="#5ddde8"/><stop offset="1" stop-color="#159ba9"/>
+    </linearGradient>
+    <g id="wheel" stroke="#343e64" stroke-width="3">
+      <circle r="14.5" fill="#515e80"/>
+      <circle r="8" fill="#cbdeeb"/>
+      <circle r="3" stroke="none" fill="#7181a5"/>
+      <path d="M-10-4Q-7-11-1-11" fill="none" stroke="#98a2c7" stroke-width="2"/>
+    </g>
+    <g id="engine" stroke="#853e47" stroke-width="3">
+      <rect x="10" y="-103" width="61" height="81" rx="8" fill="url(#red)"/>
+      <rect x="20" y="-92" width="40" height="42" rx="11" fill="#485275" stroke="#ffcd5c" stroke-width="5"/>
+      <g fill="#ffc473" stroke="#a65636" stroke-width="1.6">
+        <circle cx="28" cy="-78" r="6"/><circle cx="51" cy="-78" r="6"/>
+        <rect x="24" y="-80" width="31" height="27" rx="13"/>
+        <ellipse cx="40" cy="-61" rx="9" ry="6" stroke="none" fill="#fff3cd"/>
+        <g fill="#572f35" stroke="none">
+          <circle cx="33" cy="-68" r="2.1"/><circle cx="46" cy="-68" r="2.1"/>
+          <ellipse cx="40" cy="-63" rx="3.2" ry="2.4"/>
+        </g>
+      </g>
+      <path d="M4-105Q3-116 16-116H65Q79-116 78-105V-101H4Z" fill="url(#teal)" stroke="#245774"/>
+      <path d="M13-110H41" stroke="#c6f9ff" stroke-width="4"/>
+      <path d="M102-65V-81L96-94H129L123-81V-65" fill="#455679" stroke="#353a5a"/>
+      <rect x="92" y="-99" width="41" height="10" rx="4" fill="url(#red)"/>
+      <rect x="77" y="-83" width="16" height="22" rx="8" fill="url(#gold)"/>
+      <rect x="66" y="-69" width="70" height="42" rx="9" fill="url(#teal)" stroke="#245774"/>
+      <path d="M79-64V-34M116-64V-34" stroke="#c2f5ff" opacity=".6" stroke-width="5"/>
+      <use href="#star" transform="translate(97 -50) scale(.48)"/>
+      <rect x="127" y="-70" width="11" height="44" rx="5" fill="url(#red)"/>
+      <circle cx="140" cy="-52" r="8" fill="url(#gold)" stroke="#c9772c"/>
+      <path d="M126-29H143L155-11H126Z" fill="url(#red)"/>
+      <rect x="4" y="-36" width="136" height="12" rx="4" fill="url(#gold)" stroke="#a65440"/>
+      <use href="#wheel" transform="translate(36 -21) scale(1.31)"/>
+      <use href="#wheel" x="87" y="-16"/><use href="#wheel" x="122" y="-16"/>
+    </g>
+    <linearGradient id="trackBed" x2="0" y2="1">
+      <stop stop-color="#dbb48e"/><stop offset="1" stop-color="#ffda9e"/>
+    </linearGradient>
+    <pattern id="ties" width="42" height="32" patternUnits="userSpaceOnUse">
+      <rect width="25" height="32" x="8" rx="4" fill="#ac735a" stroke="#855849" stroke-width="3"/>
+    </pattern>
+    <g id="depot" stroke="#ab603f" stroke-width="4">
+      <rect x="0" y="-169" width="172" height="169" rx="6" fill="#ffcd85"/>
+      <path d="M14 0V-89A72 62 0 0 1 158-89V0Z" fill="#595372"/>
+      <path d="M14-16V-89A72 62 0 0 1 158-89V-16" fill="none" stroke="#fff4c6" stroke-width="9"/>
+      <path d="M-8-169L76-210Q88-216 100-209L181-168Q190-159 183-151L175-146 86-187-3-146Q-17-148-8-169Z" fill="url(#red)"/>
+      <rect x="-9" y="-15" width="26" height="15" rx="3" fill="#ed936b"/>
+      <rect x="155" y="-15" width="26" height="15" rx="3" fill="#ed936b"/>
+    </g>
+    <g id="station" stroke="#8c624c" stroke-width="4">
+      <rect x="32" y="-141" width="170" height="141" rx="8" fill="#fff0be"/>
+      <path d="M32-35H202V-4H32Z" fill="#ffb268"/>
+      <path d="M21-131L47-174H185L214-131Z" fill="#40c2b6" stroke="#287881"/>
+      <path d="M42-139L59-166M70-139L82-166M193-139L177-166M166-139L155-166" stroke="#92e4c6"/>
+      <rect x="14" y="-137" width="208" height="15" rx="7" fill="url(#teal)" stroke="#27667a"/>
+      <circle cx="117" cy="-148" r="33" fill="#fffdf2" stroke="#377588" stroke-width="7"/>
+      <path d="M117-167V-148L131-140" stroke="#3e526c" stroke-width="6" fill="none"/>
+      <circle cx="117" cy="-148" r="4" fill="#3c566d" stroke="none"/>
+      <path d="M89-2V-78Q89-100 117-100T145-78V-2Z" fill="#9e6553"/>
+      <path d="M117-2V-95" stroke="#704756"/>
+      <path d="M52-90H74V-54H52ZM160-90H182V-54H160Z" fill="#94deed" stroke="#5984a2"/>
+      <path d="M0 0V-224" stroke="#364b71" stroke-width="8"/>
+      <path d="M1-222V-1" stroke="white" stroke-width="2"/>
+      <path d="M3-222Q27-238 50-220Q67-211 85-222V-179Q65-167 45-179Q25-193 3-178Z" fill="url(#red)" stroke="#c64543"/>
+      <circle cy="-230" r="9" fill="url(#gold)" stroke="#cb7c2a"/>
+      <use href="#star" transform="translate(29 -205) scale(.56)"/>
+    </g>
+    <g id="bumper" stroke="#4f485b" stroke-width="4">
+      <path d="M5-2V-56H19L52-2Z" fill="#fcbb48"/>
+      <path d="M15-42L24-50M24-25L34-33M35-9L43-16" stroke-width="10"/>
+      <rect x="0" y="-79" width="21" height="63" rx="4" fill="url(#red)"/>
+    </g>
+    <g id="carWindow">
+      <rect x="-25" y="-73" width="50" height="31" rx="7" fill="#b4ecff" stroke="#345880" stroke-width="3"/>
+      <path d="M-19-64V-66Q-19-68-16-68H9L-11-47H-19Z" fill="#fff" opacity=".8"/>
+    </g>
+    <linearGradient id="blueCar" x2="0" y2="1"><stop stop-color="#83ceff"/><stop offset="1" stop-color="#4380e5"/></linearGradient>
+    <linearGradient id="greenCar" x2="0" y2="1"><stop stop-color="#9de883"/><stop offset="1" stop-color="#41c09b"/></linearGradient>
+    <linearGradient id="pinkCar" x2="0" y2="1"><stop stop-color="#ffa9bf"/><stop offset="1" stop-color="#fc6a89"/></linearGradient>
+    <linearGradient id="purpleCar" x2="0" y2="1"><stop stop-color="#bdadff"/><stop offset="1" stop-color="#9066e5"/></linearGradient>
+  </defs>
+  <g aria-hidden="true">
+    <use href="#puff" x="194" y="92"/><use href="#puff" transform="translate(535 60) scale(.58)" opacity=".7"/>
+    <use href="#puff" transform="translate(1042 121) scale(1.35)"/>
+    <path d="M-600 241Q-260 84 0 199Q165 39 380 168Q524 53 695 159Q928 8 1210 200L1790 116V310H-600Z" fill="#86d4bf"/>
+    <path d="M-600 258Q-330 66 12 231Q329 92 590 207Q859 105 1180 216Q1527 65 1780 281V326H-600Z" fill="url(#lawn)"/>
+    <use href="#tree" transform="translate(279 233) scale(.92)"/>
+    <use href="#tree" transform="translate(215 231) scale(.65)"/>
+    <use href="#tree" transform="translate(1126 253) scale(1.2)"/>
+    <path d="M-900 242Q20 260 480 221T1390 232H2080V402H-900Z" fill="url(#lawn)"/>
+    <use href="#bush" x="320" y="264"/><use href="#bush" x="1111" y="271"/>
+    <use href="#flowers" transform="translate(440 221) scale(.65)"/>
+    <use href="#flowers" transform="translate(584 206) scale(.47)"/>
+    <use href="#depot" x="12" y="302"/>
+    <g id="goal"></g>
+    <g id="units"></g>
+    <rect x="-900" y="304" width="3000" height="29" fill="url(#trackBed)"/>
+    <rect x="-900" y="304" width="3000" height="29" fill="url(#ties)"/>
+    <path d="M-900 305H2100M-900 329H2100" stroke="#495679" stroke-width="10"/>
+    <path d="M-900 302H2100M-900 326H2100" stroke="#99b5ce" stroke-width="4"/>
+    <g id="stop"></g>
+  </g>
+  <g id="train">
+    <g id="coupled"></g>
+    <use href="#engine" x="-155"/>
+    <g id="smoke" fill="white">
+      <circle cx="-44" cy="-110" r="7"/><circle cx="-55" cy="-130" r="12"/>
+      <circle cx="-78" cy="-149" r="18"/>
+    </g>
+  </g>
+  <path d="M-900 373H2100V1300H-900Z" fill="#dbf3ff"/>
+  <path d="M-900 379H2100V1300H-900Z" fill="#b7e2fc"/>
+  <g id="slots"></g>
+  <g id="palette"></g>
+  <g id="party" aria-hidden="true"></g>
+</svg>
+<div id="actions">
+  <button id="run"><svg viewBox="0 0 32 32"><path d="M6 5Q6 1 10 3L28 14Q31 16 28 18L10 29Q6 31 6 26Z"/></svg>しゅっぱつ</button>
+  <button id="advance" hidden></button>
+</div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const copy = data => JSON.parse(JSON.stringify(data));
+const times = (n,fn) => Array.from({length:n}, (_,i)=>fn(i)).join('');
+const actions = [...document.querySelectorAll('#actions button:not(#advance)')];
+const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const pause = ms => new Promise(resolve=>setTimeout(resolve, ms));
+let index = 0, phase = 'play';
+
+function bind(selector, act) {
+  document.querySelectorAll(selector).forEach(el=>{
+    el.setAttribute('role','button');
+    el.setAttribute('tabindex','0');
+    el.onclick = () => act(el);
+    el.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (!e.repeat) act(el);
+      }
+    };
+  });
+}
+
+function progress(done) {
+  $('progress').setAttribute('aria-label',(index+1)+'もんめ');
+  $('progress').innerHTML = times(rounds.length, i=>{
+    const x=15+30*i;
+    if (i<index || (done && i===index)) return `<use href="#star" transform="translate(${x} 14) scale(.43)"/>`;
+    return `<g transform="translate(${x} 15)">
+      <circle r="${i===index?11:8}" cy="2" fill="#5744b5"/>
+      <circle r="${i===index?10.5:7.5}" fill="${i===index?'url(#gold)':'#b3a9f6'}" stroke="${i===index?'white':'none'}" stroke-width="2"/>
+    </g>`;
+  });
+}
+
+function start(next) {
+  index=next;
+  phase='play';
+  $('advance').hidden=true;
+  actions.forEach(button=>button.hidden=false);
+  $('party').replaceChildren();
+  progress(false);
+  reset();
+}
+
+function celebrate(x,y) {
+  phase='won';
+  progress(true);
+  actions.forEach(button=>button.hidden=true);
+  const last=index===rounds.length-1;
+  $('advance').innerHTML=last
+    ? '<svg viewBox="0 0 32 32"><path d="M15 5A11 11 0 1 1 5 16M10 1L16 5 11 11" fill="none" stroke="white" stroke-width="4"/></svg>もういちど'
+    : 'つぎ<svg viewBox="0 0 32 32"><path d="M4 16H27L17 5M27 16L17 27" fill="none" stroke="white" stroke-width="5"/></svg>';
+  $('advance').hidden=false;
+  const bits=times(42,i=>{
+    const a=i*2.4, r=155+(i%8)*38, dx=Math.cos(a)*r, dy=Math.sin(a)*r*.79-60;
+    const shape=i%3===0 ? '<use href="#star" transform="scale(.55)"/>'
+      : `<${i%3===1?'use href="#spark"':'rect x="-5" width="11" height="24" rx="3"'} fill="${['#ff7090','#ffffff','#fff775','#63e5ca','#afa3ff'][i%5]}"/>`;
+    return `<g class="confetti" style="--x:${dx}px;--y:${dy}px;--end:${dx*1.3}px;--fall:${dy+275}px;animation-delay:${i%6*31}ms">${shape}</g>`;
+  });
+  $('party').innerHTML=`<g transform="translate(${x} ${y})">
+      <g class="prize"><use href="#medal"/></g>${bits}</g>`;
+}
+$('advance').onclick=()=>start((index+1)%rounds.length);
+
+// 同じ長さを再使用できる。小さい順に伸ばせば、順序違いを数えずに済む。
+function solve(palette,target,maxCars) {
+  const solutions=[];
+  function search(cars,from,left) {
+    if (!left) { solutions.push(cars); return; }
+    if (cars.length===maxCars) return;
+    for (let i=from;i<palette.length && palette[i]<=left;i++) {
+      search([...cars,palette[i]],i,left-palette[i]);
+    }
+  }
+  search([],0,target);
+  let left=target;
+  for (let k=0;k<maxCars && left;k++) {
+    const next=palette.filter(n=>n<=left).pop();
+    if (!next) break;
+    left-=next;
+  }
+  return {palette,target,maxCars,solutions,greedyOk:left===0};
+}
+
+// 小さい候補を全探索。典型例の後は、罠問の解が重複しない隣り合う目標を優先。
+function generate() {
+  const pool=[], used=new Set();
+  function accept(normal,trap) {
+    if (!normal?.solutions.length || !normal.greedyOk ||
+        trap?.solutions.length!==1 || trap.greedyOk ||
+        Math.abs(normal.target-trap.target)>2 || normal.maxCars!==trap.maxCars ||
+        normal.palette.join()!==trap.palette.join()) return false;
+    const key=trap.solutions[0].join();
+    if (used.has(key)) return false;
+    used.add(key);
+    const pair=pool.length/2;
+    pool.push({...normal,kind:'normal',pair},{...trap,kind:'trap',pair});
+    return true;
+  }
+  accept(solve([1,3,4],7,2),solve([1,3,4],6,2));
+  for (let high=4;high<=5;high++) {
+    for (let mid=3;mid<high;mid++) {
+      const palette=[2,mid,high];
+      const all=Array.from({length:8-high},(_,i)=>solve(palette,high+i+1,2));
+      for (const trap of [...all].reverse()) {
+        const normal=all.find(q=>q.greedyOk && Math.abs(q.target-trap.target)===1);
+        if (accept(normal,trap)) break;
+      }
+      if (pool.length===6) return pool;
+    }
+  }
+  throw Error('れっしゃの採択数が不足');
+}
+const rounds=generate();
+const unit=90, startX=186, trackY=302;
+let cars, distance, result;
+const position=()=>({cars, distance, result});
+const paint=['','gold','pinkCar','greenCar','blueCar','purpleCar'];
+const edge=['','#c17e26','#bb4a71','#218378','#335da7','#7253b3'];
+
+function wagon(n) {
+  const w=n*unit;
+  return `<path d="M0-24H${w}" stroke="#485272" stroke-width="9"/>
+    <rect x="5" y="-84" width="${w-10}" height="65" rx="13" fill="url(#${paint[n]})" stroke="${edge[n]}" stroke-width="4"/>
+    <path d="M10-34H${w-10}" stroke="white" stroke-width="5" opacity=".7"/>
+    ${times(n,i=>`<use href="#carWindow" x="${(i+.5)*unit}"/>`)}
+    ${times(n-1,i=>`<path d="M${(i+1)*unit}-82V-21" stroke="${edge[n]}" opacity=".85" stroke-width="3"/>`)}
+    <rect x="4" y="-88" width="${w-8}" height="10" rx="5" fill="url(#${paint[n]})" stroke="${edge[n]}" stroke-width="3"/>
+    <use href="#wheel" x="25" y="-15"/><use href="#wheel" x="${w-25}" y="-15"/>
+    <rect y="-93" width="${w}" height="100" fill="transparent"/>`;
+}
+
+function reset() {
+  cars=[];
+  const q=rounds[index], end=startX+q.target*unit;
+  $('goal').innerHTML=`<use href="#station" x="${end}" y="${trackY}"/>`;
+  $('units').innerHTML=times(q.target,i=>`<rect x="${startX+i*unit+2}" y="230" width="${unit-4}" height="70" rx="9"
+    fill="#fff9da" stroke="#c18b4d" stroke-width="3"/>`);
+  const pad=38, gap=26;
+  const total=q.palette.reduce((s,n)=>s+n*unit+pad,0)+(q.palette.length-1)*gap;
+  let x=(1180-total)/2;
+  $('palette').innerHTML=q.palette.map(n=>{
+    const w=n*unit+pad;
+    const tile=`<g data-length="${n}" transform="translate(${x} 502)" aria-label="${n}ます">
+      <rect y="6" width="${w}" height="123" rx="28" fill="#79abda"/>
+      <rect width="${w}" height="123" rx="28" fill="url(#milk)" stroke="#6d9fd3" stroke-width="3"/>
+      <g transform="translate(${pad/2} 107)">${wagon(n)}</g>
+    </g>`;
+    x+=w+gap;
+    return tile;
+  }).join('');
+  bind('[data-length]',el=>{
+    if (!editable() || cars.length===q.maxCars) return;
+    cars.push(Number(el.dataset.length));
+    edit(cars.length-1);
+  });
+  edit();
+}
+
+function editable() { return phase==='play' || phase==='stopped'; }
+function detach(el) {
+  if (!editable()) return;
+  cars.splice(Number(el.dataset.car),1);
+  edit();
+}
+function move(d) {
+  distance=d;
+  $('train').setAttribute('transform',`translate(${startX+unit*d} ${trackY})`);
+}
+function edit(added) {
+  result=null;
+  phase='play';
+  $('run').disabled=!cars.length;
+  $('stop').replaceChildren();
+  $('coupled').replaceChildren();
+  for (const cell of $('units').children) cell.classList.remove('gap');
+  move(0);
+  const {maxCars}=rounds[index];
+  $('slots').innerHTML=times(maxCars,i=>{
+    const n=cars[i], cx=590+((maxCars-1)/2-i)*514;
+    return `<g transform="translate(${cx} 463)">
+      <rect x="-244" y="-112" width="488" height="127" rx="24" fill="#e9faff" stroke="#6397bf" stroke-width="4" stroke-dasharray="10 10"/>
+      ${n ? `<g data-car="${i}" aria-label="${n}ますを はずす" transform="translate(${-n*unit/2} 0)">
+        <g class="${i===added?'pop':''}">${wagon(n)}</g></g>` :
+      `<path d="M-77-42H77" stroke="#b2d2e9" stroke-width="11"/>
+       <g fill="#b2d2e9"><circle cx="-52" cy="-28" r="12"/><circle cx="52" cy="-28" r="12"/></g>
+       <path d="M-14-75H14M0-89V-61" stroke="#a4c7e6" stroke-width="9"/>`}
+    </g>`;
+  });
+  bind('#slots [data-car]',detach);
+}
+
+// 先頭の位置が走行距離。車庫から客車を引き出し、駅の旗と比較する。
+$('run').onclick=()=>{
+  if (!cars.length || !editable()) return;
+  phase='running';
+  result=null;
+  $('run').disabled=true;
+  for (const cell of $('units').children) cell.classList.remove('gap');
+  const {target}=rounds[index];
+  let total=0;
+  $('coupled').innerHTML=cars.map((n,i)=>{
+    total+=n;
+    return `<g data-car="${i}" aria-label="${n}ますを はずす" transform="translate(${-155-total*unit} 0)">${wagon(n)}</g>`;
+  }).join('');
+  bind('#coupled [data-car]',detach);
+  const beyond=total>target, end=startX+unit*total;
+  $('stop').innerHTML=beyond?`<use href="#bumper" x="${end}" y="${trackY}"/>`:'';
+  move(0);
+  $('train').classList.add('running');
+  const begin=performance.now(), duration=reduced?80:560+total*78;
+  function frame(now) {
+    const t=Math.max(0,Math.min(1,(now-begin)/duration));
+    move(total*(beyond?t*t:t*t*(3-2*t)));
+    if (t<1) return requestAnimationFrame(frame);
+    $('train').classList.remove('running');
+    if (total===target) {
+      result='exact';
+      celebrate(540,117);
+      return;
+    }
+    phase='stopped';
+    $('run').disabled=false;
+    if (beyond) {
+      result='over';
+      $('stop').insertAdjacentHTML('beforeend',`<g transform="translate(${end} 203)">
+        <path id="impact" d="M-6 9L-32-15M5 4L1-32M17 8L38-20" fill="none" stroke="#ff921c" stroke-width="10"/>
+      </g>`);
+      if (!reduced) $('train').animate([{translate:'0'},{translate:'-17px'},{translate:'0'}],260);
+    } else {
+      result='short';
+      [...$('units').children].slice(total).forEach(cell=>cell.classList.add('gap'));
+    }
+  }
+  requestAnimationFrame(frame);
+};
+
+window.__PROTO__ = Object.freeze({
+  list: () => copy(rounds),
+  state: () => copy({index, number:index+1, phase, ...rounds[index], ...position()})
+});
+start(0);
+</script>
+</body>
+</html>
