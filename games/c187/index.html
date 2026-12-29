@@ -93,67 +93,76 @@
 </html>
 <!--
 ====================================================================================================
-【全マテリアル・プロシージャルテクスチャ対応表（Stylized PBR Material & Procedural Map Correspondence Table）】
-すべての主要マテリアルは実行時 Canvas 2D 生成プロシージャルテクスチャ（512x512 または 1024x1024）の
-map（sRGB） / normalMap（Sobel タンジェント空間法線） / roughnessMap の3マップを割り当て済み。
-磁器・果皮・ガラス等の艶素材には Three.js r128 `MeshPhysicalMaterial`（clearcoat）を適用。
+【全マテリアル・プロシージャルテクスチャ対応表（v3 Stylized PBR Material & Procedural Map Correspondence Table）】
+すべての主要PBRマテリアルは実行時 Canvas 2D 生成プロシージャルテクスチャ（512x512 または 1024x1024）の
+map（sRGB） / normalMap（Sobel タンジェント空間法線） / roughnessMap（物理値直駆動 material.roughness = 1.0）の3マップを割り当て済み。
+磁器・果皮・生クリーム・ガラス・銀器・タブレット画面には Three.js r128 `MeshPhysicalMaterial`（clearcoat）および専用シェーダを適用。
 
-| No. | Material Name (ID)         | Procedural Texture Family & Resolution               | Shader / Clearcoat        | map / normalMap (scale) / roughnessMap | Rough / Metal |
-|-----|----------------------------|------------------------------------------------------|---------------------------|----------------------------------------|---------------|
-| 01  | mat_oak_table              | oakWood (1024x1024 Canvas2D)                         | MeshStandardMaterial      | Yes / Yes (0.80) / Yes                 | 0.46 / 0.02   |
-| 02  | mat_patisserie_floor       | patisserieFloor (1024x1024 8x8 + Low-Freq Macro)     | MeshStandardMaterial      | Yes / Yes (1.10) / Yes                 | 0.48 / 0.02   |
-| 03  | mat_linen_cloth            | linenCloth (1024x1024 Canvas2D)                      | MeshStandardMaterial      | Yes / Yes (0.72) / Yes                 | 0.90 / 0.00   |
-| 04  | mat_wall_plaster           | plasterBrick (512x512 Canvas2D)                      | MeshStandardMaterial      | Yes / Yes (0.60) / Yes                 | 0.84 / 0.00   |
-| 05  | mat_wall_brick             | plasterBrick (512x512 Canvas2D)                      | MeshStandardMaterial      | Yes / Yes (0.85) / Yes                 | 0.86 / 0.00   |
-| 06  | mat_canopy_red             | linenCloth (1024x1024 Canvas2D)                      | MeshStandardMaterial      | Yes / Yes (0.55) / Yes                 | 0.86 / 0.00   |
-| 07  | mat_foliage_deep/mid/sun   | leafBotanical (512x512 Canvas2D, 3 sunlit grades)    | MeshStandardMaterial      | Yes / Yes (0.70) / Yes                 | 0.62 / 0.00   |
-| 08  | mat_exterior_stone/roof    | plasterBrick (512x512 Canvas2D, distant facades)     | MeshStandardMaterial      | Yes / Yes (0.55) / Yes                 | 0.86 / 0.00   |
-| 09  | mat_pendant_lamp           | glassSyrup (512x512 Warm Emissive Opal Globe)        | MeshStandardMaterial      | Yes / Yes (0.25) / Yes                 | 0.22 / 0.00   |
-| 10  | mat_iron_railing           | brushedMetal (512x512 Wrought Iron Balustrade)       | MeshStandardMaterial      | Yes / Yes (0.45) / Yes                 | 0.42 / 0.78   |
-| 11  | mat_porcelain_plate        | porcelain (1024x1024 Bone-China + Champagne Gold)    | MeshPhysical (cc: 0.88)   | Yes / Yes (0.45) / Yes                 | 0.15 / 0.00   |
-| 12  | mat_parfait_glass          | glassSyrup (512x512 Fluted Clearcoat Glass)          | MeshPhysical (cc: 1.00)   | Yes / Yes (0.50) / Yes                 | 0.06 / 0.05   |
-| 13  | mat_cloche_glass           | glassSyrup (512x512 Sealing Cloche Dome)             | MeshPhysical (cc: 1.00)   | Yes / Yes (0.42) / Yes                 | 0.06 / 0.05   |
-| 14  | mat_silver_metal           | brushedMetal (512x512 4-Tine Silverware & Tray)      | MeshStandardMaterial      | Yes / Yes (0.45) / Yes                 | 0.15 / 0.92   |
-| 15  | mat_gold_bell              | brushedMetal (512x512 Brass Bell & Cutlery Rest)     | MeshStandardMaterial      | Yes / Yes (0.48) / Yes                 | 0.15 / 0.92   |
-| 16  | mat_sponge_cake            | spongePastry (512x512 Airy Crumb)                    | MeshStandardMaterial      | Yes / Yes (0.88) / Yes                 | 0.88 / 0.00   |
-| 17  | mat_pizza_crust            | spongePastry (512x512 Wood-Fired Blistered Dough)    | MeshStandardMaterial      | Yes / Yes (0.92) / Yes                 | 0.90 / 0.00   |
-| 18  | mat_tomato_sauce           | whippedCream (1024x1024 Simmered Sauce)              | MeshStandardMaterial      | Yes / Yes (0.55) / Yes                 | 0.34 / 0.00   |
-| 19  | mat_whipped_cream          | whippedCream (1024x1024 64-Stroke Spatulated Nappe)  | MeshStandardMaterial      | Yes / Yes (0.68) / Yes                 | 0.60 / 0.00   |
-| 20  | mat_bridge_cream           | whippedCream (1024x1024 + Continuous Vertex Bleed)   | MeshStandardMaterial      | Yes / Yes (0.68) / Yes                 | 0.58 / 0.00   |
-| 21  | mat_bridge_cheese          | whippedCream (1024x1024 + Continuous Vertex Bleed)   | MeshStandardMaterial      | Yes / Yes (0.58) / Yes                 | 0.34 / 0.00   |
-| 22  | mat_bridge_custard         | glassSyrup (512x512 + Continuous Vertex Bleed)       | MeshPhysical (cc: 0.55)   | Yes / Yes (0.45) / Yes                 | 0.20 / 0.00   |
-| 23  | mat_bridge_sponge_strip    | spongePastry (512x512 Canvas2D)                      | MeshStandardMaterial      | Yes / Yes (0.78) / Yes                 | 0.86 / 0.00   |
-| 24  | mat_strawberry_0..3        | strawberrySkin (1024x1024 42-Seed Pit Normal, 4 Hues)| MeshPhysical (cc: 0.62)   | Yes / Yes (1.25) / Yes (0.16..0.65)    | 0.20 / 0.00   |
-| 25  | mat_berry_calyx            | leafBotanical (512x512 Midrib + 6-Pair Lateral Veins)| MeshStandardMaterial      | Yes / Yes (0.85) / Yes                 | 0.48 / 0.00   |
-| 26  | mat_seed_pearl             | chocoCookie (512x512 3D Teardrop Achene Seeds)       | MeshStandardMaterial      | Yes / Yes (0.35) / Yes                 | 0.34 / 0.04   |
-| 27  | mat_chocolate              | chocoCookie (512x512 Tempered Dark Cacao Plaque)     | MeshPhysical (cc: 0.38)   | Yes / Yes (0.55) / Yes                 | 0.28 / 0.02   |
-| 28  | mat_butter_cookie          | waferCookie (512x512 24px Pyramidal Waffle Emboss)   | MeshStandardMaterial      | Yes / Yes (1.15) / Yes                 | 0.88 / 0.00   |
-| 29  | mat_salami                 | chocoCookie (512x512 Cured Salami Cup)               | MeshStandardMaterial      | Yes / Yes (0.65) / Yes                 | 0.40 / 0.02   |
-| 30  | mat_cherry_tomato          | savoryFruitSkin (512x512 Smooth Pulp Gloss)          | MeshPhysical (cc: 0.68)   | Yes / Yes (0.45) / Yes                 | 0.18 / 0.00   |
-| 31  | mat_basil_leaf             | leafBotanical (512x512 Botanical Veins)              | MeshStandardMaterial      | Yes / Yes (0.85) / Yes                 | 0.44 / 0.00   |
-| 32  | mat_mushroom               | spongePastry (512x512 Sliced Cap)                    | MeshStandardMaterial      | Yes / Yes (0.65) / Yes                 | 0.78 / 0.00   |
-| 33  | mat_shrimp                 | savoryFruitSkin (512x512 Segmented Coral Shell)      | MeshPhysical (cc: 0.45)   | Yes / Yes (0.62) / Yes                 | 0.28 / 0.00   |
-| 34  | mat_melon                  | savoryFruitSkin (512x512 Juicy Melon Wedge)          | MeshPhysical (cc: 0.48)   | Yes / Yes (0.58) / Yes                 | 0.24 / 0.00   |
-| 35  | mat_cherry_gloss           | savoryFruitSkin (512x512 Syrup-Glazed Cherry)        | MeshPhysical (cc: 0.72)   | Yes / Yes (0.35) / Yes                 | 0.16 / 0.00   |
-| 36  | mat_banana                 | whippedCream (1024x1024 Creamy Banana Coin)          | MeshStandardMaterial      | Yes / Yes (0.48) / Yes                 | 0.62 / 0.00   |
-| 37  | mat_macaron_rose/pistachio | chocoCookie (512x512 Almond Meringue Shell)          | MeshStandardMaterial      | Yes / Yes (0.50) / Yes                 | 0.46 / 0.00   |
-| 38  | mat_icecream_berry/vanilla | whippedCream (1024x1024 Ruffled Scoop)               | MeshStandardMaterial      | Yes / Yes (0.68) / Yes                 | 0.64 / 0.00   |
-| 39  | mat_friend_skin / cheek    | characterSkin (512x512 Dedicated Complexion & Blush) | MeshStandardMaterial      | Yes / Yes (0.30) / Yes                 | 0.58 / 0.00   |
-| 40  | mat_friend_collar / apron  | linenCloth (1024x1024 Woven Ruffle & Bib)            | MeshStandardMaterial      | Yes / Yes (0.60) / Yes                 | 0.84 / 0.00   |
-| 41  | mat_friend_beret           | linenCloth (1024x1024 Felt Beret, +Y CCW Normal)     | MeshStandardMaterial      | Yes / Yes (0.68) / Yes                 | 0.86 / 0.00   |
-| 42  | mat_friend_hair            | characterHair (512x512 Dedicated Crown-to-Tip Flow)  | MeshStandardMaterial      | Yes / Yes (0.75) / Yes                 | 0.52 / 0.02   |
-| 43  | mat_friend_eye             | characterSkin (512x512 Glossy Iris)                  | MeshPhysical (cc: 0.90)   | Yes / Yes (0.15) / Yes                 | 0.12 / 0.04   |
-| 44  | mat_hint_ring              | glassSyrup (512x512 Subtle Hover Gold Ring, op:0.55) | MeshStandardMaterial      | Yes / Yes (0.25) / Yes                 | 0.20 / 0.25   |
-| 45  | mat_rad_player_saucer      | porcelain + Clamped Power-Law Radiosity (512x512)    | MeshPhysical (cc: 0.88)   | Yes / Yes (0.45) / Yes                 | 0.15 / 0.00   |
-| 46  | mat_rad_debris_tray        | porcelain + Clamped Power-Law Radiosity (512x512)    | MeshPhysical (cc: 0.65)   | Yes / Yes (0.45) / Yes                 | 0.24 / 0.00   |
-| 47  | mat_rad_s1_plate           | porcelain + Clamped Power-Law Radiosity (1024x1024)  | MeshPhysical (cc: 0.88)   | Yes / Yes (0.45) / Yes                 | 0.15 / 0.00   |
-| 48  | mat_rad_s1_cream           | whippedCream + Clamped Power-Law Radiosity (1024)    | MeshStandardMaterial      | Yes / Yes (0.68) / Yes                 | 0.60 / 0.00   |
-| 49  | mat_rad_s2_mozzarella      | whippedCream + Clamped Power-Law Radiosity (1024)    | MeshStandardMaterial      | Yes / Yes (0.58) / Yes                 | 0.36 / 0.00   |
-| 50  | mat_rad_s3_saucer          | porcelain + Clamped Power-Law Radiosity (512x512)    | MeshPhysical (cc: 0.88)   | Yes / Yes (0.45) / Yes                 | 0.15 / 0.00   |
-| 51  | mat_rad_s3_cream           | whippedCream + Clamped Power-Law Radiosity (512x512) | MeshStandardMaterial      | Yes / Yes (0.68) / Yes                 | 0.58 / 0.00   |
-| 52  | mat_rad_s4_center..High    | whippedCream/spongePastry + Clamped Radiosity (512)  | MeshStandardMaterial      | Yes / Yes (0.68) / Yes                 | 0.60 / 0.00   |
-| 53  | mat_sky_dome (Atmospheric) | skyGradient (512x512 Canvas2D BackSide Dome)         | MeshBasicMaterial         | Yes / N/A (Sky) / N/A                  | Unlit Sky     |
-| 54  | mat_contact_ao (AO Decal)  | contactShadowAO (256x256 Two-Tier Tight Contact AO)  | MeshBasicMaterial         | Yes / N/A (AO)  / N/A                  | Contact Decal |
+| No. | Material Name (ID)         | Procedural Texture Family & Resolution               | Shader / Clearcoat              | map / normalMap (scale) / roughnessMap     | Factor / Metal |
+|-----|----------------------------|------------------------------------------------------|---------------------------------|--------------------------------------------|----------------|
+| 01  | mat_oak_table              | oakWood (1024x1024 Seamless 5-Plank Long-Grain)      | Standard + WorldMacro Shader    | Yes / Yes (0.26) / Yes (0.34..0.62)        | 1.00 / 0.02    |
+| 02  | mat_wainscot_wood          | oakWood (1024x1024 Midground Vertical Panel Stain)   | MeshStandardMaterial            | Yes / Yes (0.32) / Yes (0.34..0.62)        | 1.00 / 0.02    |
+| 03  | mat_patisserie_floor       | patisserieFloor (1024x1024 8x8 + Low-Freq Macro)     | MeshStandardMaterial            | Yes / Yes (1.05) / Yes (0.40..0.60)        | 1.00 / 0.02    |
+| 04  | mat_linen_cloth            | linenCloth (1024x1024 Center Placemat & Bistro Cloth)| MeshStandardMaterial            | Yes / Yes (0.72) / Yes (0.82..0.94)        | 1.00 / 0.00    |
+| 05  | mat_napkin_cloth           | napkinWeave (512x512 Ecru Herringbone + Hemstitch)   | MeshStandardMaterial            | Yes / Yes (0.65) / Yes (0.88..0.95)        | 1.00 / 0.00    |
+| 06  | mat_wall_plaster           | plasterBrick (512x512 Warm Patisserie Plaster)       | MeshStandardMaterial            | Yes / Yes (0.60) / Yes (0.76..0.92)        | 1.00 / 0.00    |
+| 07  | mat_wall_brick             | plasterBrick (512x512 Brick Trim)                    | MeshStandardMaterial            | Yes / Yes (0.85) / Yes (0.76..0.92)        | 1.00 / 0.00    |
+| 08  | mat_terracotta_pot         | plasterBrick (512x512 Rolled-Rim Terracotta Planter) | MeshStandardMaterial            | Yes / Yes (0.48) / Yes (0.76..0.92)        | 1.00 / 0.00    |
+| 09  | mat_pot_soil               | spongePastry (512x512 Dark Organic Potting Soil)     | MeshStandardMaterial            | Yes / Yes (0.95) / Yes (0.78..0.94)        | 1.00 / 0.00    |
+| 10  | mat_canopy_red             | linenCloth (1024x1024 Patisserie Awning Canvas)      | MeshStandardMaterial            | Yes / Yes (0.55) / Yes (0.82..0.94)        | 1.00 / 0.00    |
+| 11  | mat_tree_bark              | treeBark (512x512 Fissured Bark + Lichen Nuance)     | MeshStandardMaterial            | Yes / Yes (0.95) / Yes (0.86..0.96)        | 1.00 / 0.00    |
+| 12  | mat_foliage_deep/mid/sun   | canopyFoliage (512x512 3-Tier 280-Leaflet Canopy)    | Standard + LeafBacklight Shader | Yes / Yes (0.92) / Yes (0.62..0.88)        | 1.00 / 0.00    |
+| 13  | mat_exterior_stone/roof    | plasterBrick (512x512 Distant Limestone & Mansard)   | MeshStandardMaterial            | Yes / Yes (0.55) / Yes (0.76..0.92)        | 1.00 / 0.00    |
+| 14  | mat_pendant_lamp           | glassSyrup (512x512 Warm Emissive Opal Globe)        | MeshStandardMaterial            | Yes / Yes (0.25) / Yes (0.05..0.10)        | 1.00 / 0.00    |
+| 15  | mat_iron_railing           | anodizedMetal (512x512 Wrought Iron Balustrade)      | MeshStandardMaterial            | Yes / Yes (0.42) / Yes (0.24..0.34)        | 1.00 / 0.80    |
+| 16  | mat_porcelain_plate        | porcelain (1024x1024 Bone-China + Champagne Gold)    | MeshPhysical (cc: 0.92)         | Yes / Yes (0.45) / Yes (0.08..0.16)        | 1.00 / 0.00    |
+| 17  | mat_parfait_glass          | glassSyrup (512x512 Fluted Clearcoat Glass)          | MeshPhysical (cc: 1.00)         | Yes / Yes (0.50) / Yes (0.05..0.10)        | 1.00 / 0.05    |
+| 18  | mat_cloche_glass           | glassSyrup (512x512 Sealing Cloche Dome)             | MeshPhysical (cc: 1.00)         | Yes / Yes (0.42) / Yes (0.05..0.10)        | 1.00 / 0.05    |
+| 19  | mat_silver_metal           | brushedMetal (512x512 Mirror-Polished Bolster Fork)  | MeshPhysical (cc: 0.35)         | Yes / Yes (0.34) / Yes (0.09..0.18)        | 1.00 / 0.95    |
+| 20  | mat_gold_bell              | brushedMetal (512x512 Brass Bell & Saddle Rest)      | MeshPhysical (cc: 0.30)         | Yes / Yes (0.38) / Yes (0.09..0.18)        | 1.00 / 0.93    |
+| 21  | mat_tablet_aluminum        | anodizedMetal (512x512 CNC Space-Silver Unibody)     | MeshStandardMaterial            | Yes / Yes (0.30) / Yes (0.24..0.34)        | 1.00 / 0.88    |
+| 22  | mat_tablet_bezel           | tabletGlass (512x512 Obsidian Optical Glass Bezel)   | MeshPhysical (cc: 1.00)         | Yes / Yes (0.15) / Yes (0.06..0.09)        | 1.00 / 0.04    |
+| 23  | mat_sponge_cake            | spongePastry (512x512 Airy Crumb)                    | MeshStandardMaterial            | Yes / Yes (0.88) / Yes (0.78..0.94)        | 1.00 / 0.00    |
+| 24  | mat_pizza_crust            | spongePastry (512x512 Wood-Fired Blistered Dough)    | MeshStandardMaterial            | Yes / Yes (0.92) / Yes (0.78..0.94)        | 1.00 / 0.00    |
+| 25  | mat_tomato_sauce           | whippedCream (1024x1024 Simmered Sauce)              | MeshStandardMaterial            | Yes / Yes (0.55) / Yes (0.20..0.44)        | 0.72 / 0.00    |
+| 26  | mat_whipped_cream          | whippedCream (1024x1024 72-Swirl + 28 Side Ribbons)  | Physical (cc:0.24) + MilkFatSSS | Yes / Yes (0.92) / Yes (0.28..0.62)        | 1.00 / 0.00    |
+| 27  | mat_bridge_cream           | whippedCream (1024x1024 + Vertex Bleed)              | Physical (cc:0.24) + MilkFatSSS | Yes / Yes (0.88) / Yes (0.28..0.62)        | 1.00 / 0.00    |
+| 28  | mat_bridge_cheese          | whippedCream (1024x1024 + Vertex Bleed)              | MeshPhysical (cc: 0.30)         | Yes / Yes (0.58) / Yes (0.20..0.44)        | 0.72 / 0.00    |
+| 29  | mat_bridge_custard         | glassSyrup (512x512 + Vertex Bleed)                  | MeshPhysical (cc: 0.65)         | Yes / Yes (0.45) / Yes (0.05..0.10)        | 1.00 / 0.00    |
+| 30  | mat_bridge_sponge_strip    | spongePastry (512x512 Canvas2D)                      | MeshStandardMaterial            | Yes / Yes (0.78) / Yes (0.78..0.94)        | 1.00 / 0.00    |
+| 31  | mat_strawberry_0..5        | strawberrySkin (1024x1024 SunBlush + 4-Zone Gloss)   | Physical (cc:0.46..0.88)+PulpSSS| Yes / Yes (1.28) / Yes (0.08..0.66)        | 1.00 / 0.00    |
+| 32  | mat_berry_calyx            | leafBotanical (512x512 Midrib + 6-Pair Lateral Veins)| MeshStandardMaterial            | Yes / Yes (0.85) / Yes (0.38..0.54)        | 1.00 / 0.00    |
+| 33  | mat_seed_pearl             | chocoCookie (512x512 3D Teardrop Achene Seeds)       | MeshStandardMaterial            | Yes / Yes (0.35) / Yes (0.30..0.46)        | 1.00 / 0.04    |
+| 34  | mat_chocolate              | chocoCookie (512x512 Tempered Dark Cacao Plaque)     | MeshPhysical (cc: 0.42)         | Yes / Yes (0.55) / Yes (0.30..0.46)        | 1.00 / 0.02    |
+| 35  | mat_butter_cookie          | waferCookie (512x512 24px Pyramidal Waffle Emboss)   | MeshStandardMaterial            | Yes / Yes (1.15) / Yes (0.78..0.94)        | 1.00 / 0.00    |
+| 36  | mat_salami                 | chocoCookie (512x512 Cured Salami Cup)               | MeshStandardMaterial            | Yes / Yes (0.65) / Yes (0.30..0.46)        | 1.00 / 0.02    |
+| 37  | mat_cherry_tomato          | savoryFruitSkin (512x512 Smooth Pulp Gloss)          | MeshPhysical (cc: 0.72)         | Yes / Yes (0.45) / Yes (0.14..0.26)        | 1.00 / 0.00    |
+| 38  | mat_basil_leaf             | leafBotanical (512x512 Botanical Veins)              | MeshStandardMaterial            | Yes / Yes (0.85) / Yes (0.38..0.54)        | 1.00 / 0.00    |
+| 39  | mat_mushroom               | spongePastry (512x512 Sliced Cap)                    | MeshStandardMaterial            | Yes / Yes (0.65) / Yes (0.78..0.94)        | 1.00 / 0.00    |
+| 40  | mat_shrimp                 | savoryFruitSkin (512x512 Segmented Coral Shell)      | MeshPhysical (cc: 0.48)         | Yes / Yes (0.62) / Yes (0.14..0.26)        | 1.00 / 0.00    |
+| 41  | mat_melon                  | savoryFruitSkin (512x512 Juicy Melon Wedge)          | MeshPhysical (cc: 0.52)         | Yes / Yes (0.58) / Yes (0.14..0.26)        | 1.00 / 0.00    |
+| 42  | mat_cherry_gloss           | savoryFruitSkin (512x512 Syrup-Glazed Cherry)        | MeshPhysical (cc: 0.78)         | Yes / Yes (0.35) / Yes (0.14..0.26)        | 1.00 / 0.00    |
+| 43  | mat_banana                 | whippedCream (1024x1024 Creamy Banana Coin)          | MeshStandardMaterial            | Yes / Yes (0.48) / Yes (0.28..0.62)        | 1.00 / 0.00    |
+| 44  | mat_macaron_rose/pistachio | chocoCookie (512x512 Almond Meringue Shell)          | MeshStandardMaterial            | Yes / Yes (0.50) / Yes (0.30..0.46)        | 1.00 / 0.00    |
+| 45  | mat_icecream_berry/vanilla | whippedCream (1024x1024 Ruffled Scoop)               | MeshStandardMaterial            | Yes / Yes (0.68) / Yes (0.28..0.62)        | 1.00 / 0.00    |
+| 46  | mat_friend_skin / cheek    | characterSkin (512x512 Dedicated Complexion & Blush) | MeshStandardMaterial            | Yes / Yes (0.30) / Yes (0.54..0.62)        | 1.00 / 0.00    |
+| 47  | mat_friend_collar / apron  | linenCloth (1024x1024 Woven Ruffle & Bib)            | MeshStandardMaterial            | Yes / Yes (0.60) / Yes (0.82..0.94)        | 1.00 / 0.00    |
+| 48  | mat_friend_beret           | linenCloth (1024x1024 Felt Beret, +Y CCW Normal)     | MeshStandardMaterial            | Yes / Yes (0.68) / Yes (0.82..0.94)        | 1.00 / 0.00    |
+| 49  | mat_friend_hair            | characterHair (512x512 Dedicated Crown-to-Tip Flow)  | MeshStandardMaterial            | Yes / Yes (0.75) / Yes (0.40..0.60)        | 1.00 / 0.02    |
+| 50  | mat_friend_eye             | characterSkin (512x512 Glossy Iris)                  | MeshPhysical (cc: 0.92)         | Yes / Yes (0.15) / Yes                     | 0.20 / 0.04    |
+| 51  | mat_hint_ring              | glassSyrup (512x512 Subtle Hover Gold Ring, op:0.55) | MeshStandardMaterial            | Yes / Yes (0.25) / Yes (0.05..0.10)        | 1.00 / 0.25    |
+| 52  | mat_rad_player_saucer      | porcelain + Clamped Power-Law Radiosity (512x512)    | MeshPhysical (cc: 0.92)         | Yes / Yes (0.45) / Yes (0.08..0.16)        | 1.00 / 0.00    |
+| 53  | mat_rad_debris_tray        | tabletScreen + Radiosity + Emissive LCD (512x512)    | MeshPhysical (cc: 1.00, em:0.24)| Yes / Yes (0.12) / Yes (0.06..0.09)        | 1.00 / 0.02    |
+| 54  | mat_rad_s1_plate           | porcelain + Clamped Power-Law Radiosity (1024x1024)  | MeshPhysical (cc: 0.92)         | Yes / Yes (0.45) / Yes (0.08..0.16)        | 1.00 / 0.00    |
+| 55  | mat_rad_s1_cream           | whippedCream + Clamped Radiosity (1024, Unfolded UV) | Physical (cc:0.22) + MilkFatSSS | Yes / Yes (0.92) / Yes (0.28..0.62)        | 1.00 / 0.00    |
+| 56  | mat_rad_s2_mozzarella      | whippedCream + Clamped Radiosity (1024, Unfolded UV) | MeshPhysical (cc: 0.30)         | Yes / Yes (0.58) / Yes (0.20..0.44)        | 0.72 / 0.00    |
+| 57  | mat_rad_s3_saucer          | porcelain + Clamped Power-Law Radiosity (512x512)    | MeshPhysical (cc: 0.92)         | Yes / Yes (0.45) / Yes (0.08..0.16)        | 1.00 / 0.00    |
+| 58  | mat_rad_s3_cream           | whippedCream + Clamped Power-Law Radiosity (512x512) | Physical (cc:0.22) + MilkFatSSS | Yes / Yes (0.88) / Yes (0.28..0.62)        | 1.00 / 0.00    |
+| 59  | mat_rad_s4_center..High    | whippedCream/spongePastry + Clamped Radiosity (512)  | Physical+MilkFatSSS / Standard  | Yes / Yes (0.92) / Yes (0.28..0.94)        | 1.00 / 0.00    |
+| 60  | mat_sky_dome (Atmospheric) | skyGradient (512x512 Canvas2D BackSide Dome)         | MeshBasicMaterial               | Yes / N/A (Sky) / N/A                      | Unlit Sky      |
+| 61  | mat_contact_ao (Disc AO)   | contactShadowAO (256x256 Two-Tier Tight Contact AO)  | MeshBasicMaterial               | Yes / N/A (AO)  / N/A                      | Contact Decal  |
+| 62  | mat_rect_contact_ao (Rect) | rectContactShadowAO (256x256 SDF Rounded-Box AO)     | MeshBasicMaterial               | Yes / N/A (AO)  / N/A                      | Contact Decal  |
+| 63  | mat_corner_ao (Crease AO)  | cornerShadowAO (128x128 Linear Room-Crease AO)       | MeshBasicMaterial               | Yes / N/A (AO)  / N/A                      | Crease Decal   |
 
 ====================================================================================================
 【インタラクティブ状態遷移検証表（3件の具体的入力値・発火条件式・到達状態ID・発生する構造変化）】
@@ -175,6 +184,6 @@ map（sRGB） / normalMap（Sobel タンジェント空間法線） / roughnessM
    - 具体的入力値: `{ gestureKind: 'LIFT_TAP', connectedClusterCount: 10, totalStageToppings: 10 }`（Stage 1: 10/10、Stage 2: 16/16、Stage 3: 24/24、Stage 4: 44/44 を細い橋で全連結してタップ）
    - 発火条件式: `gestureKind === 'LIFT_TAP' && connectedClusterCount === totalStageToppings && totalStageToppings > 0`
    - 到達状態ID: `'STATE_FULL_HEIST_CLEAR'`
-   - 発生する構造変化: 全トッピングと橋が総重量に応じた懸垂線（カテナリー）たわみを伴いながらフォーク1本の「一口」で一斉浮上し、手元皿の「盗んだトッピングの山（`stolenSaucerWrap`）」に永続堆積、使用済みの橋はちぎれて脇の銀トレーの「崩れた橋の山（`debrisTrayWrap`）」へ崩落堆積、空になった皿には連続距離減衰ラジオシティ色移り跡が永続残存。友だちが両手を頬に当て顎が外れる驚愕ポーズ（`POSE_SHOCKED_JAWDROP`）へ遷移し、食卓上に次ステージ進行用の3D金の呼び鈴（`bellEntity.group.visible = true, canAdvanceStage = true`）が出現。
+   - 発生する構造変化: 全トッピングと橋が総重量に応じた懸垂線（カテナリー）たわみを伴いながらフォーク1本の「一口」で一斉浮上し、手元皿の「盗んだトッピングの山（`stolenSaucerWrap`）」に永続堆積、使用済みの橋はちぎれて右脇の卓上メニュータブレット画面上の「崩れた橋の山（`debrisTrayWrap`）」へ崩落堆積・色移り、空になった皿には連続距離減衰ラジオシティ色移り跡が永続残存。友だちが両手を頬に当て顎が外れる驚愕ポーズ（`POSE_SHOCKED_JAWDROP`）へ遷移し、食卓上に次ステージ進行用の3D金の呼び鈴（`bellEntity.group.visible = true, canAdvanceStage = true`）が出現。
 ====================================================================================================
 -->
