@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  * { margin:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#FFE5C6 }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs>
+    <clipPath id="window">
+      <path d="M0 303V0H284Q354 44 354 141V303Z"/>
+    </clipPath>
+    <g id="flower">
+      <path d="M-23-31C-27-70 28-70 23-31C59-47 77 5 39 11C68 44 18 73 0 39C-19 72-66 44-39 11C-78 4-59-47-23-31"/>
+      <circle r="20" fill="#FFAC1E"/>
+    </g>
+    <g id="pendant">
+      <path d="M-4 -51H4V0H-4Z" fill="#FDB579"/>
+      <circle r="19" fill="#FFB02F"/>
+    </g>
+    <g id="leaf">
+      <path d="M0 0Q-50 1-56-44Q-9-52 0 0M0 0Q8-41 47-37Q43-1 0 0" fill="#3AA985"/>
+    </g>
+    <g id="honeybee">
+      <g id="wings" fill="#73C6FF">
+        <ellipse cx="-13" cy="-21" rx="11" ry="20" transform="rotate(-35 -13 -21)"/>
+        <ellipse cx="4" cy="-24" rx="11" ry="19" transform="rotate(15 4 -24)"/>
+      </g>
+      <ellipse rx="29" ry="21" fill="#FFB61E"/>
+      <path fill="#4E2B43" d="M-23-13Q-18-18-12-19Q-19 2-12 19Q-18 18-23 13Q-27 0-23-13M-4-21Q2-22 7-20Q0 0 7 20Q2 22-4 21Q-11 0-4-21"/>
+      <circle cx="18" cy="-3" r="3.8" fill="#352138"/>
+    </g>
+  </defs>
+  <rect width="960" height="540" fill="#FFE5C6"/>
+  <g clip-path="url(#window)">
+    <rect width="360" height="307" fill="#A9E7F6"/>
+    <path id="cloud" fill="#FFFFEF" d="M24 92Q1 92 5 74Q9 59 28 61Q34 14 83 37C106-10 174 13 170 55Q196 43 208 68Q235 63 236 82Q235 92 223 92Z"/>
+    <path fill="#78CBB6" d="M0 127Q98 90 175 185Q231 238 310 172L364 140V320H0Z"/>
+    <path fill="#45AF89" d="M0 152C41 108 102 147 99 190Q135 176 163 225Q265 192 288 213Q301 149 375 164V319H0Z"/>
+    <path fill="#8FDC70" d="M-5 247Q31 221 84 253Q102 228 144 262Q253 201 375 247V317H-5Z"/>
+    <path fill="#FFF9E5" d="M82 0H98V305H82ZM0 111H361V126H0Z"/>
+  </g>
+  <path fill="#FFF9E5" d="M269 0C326 29 350 83 350 144V303H369V144Q369 47 303 0Z"/>
+  <rect x="-12" y="291" width="400" height="25" rx="12" fill="#FFB77A"/>
+  <path fill="#FE8983" d="M0 0H111Q111 91 38 148Q79 206 82 303Q62 319 43 302Q20 318 0 303Z"/>
+  <rect x="-7" y="138" width="61" height="19" rx="9" fill="#FFCD36"/>
+  <path fill="#FFC98E" d="M0 392H960V540H0Z"/>
+  <path fill="#E79169" d="M0 376H960V396H0Z"/>
+  <path fill="#FFECA2" d="M0 505Q160 405 439 482L555 540H0Z"/>
+  <use href="#pendant" transform="translate(790 21) scale(.74)"/>
+  <g transform="translate(887 81)"><path fill="#FDB579" d="M-4-85H4V0H-4Z"/><use href="#flower" fill="#FE7376" transform="scale(.76)"/></g>
+  <use href="#pendant" transform="translate(946 32) scale(.83)"/>
+  <path fill="#64BE77" d="M960 302Q862 259 871 187Q940 194 952 280Q902 192 960 144Z"/>
+  <use href="#leaf" transform="translate(965 318) rotate(-24) scale(1.49)"/>
+  <path fill="#CA7859" d="M381 381H938V553H905V438H413V553H381Z"/>
+  <rect x="333" y="316" width="675" height="187" rx="42" fill="#F69655"/>
+  <rect x="333" y="295" width="675" height="180" rx="39" fill="#FFDA89"/>
+  <path fill="#CE533D" d="M393 384H857V402A232 87 0 0 1 393 402Z"/>
+  <ellipse cx="625" cy="384" rx="232" ry="87" fill="#FF9169"/>
+  <ellipse cx="625" cy="384" rx="207" ry="77.63" fill="#FFF1AC"/>
+  <g id="backPanels"></g>
+  <g id="backSticks"></g>
+  <g id="backBeads"></g>
+  <g id="hiddenBee"></g>
+  <g id="frontPanels"></g>
+  <g id="frontSticks"></g>
+  <g id="frontBeads"></g>
+    <g id="princess">
+    <g id="hair">
+      <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+      <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+    </g>
+    <g id="shoes">
+      <g id="shoeL">
+        <path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z"/>
+        <path fill="#BD214B" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253Z"/>
+      </g>
+      <g id="shoeR">
+        <path fill="#FFE8CD" d="M5 233 H33 V261 H5Z"/>
+        <path fill="#BD214B" d="M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253Z"/>
+      </g>
+    </g>
+    <g id="dress">
+      <path fill="#F5445D" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+      <path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+      <circle cy="155" r="5.8" fill="#FFCA39"/>
+    </g>
+    <g id="head">
+      <g fill="#FFBD80">
+        <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+        <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+      </g>
+      <path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+      <g id="look" fill="#301E2B">
+        <g id="eyes">
+          <ellipse cx="-24" rx="6.9" ry="9.8"/>
+          <ellipse cx="24" rx="6.9" ry="9.8"/>
+        </g>
+        <path id="mouth" fill="#702D34"/>
+      </g>
+      <path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+      <path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+      <g fill="#FFCE34">
+        <circle cy="5" r="5"/>
+        <circle cx="-33.5" cy="14.5" r="4.7"/>
+        <circle cx="33.5" cy="14.5" r="4.7"/>
+      </g>
+      <path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+    </g>
+    <g>
+      <path id="leftArm" fill="#FFCB89"/>
+      <g id="leftSleeve" fill="#F5445D">
+        <path d="M-13 -7C-17 6 -14 20 0 21C14 20 17 6 13 -7Q0 -15 -13 -7Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="leftHand" fill="#FFCB89">
+        <ellipse rx="11" ry="12"/>
+        <circle cx="8" cy="-2" r="4.8"/>
+      </g>
+    </g>
+    <g>
+      <path id="rightArm" fill="#FFCB89"/>
+      <g id="rightSleeve" fill="#F5445D">
+        <path d="M-13 -7C-17 6 -14 20 0 21C14 20 17 6 13 -7Q0 -15 -13 -7Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="rightHand" fill="#FFCB89">
+        <ellipse rx="11" ry="12"/>
+        <circle cx="8" cy="-2" r="4.8"/>
+      </g>
+    </g>
+  </g>
+  <g id="flyingBee"><use href="#honeybee" id="bee"/></g>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const duration=16.8;
+  const get = id => document.getElementById(id);
+  const set = (id,name,value) => get(id).setAttribute(name, value);
+  const tr = (id,value) => set(id,'transform',value);
+  const move = (id,x,y,a=0,s=1,sy=s) =>
+    tr(id,`translate(${x} ${y}) rotate(${a}) scale(${s} ${sy})`);
+  const visible = (id,on) => set(id,'display',on?'inline':'none');
+  const mix = (a,b,u) => a+(b-a)*u;
+  const clamp = v => Math.max(0,Math.min(1,v));
+  const ramp = (t,a,b) => clamp((t-a)/(b-a));
+  const ease = u => u*u*(3-2*u);
+  const step = (t,a,b) => ease(ramp(t,a,b));
+  const hold = (t,a,b,c,d) => step(t,a,b)-step(t,c,d);
+  const arc = u => 4*u*(1-u);
+  const bump = (t,a,b) => arc(step(t,a,b));
+  function keys(t,points) {
+    let [a,v] = points[0];
+    for (let i=1; i<points.length; i++) {
+      let [b,w] = points[i];
+      if (t<=b) return mix(v,w,step(t,a,b));
+      a=b; v=w;
+    }
+    return v;
+  }
+  function blink(t,...at) {
+    return 1 - .94*Math.max(0,...at.map(b=>hold(t,b-.11,b-.018,b+.018,b+.12)));
+  }
+
+  // Coordinates for hands are relative to the top of the crown.
+  function arm(side,[x,y]) {
+    const id=side<0?'left':'right', ax=side*36, ay=158;
+    const a=Math.atan2(ax-x,y-ay)*180/Math.PI;
+    const len=Math.hypot(x-ax,y-ay)||1;
+    const dx=9*(y-ay)/len, dy=9*(ax-x)/len;
+    const ex=(x+ax)/2, ey=(ay+y)/2+Math.min(9,len*.12);
+    set(id+'Arm','d',`M${ax+dx} ${ay+dy} Q${ex+dx} ${ey+dy} ${x+dx} ${y+dy}
+        L${x-dx} ${y-dy} Q${ex-dx} ${ey-dy} ${ax-dx} ${ay-dy}Z`);
+    move(id+'Sleeve',ax,ay,a);
+    move(id+'Hand',x,y,a,side,1);
+  }
+  function pose({x,y,s,tilt=0,look=0,down=0,eyes=1,smile=.55,
+                 left=[-67,190],right=[67,190],stride=0,breath=0}) {
+    move('princess',x,y,0,s);
+    const nod = `translate(0 ${breath}) rotate(${tilt} 0 141)`;
+    tr('hair',nod); tr('head',nod);
+    move('look',look,down);
+    move('eyes',0,101,0,1,eyes);
+    const w=9+5*smile, y0=123-2*smile, depth=1+12*smile;
+    set('mouth','d',`M${-w} ${y0} q${w} ${depth} ${2*w} 0 a1.9 1.9 0 0 1 2.8 2.6
+       Q0 ${y0+depth+5} ${-w-2.8} ${y0+2.6} a1.9 1.9 0 0 1 2.8 -2.6Z`);
+    move('shoeL',-8*stride,-10*Math.max(0,stride));
+    move('shoeR', 8*stride, 10*Math.min(0,stride));
+    arm(-1,left); arm(1,right);
+  }
+
+  const wave = (t,n=1,offset=0) => Math.sin(2*Math.PI*(t*n/duration+offset));
+  const at = (t,poses) => [1,2].map(j=>keys(t,poses.map(p=>[p[0],p[j]])));
+  const turn=Math.PI*2;
+  const hop=u=>Math.sin(Math.PI*clamp(u));
+  // A toy with six roll-up fabric panels. One bit per axis identifies a joint.
+  const points=Array.from({length:8},(_,i)=>[1,2,4].map(bit=>i&bit?1:-1));
+  const panels=[
+    [4,5,6,'#FFC846','#FFFDE5'],[1,0,3,'#4ECAF1','#FFFCE3'],
+    [5,1,7,'#43D2AE','#FFFCE3'],[0,4,2,'#FF947C','#FFFCE3'],
+    [0,1,4,'#9BE6FE','#FFFCE3'],[6,7,2,'#87D8AB','#FFFCE3']
+  ];
+  // Walk around each ring, then visit the four posts.
+  const ring=[1,0,4,5];
+  const order=[...ring,7,6,2,3];
+  const strips=[...ring.map((a,i)=>[a,ring[(i+1)%4]]),
+    ...ring.map((a,i)=>[a+2,ring[(i+1)%4]+2]),...ring.map(a=>[a,a+2])];
+  get('frontPanels').innerHTML=panels.map(([a,b,c,color,petals],i)=>
+    `<g id="face${i}"><clipPath id="cut${i}"><rect id="cloth${i}" width="256" height="256"/></clipPath>
+       <g clip-path="url(#cut${i})"><rect width="256" height="256" fill="${color}"/>
+       <use href="#flower" transform="translate(128 128) scale(1.23)" fill="${petals}"/></g>
+       <rect id="hem${i}" x="0" y="244" width="256" height="12" rx="6" fill="${color}"/></g>`).join('');
+  get('frontSticks').innerHTML=strips.map((_,i)=>`<rect id="rod${i}" rx="8"/>`).join('');
+  get('frontBeads').innerHTML=points.map((_,i)=>`<circle id="joint${i}"/>`).join('');
+
+  function layer(id,parent) {
+    if(get(id).parentNode!==get(parent))get(parent).appendChild(get(id));
+  }
+  function draw(t){
+    move('cloud',21+22*wave(t),0);
+    const turnBox=step(t,3.77,6.36)+step(t,14.68,16.74);
+    const yaw=(-29-180*turnBox)*Math.PI/180;
+    const sn=Math.sin(yaw), cs=Math.cos(yaw), sp=.375, cp=Math.sqrt(1-sp*sp);
+    const project=([x,y,z])=>{
+      const d=z*cs-x*sn;
+      return [625+128*(x*cs+z*sn),247+128*(y*cp+d*sp),d*cp-y*sp];
+    };
+    const p=points.map(project);
+    const front=[-sn*cp,-sp,cs*cp];
+    const seen=(a,b=a)=>points[a].some((v,k)=>v===points[b][k] && v*front[k]>0);
+
+    panels.forEach(([a,b,c],i)=>{
+      const near=points[a].some((v,k)=>v===points[b][k]&&v===points[c][k]&&v*front[k]>0);
+      const [x,y]=p[a], [u,v]=p[b], [m,n]=p[c];
+      const start=[7.52,6.82,7.66,7.04,7.25,7.86][i];
+      const lift=hold(t,start,start+.75,14.69+(7.86-start)*.6,15.47+(7.86-start)*.6);
+      const h=256*(1-lift);
+      layer('face'+i,(near?'front':'back')+'Panels');
+      visible('face'+i,h>.01);
+      tr('face'+i,`matrix(${(u-x)/256} ${(v-y)/256} ${(m-x)/256} ${(n-y)/256} ${x} ${y})`);
+      set('cloth'+i,'height',h);
+      set('hem'+i,'y',h-10);
+    });
+
+    strips.forEach(([a,b],i)=>{
+      const id='rod'+i, [x,y]=p[a], dx=p[b][0]-x, dy=p[b][1]-y;
+      const start=11.13+.229*i;
+      const pulse=bump(t,start,start+.44);
+      const w=16+8*pulse;
+      layer(id,(seen(a,b)?'front':'back')+'Sticks');
+      set(id,'width',Math.hypot(dx,dy)); set(id,'height',w); set(id,'y',-w/2);
+      set(id,'fill',t>start+.1 && t<15.55
+        ? (seen(a,b)?'#008A8E':'#30BDAE') : (seen(a,b)?'#39499F':'#8872C6'));
+      move(id,x,y,Math.atan2(dy,dx)*360/turn);
+    });
+    order.forEach((j,i)=>{
+      const start=8.62+i*.304;
+      const id='joint'+j;
+      layer(id,(seen(j)?'front':'back')+'Beads');
+      const pulse=bump(t,start,start+.52);
+      set(id,'r',21+10*pulse);
+      set(id,'fill',t>start+.1 && t<15.55?'#FFA21F':'#EF3C61');
+      move(id,p[j][0],p[j][1]);
+    });
+
+    const hand=at(t,[[0,84,145],[1,84,145],[2.6,85,161],[3.43,46,140],[4,99,195],
+      [5.41,96,194],[6.4,71,140],[7.7,39,143],[8.56,39,143],[9,82,136],[10.08,82,147],
+      [11,82,177],[11.68,84,146],[12.58,86,177],[13.52,87,163],[14.2,14,162],
+      [14.65,14,162],[15.62,84,145]]);
+    const peek=hold(t,2.71,3.5,4.96,5.74);
+    const count=hold(t,8.4,8.88,13.65,14.21);
+    const delight=hold(t,5.2,5.87,6.65,7.37)+hold(t,13.52,14.08,15.01,15.71);
+    const nod=bump(t,6,6.62)+bump(t,14,14.52)+.7*bump(t,14.52,15.1);
+    const gx=222+34*peek+9*count, gy=81-10*delight+10*peek, size=1.47;
+    const rest=[gx+size*hand[0],gy+size*hand[1]-30];
+    let x=rest[0],y=rest[1],angle=0;
+    const flight=hold(t,.22,.63,1.39,1.64)+hold(t,1.87,2.13,5.8,6.25)+hold(t,6.4,6.78,15.43,15.91);
+    let behind=false;
+    if(t<1.88){
+      const u=step(t,.29,1.52), dest=project([0,0,1.05]);
+      x=mix(x,dest[0],u); y=mix(y,dest[1],u)-82*hop(u);
+      angle=-17*Math.sin(turn*u);
+    }else if(t<6.51){
+      const a=Math.PI*step(t,1.88,3.87);
+      const depth=1/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)))+.054;
+      [x,y]=project([depth*Math.sin(a),-.42*Math.sin(a),depth*Math.cos(a)]);
+      // Cross the silhouette outside the post, on the way out and back.
+      x+=29*bump(t,2.94,3.53)+34*bump(t,4.54,5.08);
+      behind=a>Math.PI*.75 && cs>0;
+      angle=12*Math.sin(a*2);
+    }else{
+      const u=step(t,6.51,8.33), v=step(t,14.72,15.92);
+      const hoverX=382+10*wave(t,3),hoverY=135+14*wave(t,5);
+      const start=project([0,0,-1.054]);
+      x=mix(mix(start[0],hoverX,u),x,v);
+      y=mix(mix(start[1],hoverY,u)-86*hop(u),y,v);
+      angle=10*flight*wave(t,6);
+    }
+    layer('bee',behind?'hiddenBee':'flyingBee');
+    const facing=1-2*hold(t,3.29,3.62,8.1,8.32);
+    move('bee',x,y+4*flight*wave(t,17),angle,facing,1);
+    move('wings',0,0,0,1,.74+.35*flight*wave(t,132));
+    const focus=keys(t,[[0,0],[8.4,0],[8.9,-5],[9.68,-5],[10.11,6],[11,6],[11.52,-4],[12.6,5],[13.7,1]]);
+    pose({x:gx,y:gy,s:size,right:hand,
+      left:[-66+51*delight,190-28*delight-17*peek],
+      tilt:2+11*peek-10*delight+6*nod+3*wave(t,4)-4*count,
+      down:mix(4+clamp((y-246)/60)*2,focus,count)-4*delight,look:8-4*delight,
+      eyes:blink(t,.82,2.43,3.61,6.53,8.3,10.85,13.3,14.44,16.4)*(1+.12*delight),
+      smile:.62-.6*peek+.52*delight-.43*count,breath:1.8*wave(t,6)+5*nod});
+  }
+
+  let elapsed=0, previous, handle;
+  function frame(now){
+    if(previous!==undefined) elapsed=(elapsed+Math.min(125,now-previous)/1000)%duration;
+    previous=now;
+    draw(elapsed);
+    handle=requestAnimationFrame(frame);
+  }
+  document.addEventListener('visibilitychange',()=>{
+    cancelAnimationFrame(handle);
+    previous=undefined;
+    if(!document.hidden)handle=requestAnimationFrame(frame);
+  });
+  draw(0);
+  if(!document.hidden)handle=requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
