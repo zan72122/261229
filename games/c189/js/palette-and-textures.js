@@ -3,6 +3,9 @@
  * OKLCH二分探索ガマットマッピング・PMREM用RoomEnvironment・
  * Sobel接空間法線マップ(normalMap)＋物理目標値直出力roughnessMap＋アルベドmapの
  * Canvas2DプロシージャルPBRテクスチャライブラリ（1024x1024 / 512x512）
+ * - 14列非周期板目アーチ/柾目切り替え＋春目夏目非対称木目＋擦れ傷roughness連動の舞台床
+ * - 色相88°〜172°・明度0.22〜0.72の9段階フェルト葉パレット＆色温度ゆらぎ起毛マップ
+ * - 3トーン肌色・王子多層衣装（内ベスト・カボチャパンツ・半艶シルクサッシュ）・2層小川水面
  * ============================================================================ */
 (function (global) {
   'use strict';
@@ -40,7 +43,6 @@
   }
 
   function isLinearRgbInGamut(rgb, L) {
-    // 実在の布・塗料アルベドが単一RGBチャネル反射率0%（R=0/G=0の色潰れ）にならない物理色域マージン
     const minLin = L > 0.12 ? 0.0085 : 0.0;
     const maxLin = 0.985;
     return (
@@ -51,7 +53,6 @@
   }
 
   // OKLCH (L: 0..0.84拡散上限推奨, C: 0..0.4, hDeg: 0..360)
-  // 線形sRGB [0,1] を外れた場合、L と hDeg を固定したまま彩度 C を [0, C] で12回二分探索してガマット内に収める
   function oklch(L, C, hDeg) {
     const Lc = clamp(L, 0.0, 0.96);
     const Cc = Math.max(0.0, C);
@@ -124,30 +125,49 @@
     cardboardRussetTint: oklch(0.73, 0.058, 46),
     cardboardShadowInner: oklch(0.28, 0.048, 50),
 
-    // 5系統の羊毛フェルトグリーン（明度 L <= 0.72）
-    feltLeafBright: oklch(0.63, 0.148, 136),
-    feltLeafMid: oklch(0.51, 0.138, 145),
-    feltLeafShadow: oklch(0.36, 0.098, 152),
-    feltLeafMoss: oklch(0.47, 0.118, 160),
+    // 樹冠フェルト・画用紙葉の拡張パレット（色相 88°〜172°、明度差 0.22〜0.72）
+    feltLeafSunYellow: oklch(0.72, 0.164, 102),
+    feltLeafChartreuse: oklch(0.67, 0.158, 116),
+    feltLeafAmberOlive: oklch(0.60, 0.132, 88),
+    feltLeafOurChild: oklch(0.66, 0.158, 128),
+    feltOurLeaf: oklch(0.66, 0.158, 128),
+    feltLeafBright: oklch(0.61, 0.148, 136),
+    feltLeafMid: oklch(0.48, 0.136, 146),
     feltLeafOlive: oklch(0.55, 0.122, 122),
-    feltOurLeaf: oklch(0.66, 0.156, 132),
+    feltLeafMoss: oklch(0.40, 0.112, 156),
+    feltLeafShadow: oklch(0.33, 0.094, 158),
+    feltLeafDeepShade: oklch(0.27, 0.086, 165),
+    feltLeafPineCore: oklch(0.22, 0.068, 172),
 
     ourFlowerPetal: oklch(0.72, 0.175, 10),
     ourFlowerCenter: oklch(0.82, 0.155, 84),
 
+    // 王子衣装の多色分けパレット
     prince1Tunic: oklch(0.47, 0.148, 258),
     prince2Tunic: oklch(0.48, 0.135, 166),
     prince3Tunic: oklch(0.46, 0.155, 326),
+    princeVestCreamGold: oklch(0.79, 0.062, 82),
+    princeBreeches1: oklch(0.34, 0.105, 255),
+    princeBreeches2: oklch(0.35, 0.095, 162),
+    princeBreeches3: oklch(0.33, 0.112, 324),
+    princeSashCrimson: oklch(0.52, 0.176, 22),
+    princeSashGold: oklch(0.77, 0.148, 82),
+    princeSashRoyal: oklch(0.50, 0.158, 258),
     princeCape: oklch(0.42, 0.158, 23),
     princeCrownGold: oklch(0.79, 0.152, 83),
     princeTightsCream: oklch(0.82, 0.028, 82),
     princeGloveWhite: oklch(0.84, 0.014, 85),
     princeBootLeather: oklch(0.29, 0.046, 48),
 
-    skinBisque: oklch(0.80, 0.064, 58),
+    // 子どもの肌色3トーン展開
+    skinBisqueFair: oklch(0.82, 0.056, 48),
+    skinBisque: oklch(0.79, 0.066, 58),
+    skinBisqueTan: oklch(0.75, 0.078, 53),
     cheekRose: oklch(0.68, 0.148, 19),
     lipRose: oklch(0.57, 0.142, 18),
     mouthCavity: oklch(0.21, 0.055, 16),
+    toothIvory: oklch(0.84, 0.018, 86),
+    tongueCoral: oklch(0.54, 0.145, 22),
     eyeSclera: oklch(0.84, 0.016, 84),
 
     hairSoftBlack: oklch(0.23, 0.018, 265),
@@ -171,14 +191,23 @@
     maskingBlack: oklch(0.12, 0.010, 270),
     sandbagBurlap: oklch(0.56, 0.068, 74),
 
-    parentOutfit1: oklch(0.23, 0.036, 262), // 濃紺
-    parentOutfit2: oklch(0.24, 0.014, 250), // チャコール
-    parentOutfit3: oklch(0.22, 0.046, 312), // 深紫
-    parentOutfit4: oklch(0.24, 0.038, 52),  // 濃茶
-    parentOutfit5: oklch(0.25, 0.028, 215), // スレート
+    parentOutfit1: oklch(0.23, 0.036, 262),
+    parentOutfit2: oklch(0.24, 0.014, 250),
+    parentOutfit3: oklch(0.22, 0.046, 312),
+    parentOutfit4: oklch(0.24, 0.038, 52),
+    parentOutfit5: oklch(0.25, 0.028, 215),
 
     groundRowPine: oklch(0.22, 0.046, 186),
     groundRowMountain: oklch(0.18, 0.048, 264),
+    wingFlatBark: oklch(0.31, 0.056, 54),
+    wingFlatFoliage: oklch(0.28, 0.082, 154),
+
+    // 小川用の深層・水面・土手・太鼓橋パレット
+    brookBedDeep: oklch(0.27, 0.098, 234),
+    brookBedShallow: oklch(0.46, 0.118, 214),
+    brookBankEarth: oklch(0.35, 0.062, 58),
+    bridgeVermilion: oklch(0.49, 0.165, 27),
+    cattailBrown: oklch(0.34, 0.072, 52),
 
     spotWarm: oklch(0.83, 0.145, 74),
     spotCool: oklch(0.78, 0.132, 242),
@@ -264,7 +293,7 @@
     return tex;
   }
 
-  // 3x3 Sobelオペレータによる高精度接空間法線マップ生成（OpenGL +Y up / flipY=true 整合）
+  // 3x3 Sobelオペレータによる高精度接空間法線マップ生成
   function buildNormalCanvasFromHeight(heightBuf, size, strength) {
     const c = makeCanvas(size, size);
     const ctx = c.getContext('2d');
@@ -292,7 +321,6 @@
         const bc = heightBuf[dpOff + x];
         const br = heightBuf[dpOff + xp];
 
-        // du: 右(+x)方向勾配, dv: 上(-y, flipY=trueでの+V)方向勾配
         const dU = ((tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl)) * 0.125;
         const dV = ((tl + 2.0 * tc + tr) - (bl + 2.0 * bc + br)) * 0.125;
 
@@ -354,109 +382,297 @@
     };
   }
 
-  // 1. 舞台床ニス塗り木目フローリング (1024x1024, 1タイル3.2m = 8列×幅0.40m, 千鳥目地, 実効roughness 0.36〜0.52)
+  // 線分への最短距離2乗（舞台床のキャスター跡・擦れ傷SDF描画用）
+  function distToSegmentSq(px, py, ax, ay, bx, by) {
+    const vx = bx - ax;
+    const vy = by - ay;
+    const wx = px - ax;
+    const wy = py - ay;
+    const len2 = vx * vx + vy * vy;
+    let t = len2 > 1e-8 ? (wx * vx + wy * vy) / len2 : 0.0;
+    if (t < 0.0) t = 0.0;
+    else if (t > 1.0) t = 1.0;
+    const dx = px - (ax + t * vx);
+    const dy = py - (ay + t * vy);
+    return dx * dx + dy * dy;
+  }
+
+  // 1. 舞台床ニス塗り木目フローリング (1024x1024, 1タイル6.4m = 14列×板幅約0.457m)
+  // 単一サイン波を完全廃止し、板ごとに板目(カテドラルアーチ)55%／柾目45%、春目・夏目の非対称年輪(pow 3.2)、
+  // 板別OKLCH色相・明度・彩度シフト、2箇所千鳥バットジョイント＆釘頭4点、18本のキャスター擦れ傷(roughness連動)を描画
   function generateStageWoodTexture(size) {
     const N = size || 1024;
     const fbmLow = buildSeamlessFbmLut(3, 3, 211);
     const fbmGrain = buildSeamlessFbmLut(8, 3, 223);
+    const fbmScuff = buildSeamlessFbmLut(16, 3, 251);
     const color = new Uint8ClampedArray(N * N * 4);
     const bump = new Float32Array(N * N);
     const rough = new Float32Array(N * N);
-    const planks = 8;
+    const planks = 14;
     const invN = 1 / N;
-    const cL = PALETTE.stageWoodLight;
-    const cM = PALETTE.stageWoodMid;
-    const cD = PALETTE.stageWoodDark;
 
-    // 隣り合う板の縦継ぎ目（endSeam）が絶対に揃わない千鳥配置オフセット
-    const buttJoints = [0.13, 0.64, 0.37, 0.86, 0.22, 0.73, 0.49, 0.94];
+    // 14列それぞれの独立パラメータと隣接列から0.22以上離れた2箇所の千鳥継ぎ目
+    const jointPairs = [
+      [0.11, 0.59],
+      [0.36, 0.84],
+      [0.14, 0.63],
+      [0.41, 0.89],
+      [0.18, 0.67],
+      [0.44, 0.92],
+      [0.09, 0.56],
+      [0.33, 0.81],
+      [0.12, 0.60],
+      [0.38, 0.86],
+      [0.15, 0.64],
+      [0.42, 0.90],
+      [0.17, 0.68],
+      [0.40, 0.87]
+    ];
+
+    const plankConfigs = [];
+    for (let p = 0; p < planks; p++) {
+      const s0 = hash2(p, 11, 109);
+      const sA = hash2(p, 23, 127);
+      const sB = hash2(p, 37, 149);
+      const sC = hash2(p, 53, 173);
+      const sL = hash2(p, 67, 191);
+      const sH = hash2(p, 79, 211);
+      const sCh = hash2(p, 97, 229);
+
+      // 約55% (8/14枚) を板目(カテドラルアーチ)、約45% (6/14枚) を柾目・追い柾に分岐
+      const isCathedral = (p % 5 === 0 || p % 5 === 1 || p % 5 === 3);
+
+      // 板1枚ごとのOKLCHシフト: L_offset ∈ [-0.075, +0.075], h_offset ∈ [-9°, +10°], C_offset ∈ [-0.018, +0.018]
+      const lOff = (sL - 0.5) * 0.15;
+      const hOff = -9.0 + sH * 19.0;
+      const cOff = (sCh - 0.5) * 0.036;
+
+      const cEarly = oklch(clamp(0.62 + lOff, 0.46, 0.72), clamp(0.102 + cOff, 0.068, 0.132), 70 + hOff);
+      const cMid = oklch(clamp(0.50 + lOff * 0.92, 0.36, 0.61), clamp(0.095 + cOff, 0.062, 0.124), 63 + hOff);
+      const cLate = oklch(clamp(0.33 + lOff * 0.78, 0.21, 0.45), clamp(0.072 + cOff * 0.8, 0.045, 0.098), 54 + hOff);
+
+      plankConfigs.push({
+        isCathedral: isCathedral,
+        seedA: sA,
+        seedB: sB,
+        seedC: sC,
+        phaseOff: s0 * Math.PI * 2.0,
+        // 板内セグメントごとのカテドラル頂点
+        apexU0: 0.22 + sA * 0.24,
+        apexU1: 0.68 + sB * 0.22,
+        centerV0: 0.20 + sB * 0.60,
+        centerV1: 0.20 + sC * 0.60,
+        archFreq: 16.0 + sC * 12.0,
+        // 柾目パラメータ（隣の板と傾き符号・空間周波数が絶対に揃わない）
+        slopeDir: (p % 2 === 0 ? 1 : -1) * (0.35 + sB * 0.95),
+        freq: 7.5 + sC * 11.0,
+        j1: jointPairs[p][0],
+        j2: jointPairs[p][1],
+        hasKnot: (p % 3 === 1),
+        knotU: (jointPairs[p][0] + 0.23) % 1.0,
+        knotV: 0.26 + sA * 0.48,
+        cEarly: cEarly,
+        cMid: cMid,
+        cLate: cLate
+      });
+    }
+
+    // 舞台の使用傷・キャスター車輪の擦れ筋（18本の弧状・斜め線分SDF）
+    const scratches = [];
+    for (let s = 0; s < 18; s++) {
+      const su = hash2(s, 1, 701);
+      const sv = hash2(s, 2, 709);
+      const ang = (hash2(s, 3, 719) - 0.5) * 1.45 + (s % 2 === 0 ? 0.18 : -0.22);
+      const len = 0.10 + hash2(s, 4, 727) * 0.22;
+      const halfW = 0.0016 + hash2(s, 5, 733) * 0.0024;
+      scratches.push({
+        ax: su - Math.cos(ang) * len * 0.5,
+        ay: sv - Math.sin(ang) * len * 0.5,
+        bx: su + Math.cos(ang) * len * 0.5,
+        by: sv + Math.sin(ang) * len * 0.5,
+        bend: (hash2(s, 6, 739) - 0.5) * 0.024,
+        invW2: 1.0 / (halfW * halfW),
+        strength: 0.55 + hash2(s, 7, 743) * 0.45
+      });
+    }
 
     for (let y = 0; y < N; y++) {
       const v = y * invN;
       const plankIdx = Math.min(planks - 1, (v * planks) | 0);
+      const cfg = plankConfigs[plankIdx];
       const plankFrac = v * planks - plankIdx;
-      const seamV = plankFrac < 1 - plankFrac ? plankFrac : 1 - plankFrac;
-      const plankSeed = hash2(plankIdx, 17, 109);
-      const plankTone = 1.0 + (plankSeed - 0.5) * 0.20; // 板ごとの明度差 ±10%
-      const jointU = (buttJoints[plankIdx] + plankSeed * 0.04) % 1.0;
-      const knotU = (jointU + 0.47) % 1.0;
-      const knotV = 0.28 + hash2(plankIdx, 29, 131) * 0.44;
-      const hasKnot = (plankIdx & 1) === 0;
+      const seamV = plankFrac < 1.0 - plankFrac ? plankFrac : 1.0 - plankFrac;
 
       const lyLow = ((y >> 2) + plankIdx * 29) & LUT_MASK;
       const lyGr = ((y >> 2) + plankIdx * 43) & LUT_MASK;
+      const lySc = ((y >> 1) & LUT_MASK) * LUT_SIZE;
       const gy = (y & LUT_MASK) * LUT_SIZE;
 
       for (let x = 0; x < N; x++) {
         const u = x * invN;
-        const duJoint = Math.abs(u - jointU);
-        const endSeam = duJoint < 1.0 - duJoint ? duJoint : 1.0 - duJoint;
 
+        // 2箇所のバットジョイント（長さ方向継ぎ目）との距離とセグメント判定
+        let dJ1 = Math.abs(u - cfg.j1);
+        if (dJ1 > 0.5) dJ1 = 1.0 - dJ1;
+        let dJ2 = Math.abs(u - cfg.j2);
+        if (dJ2 > 0.5) dJ2 = 1.0 - dJ2;
+        const endSeam = dJ1 < dJ2 ? dJ1 : dJ2;
+        const inSeg1 = u >= cfg.j1 && u < cfg.j2;
+
+        // セグメントで木目が不連続に切り替わるようUVオフセットを変える
+        const segOff = inSeg1 ? 61 : 0;
         const lx = (x >> 2) & LUT_MASK;
-        const nMacro = fbmLow[lyLow * LUT_SIZE + lx];
-        const nGrain = fbmGrain[lyGr * LUT_SIZE + ((lx + plankIdx * 37) & LUT_MASK)];
+        const nMacro = fbmLow[lyLow * LUT_SIZE + ((lx + segOff) & LUT_MASK)];
+        const nGrain = fbmGrain[lyGr * LUT_SIZE + ((lx + plankIdx * 37 + segOff) & LUT_MASK)];
+        const nScuff = fbmScuff[lySc + ((x >> 1) & LUT_MASK)];
 
         // 木目節（ノット）の渦歪み
         let knotSwirl = 0.0;
         let knotDark = 0.0;
-        if (hasKnot) {
-          let kdu = Math.abs(u - knotU);
+        if (cfg.hasKnot) {
+          let kdu = Math.abs(u - cfg.knotU);
           if (kdu > 0.5) kdu = 1.0 - kdu;
-          const kdv = (plankFrac - knotV) * 0.26;
+          const kdv = (plankFrac - cfg.knotV) * 0.24;
           const kd2 = kdu * kdu + kdv * kdv;
-          if (kd2 < 0.012) {
+          if (kd2 < 0.010) {
             const kd = Math.sqrt(kd2);
-            knotSwirl = Math.exp(-kd2 * 420) * 0.45;
-            knotDark = Math.exp(-kd2 * 1400) * (0.55 + 0.35 * Math.cos(kd * 160));
+            knotSwirl = Math.exp(-kd2 * 480) * 1.35;
+            knotDark = Math.exp(-kd2 * 1600) * (0.58 + 0.34 * Math.cos(kd * 170));
           }
         }
 
-        const grainArg = (plankFrac * 2.1 + u * 0.85 + nGrain * 0.95 + knotSwirl) * 25.1327 + plankSeed * 6.28;
-        const ring = 0.5 + 0.5 * Math.sin(grainArg);
-        const fineFiber = (GRAIN_LUT[gy + ((x >> 1) & LUT_MASK)] - 0.5) * 0.09;
+        // 板目（カテドラルアーチ） vs 柾目・追い柾の年輪位相計算
+        let phase;
+        if (cfg.isCathedral) {
+          const apexU = inSeg1 ? cfg.apexU1 : cfg.apexU0;
+          const centerV = inSeg1 ? cfg.centerV1 : cfg.centerV0;
+          // 周期境界を考慮したu距離
+          let duApex = Math.abs(u - apexU);
+          if (duApex > 0.5) duApex = 1.0 - duApex;
+          const arch =
+            Math.pow((plankFrac - centerV) * 2.1, 2.0) +
+            Math.pow(duApex + 0.04, 0.86) * (1.2 + cfg.seedA * 1.4);
+          phase = arch * cfg.archFreq + nGrain * 2.2 + knotSwirl + cfg.phaseOff + (inSeg1 ? 2.4 : 0.0);
+        } else {
+          const segSlope = inSeg1 ? -cfg.slopeDir * 0.82 : cfg.slopeDir;
+          const uShift = u * segSlope + Math.sin(u * 6.28318 + cfg.phaseOff) * 0.035;
+          phase = (plankFrac + uShift * 0.22 + nGrain * 0.14) * cfg.freq * 6.28318 + knotSwirl * 3.0 + cfg.phaseOff;
+        }
+
+        // 春目（早材：広い明色）と夏目（晩材：細い濃色線）の非対称プロファイル
+        const rawRing = 0.5 + 0.5 * Math.sin(phase);
+        const lateWood = Math.pow(rawRing, 3.2);
+        const fineFiber = (GRAIN_LUT[gy + ((x >> 1) & LUT_MASK)] - 0.5) * 0.075;
+
+        // 継ぎ目両脇の小さな暗色ビス／釘頭4点判定
+        let nailMask = 0.0;
+        const nearJointSigned = dJ1 < dJ2
+          ? (u - cfg.j1 > 0.5 ? u - cfg.j1 - 1.0 : u - cfg.j1 < -0.5 ? u - cfg.j1 + 1.0 : u - cfg.j1)
+          : (u - cfg.j2 > 0.5 ? u - cfg.j2 - 1.0 : u - cfg.j2 < -0.5 ? u - cfg.j2 + 1.0 : u - cfg.j2);
+        const adxNail = Math.abs(Math.abs(nearJointSigned) - 0.015);
+        const adyNail = Math.min(Math.abs(plankFrac - 0.23), Math.abs(plankFrac - 0.77));
+        if (adxNail < 0.005 && adyNail < 0.045) {
+          const nd2 = (adxNail / 0.0038) * (adxNail / 0.0038) + (adyNail / 0.036) * (adyNail / 0.036);
+          if (nd2 < 1.0) {
+            nailMask = 1.0 - nd2;
+          }
+        }
+
+        // 18本の弧状スクラッチ傷・キャスター跡マスク
+        let scratchMask = 0.0;
+        for (let s = 0; s < 18; s++) {
+          const sc = scratches[s];
+          // わずかな弧の湾曲オフセット
+          const arcV = v + sc.bend * Math.sin(u * 12.566);
+          const d2 = distToSegmentSq(u, arcV, sc.ax, sc.ay, sc.bx, sc.by) * sc.invW2;
+          if (d2 < 1.0) {
+            const w = (1.0 - d2) * sc.strength * (0.55 + 0.65 * nScuff);
+            if (w > scratchMask) scratchMask = w;
+          }
+        }
+        scratchMask = clamp01(scratchMask);
+
+        const cE = cfg.cEarly;
+        const cM = cfg.cMid;
+        const cD = cfg.cLate;
 
         let r, g, b, hVal, rVal;
-        if (seamV < 0.016 || endSeam < 0.0028) {
-          r = cD.r * 0.56;
-          g = cD.g * 0.56;
-          b = cD.b * 0.56;
-          hVal = 0.14;
-          rVal = 0.82; // 目地溝 roughness 0.82
+        if (seamV < 0.018 || endSeam < 0.0055) {
+          // 明確な板目地・バットジョイント暗溝
+          r = cD.r * 0.44;
+          g = cD.g * 0.44;
+          b = cD.b * 0.44;
+          hVal = 0.10;
+          rVal = 0.86;
         } else {
-          const t = clamp01(ring * 0.46 + nMacro * 0.34 + nGrain * 0.18 + fineFiber - knotDark * 0.48);
-          if (t < 0.5) {
-            const k = t * 2.0;
-            r = cD.r + (cM.r - cD.r) * k;
-            g = cD.g + (cM.g - cD.g) * k;
-            b = cD.b + (cM.b - cD.b) * k;
+          // 早材(0) → 中間 → 晩材(1) の補間
+          const darkWeight = clamp01(lateWood * 0.78 + (1.0 - nMacro) * 0.18 + knotDark * 0.62 - fineFiber);
+          if (darkWeight < 0.45) {
+            const k = darkWeight / 0.45;
+            r = cE.r + (cM.r - cE.r) * k;
+            g = cE.g + (cM.g - cE.g) * k;
+            b = cE.b + (cM.b - cE.b) * k;
           } else {
-            const k = (t - 0.5) * 2.0;
-            r = cM.r + (cL.r - cM.r) * k;
-            g = cM.g + (cL.g - cM.g) * k;
-            b = cM.b + (cL.b - cM.b) * k;
+            const k = (darkWeight - 0.45) / 0.55;
+            r = cM.r + (cD.r - cM.r) * k;
+            g = cM.g + (cD.g - cM.g) * k;
+            b = cM.b + (cD.b - cM.b) * k;
           }
-          r = clamp(r * plankTone, 0, 235);
-          g = clamp(g * plankTone, 0, 235);
-          b = clamp(b * plankTone, 0, 235);
-          hVal = 0.52 + ring * 0.26 + fineFiber * 0.4 - knotDark * 0.18;
-          // 実効roughness 0.36〜0.52
-          rVal = clamp(0.36 + (1.0 - ring) * 0.09 + nMacro * 0.06 + knotDark * 0.08, 0.36, 0.52);
+
+          hVal = 0.58 - lateWood * 0.20 + fineFiber * 0.35 - knotDark * 0.18;
+          // 通常ニス面 roughness 0.30〜0.44
+          rVal = clamp(0.30 + lateWood * 0.08 + (1.0 - nMacro) * 0.05 + knotDark * 0.06, 0.30, 0.44);
+
+          // 板端 0.012 幅の面取り傾斜ハイライト＆段差エッジ
+          const chamV = (seamV - 0.018) / 0.014;
+          const chamU = (endSeam - 0.0055) / 0.008;
+          const bevelT = Math.min(clamp01(chamV), clamp01(chamU));
+          if (bevelT < 1.0) {
+            const edgeHi = plankFrac < 0.5 ? 1.07 : 0.91;
+            const mixH = 1.0 + (edgeHi - 1.0) * (1.0 - bevelT);
+            r *= mixH;
+            g *= mixH;
+            b *= mixH;
+            hVal -= (1.0 - bevelT) * 0.26;
+            rVal = clamp(rVal + (1.0 - bevelT) * 0.12, 0.30, 0.65);
+          }
+
+          // 釘頭4点の暗色金属凹み
+          if (nailMask > 0.01) {
+            const nk = nailMask * 0.72;
+            r = r * (1.0 - nk) + 38 * nk;
+            g = g * (1.0 - nk) + 32 * nk;
+            b = b * (1.0 - nk) + 28 * nk;
+            hVal -= nailMask * 0.24;
+            rVal = clamp(rVal + nailMask * 0.22, 0.30, 0.76);
+          }
+
+          // 舞台の使用傷・キャスター擦れ跡（白っぽく乾いた木肌色 +12〜22、bump -0.12凹み、roughness 0.62〜0.76へ跳ね上がり）
+          if (scratchMask > 0.02) {
+            const lift = (12.0 + 10.0 * scratchMask) * scratchMask;
+            r += lift * 1.05;
+            g += lift * 0.98;
+            b += lift * 0.88;
+            hVal -= 0.12 * scratchMask;
+            const scuffRough = 0.62 + 0.14 * nScuff;
+            rVal = rVal + (scuffRough - rVal) * clamp01(scratchMask * 1.25);
+          }
         }
 
         const idx = y * N + x;
         const p = idx << 2;
-        color[p] = r;
-        color[p + 1] = g;
-        color[p + 2] = b;
+        color[p] = clamp(r, 0, 236);
+        color[p + 1] = clamp(g, 0, 236);
+        color[p + 2] = clamp(b, 0, 236);
         color[p + 3] = 255;
-        bump[idx] = hVal;
-        rough[idx] = rVal;
+        bump[idx] = clamp01(hVal);
+        rough[idx] = clamp(rVal, 0.28, 0.88);
       }
     }
-    return buildTextureTripletFromBuffers(N, color, bump, rough, 1, 1, 2.5);
+    return buildTextureTripletFromBuffers(N, color, bump, rough, 1, 1, 2.7);
   }
 
-  // 2. 回転舞台デッキ：円形外周縁木＋細幅寄木調の塗装合板木目 (1024x1024, 実効roughness 0.40〜0.56)
+  // 2. 回転舞台デッキ：非対称年輪(pow 3.0)＋ストリップ別色相シフト＋回転方向の同心円弧スクラッチ傷 (1024x1024)
   function generateTurntableParquetTexture(size) {
     const N = size || 1024;
     const fbm = buildSeamlessFbmLut(6, 3, 277);
@@ -465,20 +681,38 @@
     const bump = new Float32Array(N * N);
     const rough = new Float32Array(N * N);
     const invN = 1 / N;
-    const cL = PALETTE.turntableWoodLight;
-    const cM = PALETTE.turntableWoodMid;
-    const cD = PALETTE.turntableWoodDark;
     const strips = 18;
     const stripJoints = [0.18, 0.71, 0.41, 0.88, 0.27, 0.63, 0.12, 0.81, 0.49, 0.23, 0.76, 0.35, 0.91, 0.15, 0.58, 0.84, 0.31, 0.67];
+
+    const stripPalettes = [];
+    for (let s = 0; s < strips; s++) {
+      const sL = (hash2(s, 13, 331) - 0.5) * 0.12;
+      const sH = -8.0 + hash2(s, 29, 347) * 17.0;
+      const sFreq = 7.0 + hash2(s, 41, 359) * 10.0;
+      const isArch = (s % 3 !== 1);
+      stripPalettes.push({
+        cL: oklch(clamp(0.64 + sL, 0.50, 0.73), 0.105, 73 + sH),
+        cM: oklch(clamp(0.52 + sL * 0.9, 0.39, 0.62), 0.095, 65 + sH),
+        cD: oklch(clamp(0.36 + sL * 0.8, 0.24, 0.46), 0.078, 56 + sH),
+        freq: sFreq,
+        slope: (s % 2 === 0 ? 1 : -1) * (0.4 + hash2(s, 53, 367) * 0.9),
+        isArch: isArch,
+        centerV: 0.25 + hash2(s, 61, 379) * 0.50
+      });
+    }
+
+    const rimL = PALETTE.turntableWoodLight;
+    const rimM = PALETTE.turntableWoodMid;
+    const rimD = PALETTE.turntableWoodDark;
 
     for (let y = 0; y < N; y++) {
       const v = y * invN;
       const dy = v - 0.5;
       const stripIdx = Math.min(strips - 1, (v * strips) | 0);
+      const sp = stripPalettes[stripIdx];
       const stripFrac = v * strips - stripIdx;
       const seamV = Math.min(stripFrac, 1.0 - stripFrac);
       const stripSeed = hash2(stripIdx, 23, 331);
-      const stripTone = 1.0 + (stripSeed - 0.5) * 0.11;
       const jointU = stripJoints[stripIdx];
       const ly = ((y >> 2) + stripIdx * 19) & LUT_MASK;
       const gy = (y & LUT_MASK) * LUT_SIZE;
@@ -486,7 +720,8 @@
       for (let x = 0; x < N; x++) {
         const u = x * invN;
         const dx = u - 0.5;
-        const rad = Math.sqrt(dx * dx + dy * dy) * 2.0; // 0..1 at disc edge
+        const rad = Math.sqrt(dx * dx + dy * dy) * 2.0;
+        const ang = Math.atan2(dy, dx);
         const lx = (x >> 2) & LUT_MASK;
         const nVal = fbm[ly * LUT_SIZE + lx];
         const nMac = fbmLow[((y >> 2) & LUT_MASK) * LUT_SIZE + lx];
@@ -497,47 +732,66 @@
         const duJ = Math.abs(u - jointU);
         const endSeam = Math.min(duJ, 1.0 - duJ);
 
+        // 回転舞台ならではの同心円弧キャスター・靴擦れ傷
+        const arcRing1 = Math.exp(-Math.pow((rad - 0.52) / 0.014, 2.0)) * clamp01(Math.sin(ang * 3.0 + 0.8) * 0.8 + 0.3);
+        const arcRing2 = Math.exp(-Math.pow((rad - 0.71) / 0.011, 2.0)) * clamp01(Math.cos(ang * 4.0 - 0.5) * 0.8 + 0.3);
+        const rotaryScuff = clamp01((arcRing1 + arcRing2) * (0.55 + 0.6 * nVal));
+
         let r, g, b, hVal, rVal;
-        if (ringSeam < 0.004 || (!isOuterBorder && (seamV < 0.022 || endSeam < 0.003))) {
-          r = cD.r * 0.66;
-          g = cD.g * 0.66;
-          b = cD.b * 0.66;
-          hVal = 0.20;
-          rVal = 0.74;
+        if (ringSeam < 0.0045 || (!isOuterBorder && (seamV < 0.022 || endSeam < 0.0045))) {
+          r = rimD.r * 0.52;
+          g = rimD.g * 0.52;
+          b = rimD.b * 0.52;
+          hVal = 0.14;
+          rVal = 0.80;
         } else if (isOuterBorder) {
-          // 外周の円形縁木バンド
-          const rimGrain = 0.5 + 0.5 * Math.sin((rad * 32.0 + nVal * 1.2) * 6.28318);
-          const t = clamp01(rimGrain * 0.42 + nMac * 0.35 + 0.10);
-          r = cD.r + (cM.r - cD.r) * t;
-          g = cD.g + (cM.g - cD.g) * t;
-          b = cD.b + (cM.b - cD.b) * t;
-          hVal = 0.50 + rimGrain * 0.22;
-          rVal = clamp(0.42 + (1.0 - rimGrain) * 0.10, 0.40, 0.56);
+          const rimLate = Math.pow(0.5 + 0.5 * Math.sin((rad * 22.0 + nVal * 1.3) * 6.28318), 3.0);
+          const t = clamp01(1.0 - rimLate * 0.72 + (nMac - 0.5) * 0.25);
+          r = rimD.r + (rimM.r - rimD.r) * clamp01(t * 1.4) + (rimL.r - rimM.r) * clamp01((t - 0.5) * 1.6);
+          g = rimD.g + (rimM.g - rimD.g) * clamp01(t * 1.4) + (rimL.g - rimM.g) * clamp01((t - 0.5) * 1.6);
+          b = rimD.b + (rimM.b - rimD.b) * clamp01(t * 1.4) + (rimL.b - rimM.b) * clamp01((t - 0.5) * 1.6);
+          hVal = 0.56 - rimLate * 0.20;
+          rVal = clamp(0.36 + rimLate * 0.12, 0.36, 0.54);
         } else {
-          // 細幅寄木ストリップの自然な木目
-          const grain = 0.5 + 0.5 * Math.sin((stripFrac * 1.8 + u * 1.4 + nVal * 1.05 + stripSeed * 4.0) * 22.0);
-          const t = clamp01(grain * 0.44 + nMac * 0.32 + nVal * 0.18 + fiber + 0.08);
-          r = (cD.r + (cM.r - cD.r) * clamp01(t * 1.55) + (cL.r - cM.r) * clamp01((t - 0.42) * 1.75)) * stripTone;
-          g = (cD.g + (cM.g - cD.g) * clamp01(t * 1.55) + (cL.g - cM.g) * clamp01((t - 0.42) * 1.75)) * stripTone;
-          b = (cD.b + (cM.b - cD.b) * clamp01(t * 1.55) + (cL.b - cM.b) * clamp01((t - 0.42) * 1.75)) * stripTone;
-          hVal = 0.50 + grain * 0.24 + fiber * 0.3;
-          rVal = clamp(0.40 + (1.0 - grain) * 0.10 + nMac * 0.06, 0.40, 0.56);
+          let phase;
+          if (sp.isArch) {
+            const arch = Math.pow((stripFrac - sp.centerV) * 2.0, 2.0) + Math.abs(u - 0.48) * 1.5;
+            phase = arch * sp.freq * 2.2 + nVal * 2.0 + stripSeed * 6.28;
+          } else {
+            phase = (stripFrac + u * sp.slope * 0.22 + nVal * 0.15) * sp.freq * 6.28318 + stripSeed * 6.28;
+          }
+          const late = Math.pow(0.5 + 0.5 * Math.sin(phase), 3.0);
+          const t = clamp01(1.0 - late * 0.76 + (nMac - 0.5) * 0.24 + fiber);
+          r = sp.cD.r + (sp.cM.r - sp.cD.r) * clamp01(t * 1.55) + (sp.cL.r - sp.cM.r) * clamp01((t - 0.45) * 1.75);
+          g = sp.cD.g + (sp.cM.g - sp.cD.g) * clamp01(t * 1.55) + (sp.cL.g - sp.cM.g) * clamp01((t - 0.45) * 1.75);
+          b = sp.cD.b + (sp.cM.b - sp.cD.b) * clamp01(t * 1.55) + (sp.cL.b - sp.cM.b) * clamp01((t - 0.45) * 1.75);
+          hVal = 0.56 - late * 0.20 + fiber * 0.3;
+          rVal = clamp(0.35 + late * 0.10 + (1.0 - nMac) * 0.05, 0.35, 0.52);
+
+          if (rotaryScuff > 0.02) {
+            const lift = 16.0 * rotaryScuff;
+            r += lift;
+            g += lift * 0.96;
+            b += lift * 0.88;
+            hVal -= 0.10 * rotaryScuff;
+            rVal = clamp(rVal + rotaryScuff * 0.28, 0.35, 0.74);
+          }
         }
 
         const idx = y * N + x;
         const p = idx << 2;
-        color[p] = clamp(r, 0, 232);
-        color[p + 1] = clamp(g, 0, 232);
-        color[p + 2] = clamp(b, 0, 232);
+        color[p] = clamp(r, 0, 234);
+        color[p + 1] = clamp(g, 0, 234);
+        color[p + 2] = clamp(b, 0, 234);
         color[p + 3] = 255;
-        bump[idx] = hVal;
+        bump[idx] = clamp01(hVal);
         rough[idx] = rVal;
       }
     }
-    return buildTextureTripletFromBuffers(N, color, bump, rough, 1, 1, 2.2);
+    return buildTextureTripletFromBuffers(N, color, bump, rough, 1, 1, 2.4);
   }
 
-  // 3. エプロン前縁・台車用の濃色ステインオーク (512x512, oklch(0.27,0.038,58)ベース直描き, 実効roughness 0.54〜0.68)
+  // 3. エプロン前縁・台車・小川木枠用の濃色ステインオーク (512x512, 実効roughness 0.54〜0.68)
   function generateDarkStainedOakTexture(size) {
     const N = size || 512;
     const fbm = buildSeamlessFbmLut(6, 3, 353);
@@ -557,7 +811,7 @@
         const u = x * invN;
         const nVal = fbm[ly + ((x >> 1) & LUT_MASK)];
         const oakPore = GRAIN_LUT[gy + ((x >> 2) & LUT_MASK)];
-        const wave = 0.5 + 0.5 * Math.sin((v * 7.0 + u * 1.2 + nVal * 1.1) * 18.8495);
+        const wave = 1.0 - Math.pow(0.5 + 0.5 * Math.sin((v * 7.0 + u * 0.6 + nVal * 1.1) * 18.8495), 2.8);
         const poreDip = oakPore < 0.16 ? 0.18 : 0.0;
         const t = clamp01(wave * 0.55 + nVal * 0.35 - poreDip);
 
@@ -574,7 +828,7 @@
     return buildTextureTripletFromBuffers(N, color, bump, rough, 1, 1, 2.2);
   }
 
-  // 4. 中央書き割り大道具：ベニヤ下地に学芸会絵の具で手描きされた古城石造アーチ＆遠景の丘・蔦 (1024x1024, 実効roughness 0.68〜0.84)
+  // 4. 中央書き割り大道具：ベニヤ下地に学芸会絵の具で手描きされた古城石造アーチ＆遠景の丘・蔦 (1024x1024)
   function generateSceneryArchPaintedWoodTexture(size) {
     const N = size || 1024;
     const fbm = buildSeamlessFbmLut(8, 4, 389);
@@ -599,7 +853,6 @@
     const ivyCol = oklch(0.48, 0.125, 140);
 
     for (let y = 0; y < N; y++) {
-      // Canvas image y=0 is top (v=1), y=N-1 is bottom (v=0)
       const vUp = 1.0 - y * invN;
       const ly = ((y >> 2) & LUT_MASK) * LUT_SIZE;
       const gy = (y & LUT_MASK) * LUT_SIZE;
@@ -612,7 +865,6 @@
         const brush = 0.5 + 0.5 * Math.sin((vUp * 46.0 + nPlywood * 3.8) * 6.28318);
         const grain = GRAIN_LUT[gy + (x & LUT_MASK)];
 
-        // 中央アーチ風景窓領域判定 (u: 0.34..0.66, vUp: 0.23..0.85)
         const dxArch = (u - 0.5) / 0.165;
         const archCapY = 0.64 + Math.sqrt(Math.max(0.0, 1.0 - dxArch * dxArch)) * 0.21;
         const inWindow = Math.abs(dxArch) < 1.0 && vUp > 0.23 && vUp < archCapY;
@@ -620,7 +872,6 @@
 
         let cr, cg, cb, hBase;
         if (inWindow) {
-          // 手描きの空と2段の緑の丘と小道
           const hill1Y = 0.45 + 0.05 * Math.sin(u * 11.0 + 0.4);
           const hill2Y = 0.36 + 0.04 * Math.cos(u * 9.0 - 0.6);
           if (vUp < hill2Y) {
@@ -641,14 +892,12 @@
           }
           hBase = 0.42;
         } else if (inArchBorder) {
-          // アーチ周囲の迫石（ヴソワール）縁取り
           const ang = Math.atan2(vUp - 0.56, u - 0.5);
           const voussoirJoint = Math.abs(Math.sin(ang * 9.0)) < 0.08;
           const c = voussoirJoint ? mortarCol : archTrimCol;
           cr = c.r; cg = c.g; cb = c.b;
           hBase = voussoirJoint ? 0.25 : 0.66;
         } else {
-          // 温かみのある手描き古城石積みブロック
           const rows = 9.0;
           const cols = 6.5;
           const rPos = vUp * rows;
@@ -672,7 +921,6 @@
             hBase = 0.58;
           }
 
-          // 左右の手描き蔦ペイント
           for (let side = -1; side <= 1; side += 2) {
             const vineU = (side < 0 ? 0.19 : 0.81) + Math.sin(vUp * 11.0 + side) * 0.025;
             if (vUp > 0.24 && vUp < 0.82 && Math.abs(u - vineU) < 0.018 + 0.012 * Math.sin(vUp * 28.0)) {
@@ -697,7 +945,7 @@
     return buildTextureTripletFromBuffers(N, color, bump, rough, 1, 1, 2.7);
   }
 
-  // 5. 無塗装ラワン合板・木枠角材テクスチャ（書き割り外枠・裏面桟・控え脚用 512x512, 実効roughness 0.70〜0.85）
+  // 5. 無塗装ラワン合板・木枠角材テクスチャ（書き割り外枠・裏面桟・控え脚・太鼓橋デッキ用 512x512）
   function generateRawLauanWoodTexture(size) {
     const N = size || 512;
     const fbm = buildSeamlessFbmLut(6, 3, 401);
@@ -716,7 +964,7 @@
       for (let x = 0; x < N; x++) {
         const u = x * invN;
         const nVal = fbm[ly + ((x >> 1) & LUT_MASK)];
-        const straightGrain = 0.5 + 0.5 * Math.sin((u * 14.0 + v * 1.1 + nVal * 1.2) * 12.566);
+        const straightGrain = 1.0 - Math.pow(0.5 + 0.5 * Math.sin((u * 12.0 + v * 0.8 + nVal * 1.2) * 12.566), 2.6);
         const fiber = GRAIN_LUT[gy + (x & LUT_MASK)] * 0.14;
         const t = clamp01(straightGrain * 0.52 + nVal * 0.34 + fiber);
 
@@ -733,7 +981,7 @@
     return buildTextureTripletFromBuffers(N, color, bump, rough, 1, 1, 2.4);
   }
 
-  // 6. 舞台ベルベット幕・マント布地（不規則ドレープ陰影＋織り起毛＋Sobel法線 512x512, 実効roughness 0.74〜0.92）
+  // 6. 舞台ベルベット幕・マント布地（不規則ドレープ陰影＋織り起毛＋Sobel法線 512x512）
   function generateVelvetFabricTexture(size, cMain, cShadow, cSheen, repX, repY) {
     const N = size || 512;
     const fbm = buildSeamlessFbmLut(8, 3, 411);
@@ -749,7 +997,6 @@
 
       for (let x = 0; x < N; x++) {
         const u = x * invN;
-        // 周期の揃わない緩やかな織り起毛とドレープ陰影（裾フリンジは立体ジオメトリ化するため平面黄線は廃止）
         const pleat1 = Math.sin(u * Math.PI * 10 + Math.sin(v * 3.1) * 0.25);
         const pleat2 = Math.sin(u * Math.PI * 18 + 1.1) * 0.32;
         const drapeNoise = fbm[ly + ((x >> 1) & LUT_MASK)] * 0.28;
@@ -776,7 +1023,7 @@
     return buildTextureTripletFromBuffers(N, color, bump, rough, repX || 2, repY || 1, 3.0);
   }
 
-  // 7. 手作り段ボール木の幹（中芯フルート周期56＋クレヨン・ポスターカラー縦筆致＋紙繊維 512x512, 実効roughness 0.78〜0.92）
+  // 7. 手作り段ボール木の幹（中芯フルート周期56＋クレヨン・ポスターカラー縦筆致＋紙繊維 512x512）
   function generateCardboardBarkTexture(size) {
     const N = size || 512;
     const fbm = buildSeamlessFbmLut(8, 4, 521);
@@ -795,10 +1042,8 @@
       const gy = (y & LUT_MASK) * LUT_SIZE;
       for (let x = 0; x < N; x++) {
         const u = x * invN;
-        // 縦の段ボール中芯フルート凹凸（周期56）
         const flute = 0.5 + 0.5 * Math.sin(u * Math.PI * 2.0 * 56.0);
         const barkStroke = fbm[ly + (x & LUT_MASK)];
-        // 縦長に引き伸ばしたポスターカラー＆クレヨンの筆致ムラ
         const vertBrush = fbmStroke[lySlow + ((x >> 1) & LUT_MASK)];
         const paperGrain = GRAIN_LUT[gy + (x & LUT_MASK)];
         const crayonSkip = paperGrain > 0.74 && vertBrush > 0.52 ? 0.14 : 0.0;
@@ -820,10 +1065,12 @@
     return buildTextureTripletFromBuffers(N, color, bump, rough, 1, 1, 3.2);
   }
 
-  // 8. 羊毛フェルト・クラフト葉（メロン縦筋 vein を完全削除！多方向短繊維ノイズ＋起毛凹凸 512x512, 実効roughness 0.84〜0.96）
+  // 8. 羊毛フェルト・色画用紙葉テクスチャ (512x512, Sobel強度 3.6)
+  // 低周波パッチ(周期4〜7)による染めムラ(明暗 132〜246)＋黄みパッチ(R+12,B-16)と青緑パッチ(R-12,B+10)の色温度ゆらぎ＋針刺し起毛
   function generateWoolFeltFoliageTexture(size) {
     const N = size || 512;
-    const fbm = buildSeamlessFbmLut(8, 4, 613);
+    const fbmPatch = buildSeamlessFbmLut(5, 3, 607);
+    const fbmTemp = buildSeamlessFbmLut(6, 2, 619);
     const fbmFine = buildSeamlessFbmLut(32, 3, 641);
     const color = new Uint8ClampedArray(N * N * 4);
     const bump = new Float32Array(N * N);
@@ -836,33 +1083,47 @@
       const gy = (y & LUT_MASK) * LUT_SIZE;
       for (let x = 0; x < N; x++) {
         const u = x * invN;
-        const dapple = fbm[ly + ((x >> 1) & LUT_MASK)];
+        const lx = (x >> 1) & LUT_MASK;
+        const dapple = fbmPatch[ly + lx];
+        const tempNoise = fbmTemp[ly + ((lx + 83) & LUT_MASK)];
         const finePatch = fbmFine[((y & LUT_MASK) * LUT_SIZE) + (x & LUT_MASK)];
 
-        // 5方向の非直交短繊維フィールド合成（極座標や平面でも一切の縞・メロン筋を生まない等方フェルト絡み）
+        // フェルト端切れ・色画用紙パッチ境界の柔らかな段差感
+        const patchStep = Math.sin((u * 4.0 + dapple * 0.85) * Math.PI * 2.0) * Math.cos((v * 5.0 + tempNoise * 0.85) * Math.PI * 2.0);
+
+        // 5方向の等方短繊維絡み＆ニードルパンチ起毛ディンプル
         const f1 = Math.sin((u * 37.0 + v * 19.0 + dapple * 2.4) * 6.28318);
         const f2 = Math.sin((u * -23.0 + v * 41.0 + finePatch * 2.1) * 6.28318);
         const f3 = Math.sin((u * 31.0 - v * 29.0 + dapple * 1.7) * 6.28318);
-        const fibers = (f1 * f2 + f2 * f3) * 0.055;
-        const woolNap = (GRAIN_LUT[gy + (x & LUT_MASK)] - 0.5) * 0.16;
+        const fibers = (f1 * f2 + f2 * f3) * 0.068;
+        const needleDimple = finePatch < 0.22 ? -0.10 : 0.0;
+        const woolNap = (GRAIN_LUT[gy + (x & LUT_MASK)] - 0.5) * 0.18;
 
-        const tone = clamp01(0.54 + (dapple - 0.5) * 0.34 + (finePatch - 0.5) * 0.20 + fibers + woolNap);
-        const lum = clamp(Math.round(166 + tone * 76), 145, 244);
+        // 明暗レンジ 132〜246 の豊かな染めムラ
+        const tone = clamp01(0.50 + (dapple - 0.5) * 0.56 + patchStep * 0.12 + (finePatch - 0.5) * 0.24 + fibers + woolNap + needleDimple * 0.4);
+        const lum = clamp(Math.round(132 + tone * 114), 132, 246);
+
+        // 黄みパッチ(warmShift > 0: R+12, B-16) と青緑パッチ(warmShift < 0: R-12, B+10) の色温度ゆらぎ
+        const warmShift = clamp((tempNoise - 0.5) * 2.4 + patchStep * 0.35, -1.0, 1.0);
+        const dR = warmShift >= 0 ? warmShift * 12.0 : warmShift * 12.0;
+        const dG = warmShift >= 0 ? warmShift * 4.0 : -warmShift * 2.0;
+        const dB = warmShift >= 0 ? -warmShift * 16.0 : -warmShift * 10.0;
 
         const idx = y * N + x;
         const p = idx << 2;
-        color[p] = lum;
-        color[p + 1] = Math.min(248, lum + 3);
-        color[p + 2] = Math.round(lum * 0.96);
+        color[p] = clamp(Math.round(lum + dR), 118, 248);
+        color[p + 1] = clamp(Math.round(lum + 3 + dG), 124, 249);
+        color[p + 2] = clamp(Math.round(lum * 0.96 + dB), 108, 246);
         color[p + 3] = 255;
-        bump[idx] = clamp01(0.50 + fibers * 1.8 + woolNap * 1.2 + (finePatch - 0.5) * 0.32);
+
+        bump[idx] = clamp01(0.50 + fibers * 2.2 + woolNap * 1.35 + (finePatch - 0.5) * 0.38 + patchStep * 0.08 + needleDimple);
         rough[idx] = clamp(0.84 + (1.0 - finePatch) * 0.08 + Math.abs(woolNap) * 0.25, 0.84, 0.96);
       }
     }
-    return buildTextureTripletFromBuffers(N, color, bump, rough, 2, 2, 2.9);
+    return buildTextureTripletFromBuffers(N, color, bump, rough, 2, 2, 3.6);
   }
 
-  // 9. 子ども・王子の肌専用テクスチャ skinBisque（布目ゼロ・微細な紙粘土/ビスクマット肌質 512x512, 実効roughness 0.52〜0.64）
+  // 9. 子ども・王子の肌専用テクスチャ skinBisque (512x512, 実効roughness 0.52〜0.64)
   function generateSkinBisqueTexture(size) {
     const N = size || 512;
     const fbm = buildSeamlessFbmLut(8, 3, 677);
@@ -879,7 +1140,6 @@
         const microClay = fbmPore[py + (x & LUT_MASK)];
         const grain = (GRAIN_LUT[py + (x & LUT_MASK)] - 0.5) * 0.03;
 
-        // マテリアルcolor乗算用に均一でほんのり温かみのある高明度ニュートラルベース
         const base = clamp(Math.round(234 + (soft - 0.5) * 14 + (microClay - 0.5) * 7), 220, 248);
         const idx = y * N + x;
         const p = idx << 2;
@@ -895,7 +1155,7 @@
     return buildTextureTripletFromBuffers(N, color, bump, rough, 1, 1, 1.4);
   }
 
-  // 10. 王子衣装・客席布・黒子装束用の綾織り（ツイル）布地 (512x512, 実効roughness 0.68〜0.84)
+  // 10A. 王子衣装・客席布・黒子装束用の綾織り（ツイル）布地 (512x512, 実効roughness 0.68〜0.84)
   function generateCraftClothTwillTexture(size) {
     const N = size || 512;
     const fbm = buildSeamlessFbmLut(8, 3, 907);
@@ -907,7 +1167,6 @@
       const ly = ((y >> 1) & LUT_MASK) * LUT_SIZE;
       const gy = (y & LUT_MASK) * LUT_SIZE;
       for (let x = 0; x < N; x++) {
-        // 綾織り（2/2ツイル）斜め畝＋縦横糸の交差凹凸
         const diagPhase = ((x * 2 + y) % 8) / 8.0;
         const twillRidge = 0.5 + 0.5 * Math.sin(diagPhase * Math.PI * 2.0);
         const warpWeft = 0.5 + 0.25 * Math.sin(x * 1.5708) + 0.25 * Math.sin(y * 1.5708);
@@ -926,6 +1185,39 @@
       }
     }
     return buildTextureTripletFromBuffers(N, color, bump, rough, 3, 3, 2.8);
+  }
+
+  // 10B. 王子の斜め掛けタスキ・内ベスト用の半艶サテンシルク布地 satinSilk (512x512, 実効roughness 0.28〜0.38)
+  function generateSatinSilkTexture(size) {
+    const N = size || 512;
+    const fbm = buildSeamlessFbmLut(6, 3, 919);
+    const color = new Uint8ClampedArray(N * N * 4);
+    const bump = new Float32Array(N * N);
+    const rough = new Float32Array(N * N);
+    const invN = 1 / N;
+
+    for (let y = 0; y < N; y++) {
+      const v = y * invN;
+      const ly = ((y >> 1) & LUT_MASK) * LUT_SIZE;
+      const gy = (y & LUT_MASK) * LUT_SIZE;
+      for (let x = 0; x < N; x++) {
+        const u = x * invN;
+        const sheenWave = 0.5 + 0.5 * Math.sin((u * 3.0 + v * 5.0 + fbm[ly + ((x >> 1) & LUT_MASK)] * 0.8) * Math.PI * 2.0);
+        const fineThread = 0.5 + 0.5 * Math.sin((x * 0.9 + y * 0.3) * 1.5708);
+        const micro = (GRAIN_LUT[gy + (x & LUT_MASK)] - 0.5) * 0.03;
+
+        const lum = clamp(Math.round(212 + sheenWave * 28 + fineThread * 6), 198, 248);
+        const idx = y * N + x;
+        const p = idx << 2;
+        color[p] = lum;
+        color[p + 1] = Math.round(lum * 0.992);
+        color[p + 2] = Math.round(lum * 0.985);
+        color[p + 3] = 255;
+        bump[idx] = clamp01(0.45 + sheenWave * 0.22 + fineThread * 0.12 + micro);
+        rough[idx] = clamp(0.28 + (1.0 - sheenWave) * 0.08 + (1.0 - fineThread) * 0.02, 0.28, 0.38);
+      }
+    }
+    return buildTextureTripletFromBuffers(N, color, bump, rough, 2, 2, 1.8);
   }
 
   // 11A. ヘアライン真鍮・黒染めスチール金属 (512x512, 実効roughness 0.38〜0.52)
@@ -978,7 +1270,6 @@
         const u = x * invN;
         const hammer = fbmFacet[fy + (x & LUT_MASK)];
         const soft = fbm[ly + ((x >> 1) & LUT_MASK)];
-        // 手作り金紙らしい柔らかな折り目ファセット
         const crease1 = Math.abs(Math.sin((u * 5.0 + v * 3.0 + soft * 0.5) * Math.PI));
         const crease2 = Math.abs(Math.sin((u * -4.0 + v * 6.0 + hammer * 0.4) * Math.PI));
         const foil = clamp01(0.48 + hammer * 0.28 + crease1 * 0.14 + crease2 * 0.12);
@@ -1058,7 +1349,7 @@
     return buildTextureTripletFromBuffers(N, color, bump, rough, 1, 1, 3.1);
   }
 
-  // 13A. カメラレンズ・瞳・宝石用の滑らかな光学コーティングマップ opticalLensCoat (512x512, 同心円波紋ゼロ, 実効roughness 0.06〜0.12)
+  // 13A. カメラレンズ・瞳・宝石用の滑らかな光学コーティングマップ opticalLensCoat (512x512)
   function generateOpticalLensCoatTexture(size) {
     const N = size || 512;
     const fbm = buildSeamlessFbmLut(4, 2, 967);
@@ -1074,7 +1365,6 @@
         const u = x * invN - 0.5;
         const r2 = clamp01((u * u + v * v) * 2.2);
         const polish = fbm[ly + ((x >> 1) & LUT_MASK)];
-        // 光学マルチコートの極めて滑らかな周辺減光と反射色味
         const coat = 0.86 + (1.0 - r2) * 0.10 + (polish - 0.5) * 0.04;
 
         const idx = y * N + x;
@@ -1090,45 +1380,62 @@
     return buildTextureTripletFromBuffers(N, color, bump, rough, 1, 1, 0.6);
   }
 
-  // 13B. 舞台手前の小川小道具用：横方向へ流れるセロファン・水彩波紋 waterStreamFilm (512x512, 同心円ターゲット模様ゼロ, 実効roughness 0.16〜0.28)
+  // 13B. 舞台手前の小川大道具用：深藍青緑〜澄んだ青緑〜鋭い白銀リボン波頭の高反射水面 waterStreamFilm (512x512, roughness 0.05〜0.16, Sobel 3.4)
   function generateWaterStreamFilmTexture(size) {
     const N = size || 512;
     const fbm = buildSeamlessFbmLut(8, 3, 983);
+    const fbmFine = buildSeamlessFbmLut(16, 2, 997);
     const color = new Uint8ClampedArray(N * N * 4);
     const bump = new Float32Array(N * N);
     const rough = new Float32Array(N * N);
     const invN = 1 / N;
-    const cDeep = oklch(0.54, 0.108, 232);
-    const cMid = oklch(0.68, 0.102, 222);
-    const cFoam = oklch(0.82, 0.048, 214);
+    const cDeep = oklch(0.32, 0.112, 236);
+    const cMid = oklch(0.57, 0.132, 224);
+    const cCrest = oklch(0.84, 0.042, 210);
 
     for (let y = 0; y < N; y++) {
       const v = y * invN;
       const ly = ((y >> 1) & LUT_MASK) * LUT_SIZE;
+      const fy = (y & LUT_MASK) * LUT_SIZE;
       for (let x = 0; x < N; x++) {
         const u = x * invN;
         const nFlow = fbm[ly + ((x >> 2) & LUT_MASK)];
-        // 横方向（U軸）に流れる穏やかな水彩リボン波紋とセロファンの折り艶
-        const ribbon1 = 0.5 + 0.5 * Math.sin((v * 7.0 + Math.sin(u * Math.PI * 4.0) * 0.28 + nFlow * 0.85) * Math.PI * 2.0);
-        const ribbon2 = 0.5 + 0.5 * Math.sin((v * 13.0 - Math.cos(u * Math.PI * 6.0) * 0.22 + nFlow * 1.1) * Math.PI * 2.0);
-        const cellophaneCrease = Math.pow(ribbon1 * 0.62 + ribbon2 * 0.38, 1.5);
-        const sparkle = cellophaneCrease > 0.76 ? (cellophaneCrease - 0.76) * 2.6 : 0.0;
+        const nRipple = fbmFine[fy + ((x >> 1) & LUT_MASK)];
+
+        // 横方向（U軸）に蛇行しながら流れる複数の鋭い水流リボン波
+        const ribbon1 = 0.5 + 0.5 * Math.sin((v * 5.0 + Math.sin(u * Math.PI * 4.0) * 0.30 + nFlow * 0.85) * Math.PI * 2.0);
+        const ribbon2 = 0.5 + 0.5 * Math.sin((v * 11.0 - Math.cos(u * Math.PI * 6.0) * 0.24 + nFlow * 1.15) * Math.PI * 2.0);
+        const ribbon3 = 0.5 + 0.5 * Math.sin((v * 17.0 + u * 3.0 + nRipple * 1.2) * Math.PI * 2.0);
+
+        const waveBody = clamp01(ribbon1 * 0.50 + ribbon2 * 0.34 + ribbon3 * 0.16);
+        const crest1 = Math.pow(ribbon1, 6.0);
+        const crest2 = Math.pow(ribbon2, 6.0) * 0.82;
+        const silverCrest = clamp01(crest1 + crest2);
+
+        const midMix = Math.pow(waveBody, 1.35);
+        let r = cDeep.r + (cMid.r - cDeep.r) * midMix;
+        let g = cDeep.g + (cMid.g - cDeep.g) * midMix;
+        let b = cDeep.b + (cMid.b - cDeep.b) * midMix;
+
+        r = r + (cCrest.r - r) * silverCrest * 0.92;
+        g = g + (cCrest.g - g) * silverCrest * 0.92;
+        b = b + (cCrest.b - b) * silverCrest * 0.92;
 
         const idx = y * N + x;
         const p = idx << 2;
-        color[p] = clamp(cDeep.r + (cMid.r - cDeep.r) * cellophaneCrease + (cFoam.r - cMid.r) * sparkle, 0, 238);
-        color[p + 1] = clamp(cDeep.g + (cMid.g - cDeep.g) * cellophaneCrease + (cFoam.g - cMid.g) * sparkle, 0, 240);
-        color[p + 2] = clamp(cDeep.b + (cMid.b - cDeep.b) * cellophaneCrease + (cFoam.b - cMid.b) * sparkle, 0, 245);
+        color[p] = clamp(r, 0, 244);
+        color[p + 1] = clamp(g, 0, 246);
+        color[p + 2] = clamp(b, 0, 248);
         color[p + 3] = 255;
 
-        bump[idx] = clamp01(0.32 + ribbon1 * 0.34 + ribbon2 * 0.22 + nFlow * 0.12);
-        rough[idx] = clamp(0.16 + (1.0 - cellophaneCrease) * 0.10 + (1.0 - nFlow) * 0.02, 0.16, 0.28);
+        bump[idx] = clamp01(0.24 + ribbon1 * 0.34 + ribbon2 * 0.26 + ribbon3 * 0.10 + silverCrest * 0.14);
+        rough[idx] = clamp(0.05 + (1.0 - waveBody) * 0.08 + (1.0 - nRipple) * 0.03 - silverCrest * 0.03, 0.05, 0.16);
       }
     }
-    return buildTextureTripletFromBuffers(N, color, bump, rough, 1, 1, 2.2);
+    return buildTextureTripletFromBuffers(N, color, bump, rough, 1, 1, 3.4);
   }
 
-  // 接触影AO用ソフト放射グラデーション（角丸・楕円スケール対応）
+  // 接触影AO用ソフト放射グラデーション
   function generateSoftRadialShadowTexture(size, softnessPow) {
     const N = size || 256;
     const c = makeCanvas(N, N);
@@ -1166,7 +1473,6 @@
       const dy = Math.abs((y / (N - 1)) * 2 - 1);
       for (let x = 0; x < N; x++) {
         const dx = Math.abs((x / (N - 1)) * 2 - 1);
-        // 角丸ボックスSDF減衰
         const qx = Math.max(0.0, dx - 0.36) / 0.64;
         const qy = Math.max(0.0, dy - 0.36) / 0.64;
         const dist = Math.sqrt(qx * qx + qy * qy);
@@ -1184,7 +1490,7 @@
     return tex;
   }
 
-  // スポットライト床光だまり：段差ゼロの cos^3 * exp(-1.4 r^2) 減衰＋外縁の温かいレンズ色収差ニュアンス (512x512)
+  // スポットライト床光だまり (512x512)
   function generateSpotlightPoolTexture(size) {
     const N = size || 512;
     const c = makeCanvas(N, N);
@@ -1201,7 +1507,6 @@
           const r = Math.sqrt(r2);
           const cosTerm = Math.cos(r * Math.PI * 0.5);
           const falloff = Math.pow(Math.max(0, cosTerm), 3.0) * Math.exp(-r2 * 1.4);
-          // 外縁ペナンブラにほんのり温かい色収差ニュアンス
           const fringe = Math.pow(r, 1.6) * (1.0 - r);
           vr = clamp01(falloff * (1.0 + fringe * 0.42)) * 255;
           vg = clamp01(falloff * (1.0 + fringe * 0.14)) * 255;
@@ -1223,7 +1528,7 @@
     return tex;
   }
 
-  // 初回タッチ前の床面投影ソフトピンスポットガイドテクスチャ（トーラス輪ではなく中心から溶けるガウス光輪）
+  // 初回タッチ前の床面投影ソフトピンスポットガイドテクスチャ
   function generatePinSpotHaloTexture(size) {
     const N = size || 256;
     const c = makeCanvas(N, N);
@@ -1273,7 +1578,7 @@
     return tex;
   }
 
-  // ホリゾント幕（cycMesh）：深い夜空 oklch(0.14,0.045,272) → 宵茜アンバー oklch(0.46,0.105,58) ＋ 布の縦継ぎ目 ＋ 下部ホリゾントライト照射
+  // ホリゾント幕（cycMesh）：深い夜空 → 宵茜アンバー ＋ 布の縦継ぎ目 ＋ 下部ホリゾントライト照射
   function generateSkyGradientTexture() {
     const W = 1024;
     const H = 512;
@@ -1282,11 +1587,11 @@
     const img = ctx.createImageData(W, H);
     const d = img.data;
 
-    const c0 = PALETTE.skyZenith;                 // 0.00
-    const c1 = oklch(0.19, 0.056, 266);           // 0.48
-    const c2 = PALETTE.skyMid;                    // 0.72
-    const c3 = oklch(0.37, 0.088, 42);            // 0.88
-    const c4 = PALETTE.skyHorizon;                // 1.00
+    const c0 = PALETTE.skyZenith;
+    const c1 = oklch(0.19, 0.056, 266);
+    const c2 = PALETTE.skyMid;
+    const c3 = oklch(0.37, 0.088, 42);
+    const c4 = PALETTE.skyHorizon;
     const stops = [
       { t: 0.00, c: c0 },
       { t: 0.48, c: c1 },
@@ -1316,7 +1621,6 @@
         let g = baseG;
         let b = baseB;
 
-        // 下部ロアーホリゾントライトの柔らかいスキャロップ照射
         if (ty > 0.48) {
           const lampPos = (u * 9.0) % 1.0 - 0.5;
           const lampIdx = (u * 9.0) | 0;
@@ -1329,7 +1633,6 @@
           }
         }
 
-        // ホリゾント反物の極細縦継ぎ目（かすかな布反物のニュアンスのみ、縞模様に見せない）
         const seamDist = Math.abs(((u * 8.0) % 1.0) - 0.5);
         if (seamDist > 0.498) {
           r *= 0.95; g *= 0.95; b *= 0.96;
@@ -1343,7 +1646,6 @@
       }
     }
 
-    // 淡く瞬く背景ホリゾントの描き星
     for (let i = 0; i < 64; i++) {
       const sx = Math.floor(hash2(i, 1, 991) * (W - 12)) + 6;
       const sy = Math.floor(hash2(i, 2, 991) * (H * 0.56)) + 6;
@@ -1374,8 +1676,8 @@
 
       const roomMat = new THREE.MeshStandardMaterial({
         side: THREE.BackSide,
-        color: PALETTE.auditoriumBrick.hex,
-        roughness: 0.88,
+        color: oklch(0.18, 0.036, 36).hex,
+        roughness: 0.90,
         metalness: 0.0
       });
       const room = new THREE.Mesh(boxGeo, roomMat);
@@ -1392,11 +1694,12 @@
         this.add(mesh);
       };
 
-      makeAreaPanel(PALETTE.spotWarm.hex, 3.4, -7.5, 8.5, 5.0, 4.5, 2.5, 0.2);
-      makeAreaPanel(PALETTE.spotCool.hex, 3.0, 7.5, 8.5, 5.0, 4.5, 2.5, 0.2);
-      makeAreaPanel(PALETTE.spotColor.hex, 2.5, 0.0, 9.5, -6.5, 5.5, 2.2, 0.2);
-      makeAreaPanel(0xfff0d8, 1.9, 0.0, 10.6, 1.5, 9.0, 0.2, 6.0);
-      makeAreaPanel(PALETTE.stageWoodMid.hex, 0.9, 0.0, -9.5, 0.0, 16.0, 0.2, 14.0);
+      makeAreaPanel(PALETTE.spotWarm.hex, 3.5, -8.5, 8.8, 4.8, 4.5, 2.5, 0.2);
+      makeAreaPanel(PALETTE.spotCool.hex, 2.9, 7.5, 8.5, 5.0, 4.5, 2.5, 0.2);
+      makeAreaPanel(PALETTE.spotColor.hex, 2.7, 0.5, 9.6, -6.8, 5.5, 2.2, 0.2);
+      makeAreaPanel(0xfff0d8, 1.8, -2.5, 10.6, 1.5, 8.5, 0.2, 5.5);
+      // 床側バウンスは控えめに抑え、樹冠の下懐や台車下を白っぽく持ち上げすぎない
+      makeAreaPanel(PALETTE.darkApronOakBase.hex, 0.48, 0.0, -9.8, 0.0, 16.0, 0.2, 14.0);
     }
   }
 
@@ -1419,6 +1722,7 @@
       woolFelt: generateWoolFeltFoliageTexture(512),
       skinBisque: generateSkinBisqueTexture(512),
       craftCloth: generateCraftClothTwillTexture(512),
+      satinSilk: generateSatinSilkTexture(512),
       brushedMetal: generateBrushedMetalTexture(512),
       goldFoilCraft: generateGoldFoilCraftTexture(512),
       brickWall: generateBrickMasonryTexture(512),
@@ -1436,7 +1740,6 @@
 
     const registry = [];
 
-    // 全PBRマテリアルを map + normalMap (Sobel) + roughnessMap の3マップ構成かつ roughness: 1.0 基準に統一
     function makeStdMat(name, texKey, opts) {
       const set = texSets[texKey];
       const o = Object.assign({}, opts || {});
@@ -1468,7 +1771,8 @@
       return mat;
     }
 
-    // 1. 舞台床の大域踏み擦れ・周辺減光シェーダー（ワールド座標 (x,z) 周期5.5m 明度0.90〜1.06・粗さ+0.08変調）
+    // 1. 舞台床の非周期ワールド板変調マクロシェーダー
+    // ワールド座標(x,z)から板番号 wPlank / セグメント番号 wSeg を算出し、板1枚ごとに明度 0.86〜1.12・赤緑色味・粗さ±0.09を非周期変調
     function applyStageFloorMacroShader(material) {
       material.onBeforeCompile = function (shader) {
         shader.vertexShader =
@@ -1484,26 +1788,31 @@
               '#include <map_fragment>',
               [
                 '#include <map_fragment>',
-                'float macroWave = 0.5 + 0.5 * sin(vStageWorldPos.x * 1.1424 + 0.4) * cos(vStageWorldPos.z * 1.1424 - 0.3);',
-                'float macroWave2 = 0.5 + 0.5 * sin((vStageWorldPos.x - vStageWorldPos.z) * 0.71);',
-                'float centerDist = length(vStageWorldPos.xz * vec2(0.14, 0.18));',
-                'float stageVignette = clamp(1.04 - smoothstep(0.42, 1.15, centerDist) * 0.14, 0.90, 1.06);',
-                'float macroLum = clamp(stageVignette * (0.95 + 0.07 * macroWave + 0.04 * macroWave2), 0.90, 1.06);',
-                'diffuseColor.rgb *= macroLum;'
+                'float wPlank = floor((vStageWorldPos.z + 16.0) / 0.4571428);',
+                'float wSeg = floor((vStageWorldPos.x + 16.0) / 2.9 + fract(sin(wPlank * 91.7) * 43758.5) * 0.8);',
+                'float bHash = fract(sin(wPlank * 127.1 + wSeg * 311.7) * 43758.5453);',
+                'float bHash2 = fract(sin(wPlank * 269.5 + wSeg * 183.3) * 43758.5453);',
+                'float boardLum = mix(0.86, 1.12, bHash);',
+                'vec3 boardTint = vec3(1.0 + (bHash2 - 0.5) * 0.08, 1.0, 1.0 - (bHash2 - 0.5) * 0.07);',
+                'float centerDist = length(vStageWorldPos.xz * vec2(0.13, 0.17));',
+                'float stageVignette = clamp(1.04 - smoothstep(0.45, 1.18, centerDist) * 0.15, 0.88, 1.05);',
+                'diffuseColor.rgb *= boardLum * stageVignette * boardTint;'
               ].join('\n')
             )
             .replace(
               '#include <roughnessmap_fragment>',
               [
                 '#include <roughnessmap_fragment>',
-                'float scuffZone = exp(-dot(vStageWorldPos.xz - vec2(0.0, 1.2), vStageWorldPos.xz - vec2(0.0, 1.2)) * 0.09);',
-                'float scuffWave = 0.5 + 0.5 * sin(vStageWorldPos.x * 1.1424) * sin(vStageWorldPos.z * 1.1424);',
-                'roughnessFactor = clamp(roughnessFactor + (scuffZone * 0.55 + scuffWave * 0.45) * 0.08, 0.34, 0.78);'
+                'float wPlankR = floor((vStageWorldPos.z + 16.0) / 0.4571428);',
+                'float wSegR = floor((vStageWorldPos.x + 16.0) / 2.9 + fract(sin(wPlankR * 91.7) * 43758.5) * 0.8);',
+                'float rHash = fract(sin(wPlankR * 419.2 + wSegR * 173.9) * 43758.5453);',
+                'float scuffZone = exp(-dot(vStageWorldPos.xz - vec2(0.0, 1.1), vStageWorldPos.xz - vec2(0.0, 1.1)) * 0.08);',
+                'roughnessFactor = clamp(roughnessFactor + (rHash - 0.5) * 0.18 + scuffZone * 0.06, 0.28, 0.84);'
               ].join('\n')
             );
       };
       material.customProgramCacheKey = function () {
-        return 'stage-floor-macro-v3';
+        return 'stage-floor-macro-v4';
       };
       return material;
     }
@@ -1529,12 +1838,13 @@
           );
       };
       material.customProgramCacheKey = function () {
-        return 'velvet-depth-v3-' + sheenColorHex.toString(16);
+        return 'velvet-depth-v4-' + sheenColorHex.toString(16);
       };
       return material;
     }
 
-    // 3. 羊毛フェルト葉のソフト起毛リム散乱＆ハーフランバート風陰影遷移シェーダー
+    // 3. 羊毛フェルト葉のソフト起毛リム散乱シェーダー
+    // 暗部を潰さないよう softWrap を 0.04 に抑え、光が当たっている明部(lightGate = smoothstep(0.18, 0.65, feltLum))にのみ色系統別リムを乗せる
     function applyWoolFeltScatterShader(material, rimColorHex, cacheTag) {
       const rimCol = new THREE.Color(rimColorHex);
       material.onBeforeCompile = function (shader) {
@@ -1546,22 +1856,22 @@
             [
               'vec3 vViewDirFelt = normalize( vViewPosition );',
               'float ndvFelt = clamp( abs( dot( normal, vViewDirFelt ) ), 0.0, 1.0 );',
-              'float feltRim = pow( 1.0 - ndvFelt, 2.2 ) * 0.16;',
+              'float feltRim = pow( 1.0 - ndvFelt, 2.3 ) * 0.15;',
               'float feltLum = dot( gl_FragColor.rgb, vec3( 0.299, 0.587, 0.114 ) );',
-              'float softWrap = smoothstep( 0.008, 0.24, feltLum ) * ( 1.0 - smoothstep( 0.24, 0.65, feltLum ) );',
-              'float lightGate = clamp( feltLum * 3.0 + 0.06, 0.0, 1.15 );',
-              'gl_FragColor.rgb += gl_FragColor.rgb * ( softWrap * 0.22 ) + uFeltRim * ( feltRim * lightGate );',
+              'float softWrap = smoothstep( 0.02, 0.24, feltLum ) * ( 1.0 - smoothstep( 0.24, 0.65, feltLum ) );',
+              'float lightGate = smoothstep( 0.18, 0.65, feltLum );',
+              'gl_FragColor.rgb += gl_FragColor.rgb * ( softWrap * 0.04 ) + uFeltRim * ( feltRim * lightGate );',
               '#include <dithering_fragment>'
             ].join('\n')
           );
       };
       material.customProgramCacheKey = function () {
-        return 'wool-felt-scatter-v3-' + cacheTag;
+        return 'wool-felt-scatter-v4-' + cacheTag;
       };
       return material;
     }
 
-    // 4. 子ども・王子の肌サブサーフェス風ラップ拡散シェーダー（明暗境界にほんのり桃色の温かみ）
+    // 4. 子ども・王子の肌サブサーフェス風ラップ拡散シェーダー
     function applySkinSubsurfaceShader(material, cacheTag) {
       const sssCol = new THREE.Color(oklch(0.66, 0.135, 24).hex);
       material.onBeforeCompile = function (shader) {
@@ -1582,12 +1892,15 @@
           );
       };
       material.customProgramCacheKey = function () {
-        return 'skin-sss-v3-' + cacheTag;
+        return 'skin-sss-v4-' + cacheTag;
       };
       return material;
     }
 
-    const warmFeltRimHex = oklch(0.74, 0.155, 128).hex;
+    const sunFeltRimHex = oklch(0.78, 0.160, 102).hex;
+    const warmFeltRimHex = oklch(0.73, 0.150, 124).hex;
+    const coolFeltRimHex = oklch(0.58, 0.120, 148).hex;
+    const deepFeltRimHex = oklch(0.42, 0.088, 162).hex;
     const petalFeltRimHex = oklch(0.78, 0.135, 14).hex;
 
     const mats = {
@@ -1596,22 +1909,22 @@
           color: 0xffffff,
           roughness: 1.0,
           metalness: 0.03,
-          normalScale: new THREE.Vector2(0.45, 0.45),
-          envMapIntensity: 0.92
+          normalScale: new THREE.Vector2(0.58, 0.58),
+          envMapIntensity: 0.96
         })
       ),
       turntableDeck: makeStdMat('mat_turntable_deck_wood', 'turntableWood', {
         color: 0xffffff,
         roughness: 1.0,
         metalness: 0.03,
-        normalScale: new THREE.Vector2(0.42, 0.42),
-        envMapIntensity: 0.88
+        normalScale: new THREE.Vector2(0.48, 0.48),
+        envMapIntensity: 0.90
       }),
       darkApronTrim: makeStdMat('mat_stage_apron_dark_wood', 'darkApronWood', {
         color: 0xffffff,
         roughness: 1.0,
         metalness: 0.02,
-        normalScale: new THREE.Vector2(0.38, 0.38),
+        normalScale: new THREE.Vector2(0.42, 0.42),
         envMapIntensity: 0.65
       }),
       backdropDividerWood: makeStdMat('mat_turntable_divider_panel', 'sceneryArchWood', {
@@ -1625,7 +1938,7 @@
         color: 0xffffff,
         roughness: 1.0,
         metalness: 0.01,
-        normalScale: new THREE.Vector2(0.50, 0.50),
+        normalScale: new THREE.Vector2(0.52, 0.52),
         envMapIntensity: 0.45
       }),
       velvetCurtain: applyVelvetDepthShader(
@@ -1656,29 +1969,29 @@
         color: 0xffffff,
         roughness: 1.0,
         metalness: 0.01,
-        normalScale: new THREE.Vector2(0.85, 0.85),
-        envMapIntensity: 0.35
+        normalScale: new THREE.Vector2(0.88, 0.88),
+        envMapIntensity: 0.34
       }),
       treeTrunkCardboardOchre: makeStdMat('mat_tree_trunk_cardboard_ochre', 'cardboardBark', {
         color: PALETTE.cardboardOchreTint.hex,
         roughness: 1.0,
         metalness: 0.01,
-        normalScale: new THREE.Vector2(0.85, 0.85),
-        envMapIntensity: 0.35
+        normalScale: new THREE.Vector2(0.88, 0.88),
+        envMapIntensity: 0.34
       }),
       treeTrunkCardboardRusset: makeStdMat('mat_tree_trunk_cardboard_russet', 'cardboardBark', {
         color: PALETTE.cardboardRussetTint.hex,
         roughness: 1.0,
         metalness: 0.01,
-        normalScale: new THREE.Vector2(0.85, 0.85),
-        envMapIntensity: 0.35
+        normalScale: new THREE.Vector2(0.88, 0.88),
+        envMapIntensity: 0.34
       }),
       ourTreeTrunkCardboard: makeStdMat('mat_our_child_trunk_cardboard', 'cardboardBark', {
         color: PALETTE.cardboardHoneyTint.hex,
         roughness: 1.0,
         metalness: 0.01,
-        normalScale: new THREE.Vector2(0.85, 0.85),
-        envMapIntensity: 0.40
+        normalScale: new THREE.Vector2(0.88, 0.88),
+        envMapIntensity: 0.38
       }),
       cardboardHoleInterior: makeStdMat('mat_cardboard_cutout_interior', 'cardboardBark', {
         color: PALETTE.cardboardShadowInner.hex,
@@ -1686,7 +1999,7 @@
         metalness: 0.0,
         normalScale: new THREE.Vector2(0.55, 0.55),
         side: THREE.DoubleSide,
-        envMapIntensity: 0.15
+        envMapIntensity: 0.12
       }),
       stumpVertexWoodMat: makeStdMat('mat_prop_stump_bark_wood', 'cardboardBark', {
         color: 0xffffff,
@@ -1697,95 +2010,150 @@
         envMapIntensity: 0.35
       }),
 
-      // 羊毛フェルト葉5色系統 ＋ Instancedカラー用白基準フェルト
-      feltFoliageMain: applyWoolFeltScatterShader(
-        makeStdMat('mat_tree_felt_foliage', 'woolFelt', {
-          color: PALETTE.feltLeafMid.hex,
+      // 羊毛フェルト・色画用紙葉の9段階マテリアル（黄色み若葉〜オリーブ〜深青緑コア影まで色相・リム色を分離）
+      feltFoliageSunYellow: applyWoolFeltScatterShader(
+        makeStdMat('mat_tree_felt_foliage_sun_yellow', 'woolFelt', {
+          color: PALETTE.feltLeafSunYellow.hex,
           roughness: 1.0,
           metalness: 0.0,
-          normalScale: new THREE.Vector2(0.75, 0.75),
-          envMapIntensity: 0.32
+          normalScale: new THREE.Vector2(0.85, 0.85),
+          envMapIntensity: 0.34
         }),
-        warmFeltRimHex,
-        'mid'
+        sunFeltRimHex,
+        'sunyellow'
+      ),
+      feltFoliageChartreuse: applyWoolFeltScatterShader(
+        makeStdMat('mat_tree_felt_foliage_chartreuse', 'woolFelt', {
+          color: PALETTE.feltLeafChartreuse.hex,
+          roughness: 1.0,
+          metalness: 0.0,
+          normalScale: new THREE.Vector2(0.85, 0.85),
+          envMapIntensity: 0.33
+        }),
+        sunFeltRimHex,
+        'chartreuse'
+      ),
+      feltFoliageAmberOlive: applyWoolFeltScatterShader(
+        makeStdMat('mat_tree_felt_foliage_amber_olive', 'woolFelt', {
+          color: PALETTE.feltLeafAmberOlive.hex,
+          roughness: 1.0,
+          metalness: 0.0,
+          normalScale: new THREE.Vector2(0.85, 0.85),
+          envMapIntensity: 0.30
+        }),
+        sunFeltRimHex,
+        'amberolive'
+      ),
+      feltFoliageOurChild: applyWoolFeltScatterShader(
+        makeStdMat('mat_our_child_felt_foliage', 'woolFelt', {
+          color: PALETTE.feltLeafOurChild.hex,
+          roughness: 1.0,
+          metalness: 0.0,
+          normalScale: new THREE.Vector2(0.85, 0.85),
+          envMapIntensity: 0.35
+        }),
+        sunFeltRimHex,
+        'our'
       ),
       feltFoliageBright: applyWoolFeltScatterShader(
         makeStdMat('mat_tree_felt_foliage_bright', 'woolFelt', {
           color: PALETTE.feltLeafBright.hex,
           roughness: 1.0,
           metalness: 0.0,
-          normalScale: new THREE.Vector2(0.75, 0.75),
+          normalScale: new THREE.Vector2(0.85, 0.85),
           envMapIntensity: 0.32
         }),
         warmFeltRimHex,
         'bright'
       ),
-      feltFoliageShadow: applyWoolFeltScatterShader(
-        makeStdMat('mat_tree_felt_foliage_shadow', 'woolFelt', {
-          color: PALETTE.feltLeafShadow.hex,
+      feltFoliageMain: applyWoolFeltScatterShader(
+        makeStdMat('mat_tree_felt_foliage', 'woolFelt', {
+          color: PALETTE.feltLeafMid.hex,
           roughness: 1.0,
           metalness: 0.0,
-          normalScale: new THREE.Vector2(0.75, 0.75),
+          normalScale: new THREE.Vector2(0.85, 0.85),
           envMapIntensity: 0.28
         }),
-        warmFeltRimHex,
-        'shadow'
-      ),
-      feltFoliageMoss: applyWoolFeltScatterShader(
-        makeStdMat('mat_tree_felt_foliage_moss', 'woolFelt', {
-          color: PALETTE.feltLeafMoss.hex,
-          roughness: 1.0,
-          metalness: 0.0,
-          normalScale: new THREE.Vector2(0.75, 0.75),
-          envMapIntensity: 0.30
-        }),
-        warmFeltRimHex,
-        'moss'
+        coolFeltRimHex,
+        'mid'
       ),
       feltFoliageOlive: applyWoolFeltScatterShader(
         makeStdMat('mat_tree_felt_foliage_olive', 'woolFelt', {
           color: PALETTE.feltLeafOlive.hex,
           roughness: 1.0,
           metalness: 0.0,
-          normalScale: new THREE.Vector2(0.75, 0.75),
-          envMapIntensity: 0.30
+          normalScale: new THREE.Vector2(0.85, 0.85),
+          envMapIntensity: 0.28
         }),
         warmFeltRimHex,
         'olive'
       ),
-      feltFoliageOurChild: applyWoolFeltScatterShader(
-        makeStdMat('mat_our_child_felt_foliage', 'woolFelt', {
-          color: PALETTE.feltOurLeaf.hex,
+      feltFoliageMoss: applyWoolFeltScatterShader(
+        makeStdMat('mat_tree_felt_foliage_moss', 'woolFelt', {
+          color: PALETTE.feltLeafMoss.hex,
           roughness: 1.0,
           metalness: 0.0,
-          normalScale: new THREE.Vector2(0.75, 0.75),
-          envMapIntensity: 0.35
+          normalScale: new THREE.Vector2(0.85, 0.85),
+          envMapIntensity: 0.25
         }),
-        warmFeltRimHex,
-        'our'
+        coolFeltRimHex,
+        'moss'
+      ),
+      feltFoliageShadow: applyWoolFeltScatterShader(
+        makeStdMat('mat_tree_felt_foliage_shadow', 'woolFelt', {
+          color: PALETTE.feltLeafDeepShade.hex,
+          roughness: 1.0,
+          metalness: 0.0,
+          normalScale: new THREE.Vector2(0.85, 0.85),
+          envMapIntensity: 0.20
+        }),
+        deepFeltRimHex,
+        'deepshade'
+      ),
+      feltFoliageDeepShade: applyWoolFeltScatterShader(
+        makeStdMat('mat_tree_felt_foliage_deep_shade', 'woolFelt', {
+          color: PALETTE.feltLeafDeepShade.hex,
+          roughness: 1.0,
+          metalness: 0.0,
+          normalScale: new THREE.Vector2(0.85, 0.85),
+          envMapIntensity: 0.18
+        }),
+        deepFeltRimHex,
+        'deepshade2'
+      ),
+      feltFoliagePineCore: applyWoolFeltScatterShader(
+        makeStdMat('mat_tree_felt_foliage_pine_core', 'woolFelt', {
+          color: PALETTE.feltLeafPineCore.hex,
+          roughness: 1.0,
+          metalness: 0.0,
+          normalScale: new THREE.Vector2(0.85, 0.85),
+          envMapIntensity: 0.14
+        }),
+        deepFeltRimHex,
+        'pinecore'
       ),
       feltPropBushes: applyWoolFeltScatterShader(
         makeStdMat('mat_instanced_prop_bushes_felt', 'woolFelt', {
-          color: 0xffffff, // setColorAt + 頂点カラーで木枠・多色フェルトを表現
+          color: 0xffffff,
           vertexColors: true,
           roughness: 1.0,
           metalness: 0.0,
-          normalScale: new THREE.Vector2(0.75, 0.75),
-          envMapIntensity: 0.32
+          normalScale: new THREE.Vector2(0.82, 0.82),
+          envMapIntensity: 0.28
         }),
-        warmFeltRimHex,
+        coolFeltRimHex,
         'instbush'
       ),
       feltInstancedLeafMat: applyWoolFeltScatterShader(
         makeStdMat('mat_instanced_leaf_clusters_felt', 'woolFelt', {
-          color: 0xffffff, // setColorAt で5色グラデーション
+          color: 0xffffff,
           roughness: 1.0,
           metalness: 0.0,
-          normalScale: new THREE.Vector2(0.75, 0.75),
+          normalScale: new THREE.Vector2(0.82, 0.82),
           side: THREE.DoubleSide,
-          envMapIntensity: 0.34
+          envMapIntensity: 0.30
         }),
-        warmFeltRimHex,
+        sunFeltRimHex,
         'instleaf'
       ),
       ourFlowerPetalMat: applyWoolFeltScatterShader(
@@ -1822,6 +2190,20 @@
         metalness: 0.0,
         normalScale: new THREE.Vector2(0.65, 0.65)
       }),
+      cattailHeadFeltMat: makeStdMat('mat_brook_cattail_brown_felt', 'woolFelt', {
+        color: PALETTE.cattailBrown.hex,
+        roughness: 1.0,
+        metalness: 0.0,
+        normalScale: new THREE.Vector2(0.75, 0.75),
+        envMapIntensity: 0.22
+      }),
+      waterFoamRibbonMat: makeStdMat('mat_brook_foam_felt_ribbon', 'woolFelt', {
+        color: oklch(0.83, 0.028, 215).hex,
+        roughness: 0.80,
+        metalness: 0.05,
+        normalScale: new THREE.Vector2(0.45, 0.45),
+        envMapIntensity: 0.65
+      }),
       craftTapeYellowMat: makeStdMat('mat_stage_spike_tape_yellow', 'skinBisque', {
         color: oklch(0.79, 0.145, 86).hex,
         roughness: 0.85,
@@ -1835,7 +2217,7 @@
         normalScale: new THREE.Vector2(0.15, 0.15)
       }),
 
-      // 金属系（金箔クラフト vs ヘアライン真鍮・黒染めスチールを明確分離）
+      // 金属系
       brushedBrass: makeStdMat('mat_brushed_brass_hardware', 'brushedMetal', {
         color: PALETTE.brassBright.hex,
         roughness: 1.0,
@@ -1884,7 +2266,7 @@
         normalScale: new THREE.Vector2(0.10, 0.10)
       }),
 
-      // 建築壁・背景書き割り
+      // 建築壁・背景書き割り・大樹袖パネル・太鼓橋朱塗り欄干
       prosceniumBrickWall: makeStdMat('mat_auditorium_brick_wall', 'brickWall', {
         color: 0xffffff,
         roughness: 1.0,
@@ -1908,6 +2290,31 @@
         normalScale: new THREE.Vector2(0.35, 0.35),
         envMapIntensity: 0.20
       }),
+      wingTreeFlatTrunkMat: makeStdMat('mat_wing_scenery_tree_trunk_wood', 'rawLauanWood', {
+        color: PALETTE.wingFlatBark.hex,
+        roughness: 1.0,
+        metalness: 0.01,
+        normalScale: new THREE.Vector2(0.55, 0.55),
+        envMapIntensity: 0.28
+      }),
+      wingTreeFlatFoliageMat: applyWoolFeltScatterShader(
+        makeStdMat('mat_wing_scenery_tree_foliage_felt', 'woolFelt', {
+          color: PALETTE.wingFlatFoliage.hex,
+          roughness: 1.0,
+          metalness: 0.0,
+          normalScale: new THREE.Vector2(0.75, 0.75),
+          envMapIntensity: 0.22
+        }),
+        coolFeltRimHex,
+        'wingfoliage'
+      ),
+      bridgeVermilionWoodMat: makeStdMat('mat_brook_bridge_vermilion_wood', 'rawLauanWood', {
+        color: PALETTE.bridgeVermilion.hex,
+        roughness: 0.82,
+        metalness: 0.03,
+        normalScale: new THREE.Vector2(0.40, 0.40),
+        envMapIntensity: 0.62
+      }),
       wingMaskingBlackMat: makeStdMat('mat_stage_wing_black_masking', 'craftCloth', {
         color: PALETTE.maskingBlack.hex,
         roughness: 1.0,
@@ -1917,7 +2324,17 @@
         envMapIntensity: 0.12
       }),
 
-      // 肌・顔・髪・衣装マテリアル群
+      // 肌3トーン・顔・歯・舌・髪マテリアル群
+      childSkinBisqueFair: applySkinSubsurfaceShader(
+        makeStdMat('mat_child_skin_craft_bisque_fair', 'skinBisque', {
+          color: PALETTE.skinBisqueFair.hex,
+          roughness: 1.0,
+          metalness: 0.01,
+          normalScale: new THREE.Vector2(0.18, 0.18),
+          envMapIntensity: 0.42
+        }),
+        'fair'
+      ),
       childSkinBisque: applySkinSubsurfaceShader(
         makeStdMat('mat_child_skin_craft_bisque', 'skinBisque', {
           color: PALETTE.skinBisque.hex,
@@ -1927,6 +2344,16 @@
           envMapIntensity: 0.42
         }),
         'base'
+      ),
+      childSkinBisqueTan: applySkinSubsurfaceShader(
+        makeStdMat('mat_child_skin_craft_bisque_tan', 'skinBisque', {
+          color: PALETTE.skinBisqueTan.hex,
+          roughness: 1.0,
+          metalness: 0.01,
+          normalScale: new THREE.Vector2(0.18, 0.18),
+          envMapIntensity: 0.42
+        }),
+        'tan'
       ),
       childCheekRose: applySkinSubsurfaceShader(
         makeStdMat('mat_child_rosy_cheek', 'skinBisque', {
@@ -1940,7 +2367,7 @@
       ),
       characterLipRose: makeStdMat('mat_character_lip_rose', 'skinBisque', {
         color: PALETTE.lipRose.hex,
-        roughness: 0.85,
+        roughness: 0.80,
         metalness: 0.02,
         normalScale: new THREE.Vector2(0.15, 0.15)
       }),
@@ -1949,7 +2376,21 @@
         roughness: 1.0,
         metalness: 0.0,
         normalScale: new THREE.Vector2(0.10, 0.10),
-        envMapIntensity: 0.08
+        envMapIntensity: 0.06
+      }),
+      characterToothIvory: makeStdMat('mat_character_tooth_ivory', 'opticalLensCoat', {
+        color: PALETTE.toothIvory.hex,
+        roughness: 1.0,
+        metalness: 0.02,
+        normalScale: new THREE.Vector2(0.05, 0.05),
+        envMapIntensity: 0.75
+      }),
+      characterTongueCoral: makeStdMat('mat_character_tongue_coral', 'skinBisque', {
+        color: PALETTE.tongueCoral.hex,
+        roughness: 0.76,
+        metalness: 0.02,
+        normalScale: new THREE.Vector2(0.14, 0.14),
+        envMapIntensity: 0.35
       }),
       eyeScleraIvory: makeStdMat('mat_character_eye_sclera', 'opticalLensCoat', {
         color: PALETTE.eyeSclera.hex,
@@ -1999,6 +2440,7 @@
         envMapIntensity: 0.65
       }),
 
+      // 王子の多層衣装マテリアル（ジャケット3色・金糸ベスト・カボチャパンツ濃色3色・半艶シルクサッシュ3色）
       princeTunic1: makeStdMat('mat_prince_1_sapphire_tunic', 'craftCloth', {
         color: PALETTE.prince1Tunic.hex,
         roughness: 1.0,
@@ -2020,27 +2462,76 @@
         normalScale: new THREE.Vector2(0.55, 0.55),
         envMapIntensity: 0.52
       }),
+      princeVestMat: makeStdMat('mat_prince_vest_cream_gold_brocade', 'satinSilk', {
+        color: PALETTE.princeVestCreamGold.hex,
+        roughness: 1.0,
+        metalness: 0.08,
+        normalScale: new THREE.Vector2(0.42, 0.42),
+        envMapIntensity: 0.88
+      }),
+      princeBreeches1: makeStdMat('mat_prince_1_navy_breeches', 'craftCloth', {
+        color: PALETTE.princeBreeches1.hex,
+        roughness: 1.0,
+        metalness: 0.02,
+        normalScale: new THREE.Vector2(0.58, 0.58),
+        envMapIntensity: 0.36
+      }),
+      princeBreeches2: makeStdMat('mat_prince_2_forest_breeches', 'craftCloth', {
+        color: PALETTE.princeBreeches2.hex,
+        roughness: 1.0,
+        metalness: 0.02,
+        normalScale: new THREE.Vector2(0.58, 0.58),
+        envMapIntensity: 0.36
+      }),
+      princeBreeches3: makeStdMat('mat_prince_3_plum_breeches', 'craftCloth', {
+        color: PALETTE.princeBreeches3.hex,
+        roughness: 1.0,
+        metalness: 0.02,
+        normalScale: new THREE.Vector2(0.58, 0.58),
+        envMapIntensity: 0.36
+      }),
+      princeSatinSash1: makeStdMat('mat_prince_satin_sash_crimson', 'satinSilk', {
+        color: PALETTE.princeSashCrimson.hex,
+        roughness: 1.0,
+        metalness: 0.08,
+        normalScale: new THREE.Vector2(0.38, 0.38),
+        envMapIntensity: 1.18
+      }),
+      princeSatinSash2: makeStdMat('mat_prince_satin_sash_gold', 'satinSilk', {
+        color: PALETTE.princeSashGold.hex,
+        roughness: 1.0,
+        metalness: 0.12,
+        normalScale: new THREE.Vector2(0.38, 0.38),
+        envMapIntensity: 1.24
+      }),
+      princeSatinSash3: makeStdMat('mat_prince_satin_sash_royal', 'satinSilk', {
+        color: PALETTE.princeSashRoyal.hex,
+        roughness: 1.0,
+        metalness: 0.08,
+        normalScale: new THREE.Vector2(0.38, 0.38),
+        envMapIntensity: 1.18
+      }),
       princeWhiteCloth: makeStdMat('mat_prince_ruffle_glove_cloth', 'craftCloth', {
         color: PALETTE.princeGloveWhite.hex,
         roughness: 1.0,
         metalness: 0.01,
         normalScale: new THREE.Vector2(0.50, 0.50),
         side: THREE.DoubleSide,
-        envMapIntensity: 0.40
+        envMapIntensity: 0.42
       }),
       princeTightsMat: makeStdMat('mat_prince_cream_tights_cloth', 'craftCloth', {
         color: PALETTE.princeTightsCream.hex,
         roughness: 1.0,
         metalness: 0.01,
         normalScale: new THREE.Vector2(0.45, 0.45),
-        envMapIntensity: 0.36
+        envMapIntensity: 0.38
       }),
       princeBootLeatherMat: makeStdMat('mat_prince_leather_boots', 'darkApronWood', {
         color: 0xd8c3b0,
-        roughness: 0.90,
-        metalness: 0.04,
-        normalScale: new THREE.Vector2(0.30, 0.30),
-        envMapIntensity: 0.72
+        roughness: 0.86,
+        metalness: 0.05,
+        normalScale: new THREE.Vector2(0.32, 0.32),
+        envMapIntensity: 0.78
       }),
       crownGemSapphire: makeStdMat('mat_crown_cabochon_sapphire', 'opticalLensCoat', {
         color: PALETTE.gemSapphire.hex,
@@ -2078,7 +2569,7 @@
         envMapIntensity: 0.25
       }),
       audienceSeatUpholstery: makeStdMat('mat_audience_seat_upholstery', 'craftCloth', {
-        color: 0xffffff, // 頂点カラーで座面布と木製背レール・ひじ掛けを染め分け
+        color: 0xffffff,
         vertexColors: true,
         roughness: 1.0,
         metalness: 0.02,
@@ -2086,7 +2577,7 @@
         envMapIntensity: 0.35
       }),
       audienceParentSilhouette: makeStdMat('mat_audience_parent_cloth', 'craftCloth', {
-        color: 0xffffff, // setColorAt + 頂点カラーで個体差5色と髪トーンを表現
+        color: 0xffffff,
         vertexColors: true,
         roughness: 1.0,
         metalness: 0.02,
@@ -2107,18 +2598,40 @@
         normalScale: new THREE.Vector2(0.08, 0.08),
         envMapIntensity: 2.35
       }),
+
+      // 小川の2層構造マテリアル（半透明高反射水面・頂点カラー掘り込み川底・土手・3トーン川石）
       stageBrookWaterProp: makeStdMat('mat_stage_brook_water_prop', 'waterStreamFilm', {
         color: 0xffffff,
+        emissive: oklch(0.36, 0.092, 226).hex,
+        emissiveIntensity: 0.22,
+        transparent: true,
+        opacity: 0.84,
         roughness: 1.0,
         metalness: 0.10,
-        normalScale: new THREE.Vector2(0.48, 0.48),
-        envMapIntensity: 1.55
+        normalScale: new THREE.Vector2(0.88, 0.88),
+        envMapIntensity: 2.65
       }),
-      brookPebbleStoneMat: makeStdMat('mat_brook_border_pebble_stone', 'brickWall', {
-        color: oklch(0.54, 0.028, 72).hex,
+      brookBedTroughMat: makeStdMat('mat_stage_brook_bed_painted_wood', 'rawLauanWood', {
+        color: 0xffffff,
+        vertexColors: true,
+        roughness: 1.0,
+        metalness: 0.01,
+        normalScale: new THREE.Vector2(0.48, 0.48),
+        envMapIntensity: 0.22
+      }),
+      brookBankEarthMat: makeStdMat('mat_stage_brook_bank_earth_wood', 'darkApronWood', {
+        color: PALETTE.brookBankEarth.hex,
         roughness: 1.0,
         metalness: 0.02,
-        normalScale: new THREE.Vector2(0.50, 0.50),
+        normalScale: new THREE.Vector2(0.55, 0.55),
+        envMapIntensity: 0.35
+      }),
+      brookPebbleStoneMat: makeStdMat('mat_brook_border_pebble_stone', 'brickWall', {
+        color: 0xffffff,
+        vertexColors: true,
+        roughness: 1.0,
+        metalness: 0.02,
+        normalScale: new THREE.Vector2(0.55, 0.55),
         envMapIntensity: 0.38
       }),
       casterRubberBlackMat: makeStdMat('mat_dolly_caster_rubber', 'darkApronWood', {
