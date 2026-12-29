@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>理解補助アニメーション 審査ページ</title>
+<style>
+  body{margin:0;font-family:sans-serif;background:#fdf6ec;color:#382d42}
+  header{padding:20px 16px 4px}
+  h1{font-size:22px;margin:0 0 6px}
+  p.note{margin:0 0 8px;font-size:14px;line-height:1.6}
+  section{background:#fff;border-radius:16px;margin:16px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  h2{font-size:19px;margin:0 0 4px}
+  .concept{font-size:14px;color:#6b5b73;margin:0 0 12px;line-height:1.6}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .work{flex:1 1 300px;min-width:280px}
+  .work h3{font-size:15px;margin:0 0 6px}
+  .frame{position:relative;width:100%;padding-top:56.25%;background:#eee;border-radius:12px;overflow:hidden}
+  .frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .pending{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#8a7a94;font-size:14px;text-align:center;padding:8px}
+  .batch{font-size:13px;color:#8a7a94;margin:24px 16px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>理解補助アニメーション 審査ページ</h1>
+  <p class="note">各パズルの「意味」を伝える約15秒のアニメーションの候補です。制作者ごとに全作品（不採用分も含む）をそのまま載せています。各画面は自動で再生・繰り返しします。</p>
+</header>
+
+<p class="batch">バッチ1（概念が最も難しい5型）</p>
+
+<section>
+  <h2>いろあて（master）</h2>
+  <p class="concept">概念：見えない答えでも、「いくつ合っているか」という合図だけを頼りに、試しながら少しずつ近づいていける。</p>
+  <div class="row">
+    <div class="work"><h3>Astra</h3><div class="frame"><iframe src="astra/master.html" title="Astra master"></iframe></div></div>
+    <div class="work"><h3>Opus 5.6</h3><div class="frame"><iframe src="opus56/master.html" title="Opus master"></iframe></div></div>
+    <div class="work"><h3>Carbon</h3><div class="frame"><div class="pending">制作待ち（ブラウザ経路で別途制作します）</div></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>ピクロス（picross）</h2>
+  <p class="concept">概念：数字は「同じものが続く長さ」を教えてくれる合図。合図のとおりに並べると模様や絵が現れる。</p>
+  <div class="row">
+    <div class="work"><h3>Astra</h3><div class="frame"><iframe src="astra/picross.html" title="Astra picross"></iframe></div></div>
+    <div class="work"><h3>Opus 5.6</h3><div class="frame"><iframe src="opus56/picross.html" title="Opus picross"></iframe></div></div>
+    <div class="work"><h3>Carbon</h3><div class="frame"><div class="pending">制作待ち（ブラウザ経路で別途制作します）</div></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>だれの たべもの？（elim）</h2>
+  <p class="concept">概念：「これは違う」という情報も手がかり。違うものを外していくと、最後に残ったものは確かめなくても答えと分かる。</p>
+  <div class="row">
+    <div class="work"><h3>Astra</h3><div class="frame"><iframe src="astra/elim.html" title="Astra elim"></iframe></div></div>
+    <div class="work"><h3>Opus 5.6</h3><div class="frame"><iframe src="opus56/elim.html" title="Opus elim"></iframe></div></div>
+    <div class="work"><h3>Carbon</h3><div class="frame"><div class="pending">制作待ち（ブラウザ経路で別途制作します）</div></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>みずを はかる（jugs）</h2>
+  <p class="concept">概念：水は器の形が変わっても量は変わらない（見た目だけが変わる）。移し替えることで量を比べたり、ちょうどの量を作ったりできる。</p>
+  <div class="row">
+    <div class="work"><h3>Astra</h3><div class="frame"><iframe src="astra/jugs.html" title="Astra jugs"></iframe></div></div>
+    <div class="work"><h3>Opus 5.6</h3><div class="frame"><iframe src="opus56/jugs.html" title="Opus jugs"></iframe></div></div>
+    <div class="work"><h3>Carbon</h3><div class="frame"><div class="pending">制作待ち（ブラウザ経路で別途制作します）</div></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>かがみ うつし（mirror）</h2>
+  <p class="concept">概念：鏡の中の姿は、左右が逆になっている。</p>
+  <div class="row">
+    <div class="work"><h3>Astra</h3><div class="frame"><iframe src="astra/mirror.html" title="Astra mirror"></iframe></div></div>
+    <div class="work"><h3>Opus 5.6</h3><div class="frame"><iframe src="opus56/mirror.html" title="Opus mirror"></iframe></div></div>
+    <div class="work"><h3>Carbon</h3><div class="frame"><div class="pending">制作待ち（ブラウザ経路で別途制作します）</div></div></div>
+  </div>
+</section>
+
+</body>
+</html>
