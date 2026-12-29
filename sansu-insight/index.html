@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>ひらめき パズル</title>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+body {
+  margin:0; color:#27476e;
+  font-family:"Hiragino Maru Gothic ProN",ui-rounded,"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif;
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation;
+}
+svg {display:block; overflow:visible; stroke-linecap:round; stroke-linejoin:round}
+a {text-decoration:none; color:inherit}
+body {
+  min-height:100vh; min-height:100dvh; background:linear-gradient(#a6e2ff,#d6f6ff 64%,#fff9d2);
+  display:grid; place-items:center; padding:38px 14px; isolation:isolate;
+}
+#sky {position:fixed; inset:0; width:100%; height:100%; z-index:-1; overflow:hidden}
+main {width:min(1060px,94vw); margin-bottom:5vh}
+h1 {
+  display:flex; justify-content:center; align-items:center; gap:.45em;
+  font-weight:900; letter-spacing:.065em; color:#285281;
+  font-size:clamp(26px,4.1vw,48px); margin:0 0 1.1em;
+  -webkit-text-stroke:.02em; text-shadow:0 .07em white;
+}
+h1 svg {width:1.06em; height:1.18em}
+h1 svg:last-child {transform:scaleX(-1)}
+nav {display:grid; grid-template-columns:repeat(3,1fr); gap:min(2.6vw,32px)}
+a {
+  position:relative; display:flex; flex-direction:column; align-items:center;
+  border-radius:1.4em; border:.15em solid var(--edge); padding:.55em .3em 1.03em;
+  background:linear-gradient(var(--top),var(--bottom));
+  box-shadow:inset 0 .2em #ffffff9c,inset 0 -.16em #ffffff40,0 .26em var(--edge),0 .55em .05em #277aa322;
+  font-size:clamp(16px,2.45vw,29px); letter-spacing:.04em; font-weight:900;
+  text-shadow:0 .08em #ffffffaa; transition:transform .16s;
+}
+a svg {width:95%; margin:0 0 .35em}
+@media(hover:hover) { a:hover {transform:translateY(-6px)} }
+a:active {transform:translateY(.18em)}
+a:nth-child(1){--top:#ffe7ef;--bottom:#ffc1d9;--edge:#dc7ba2}
+a:nth-child(2){--top:#eeffd2;--bottom:#b7ed94;--edge:#71b258}
+a:nth-child(3){--top:#ffedc6;--bottom:#ffd085;--edge:#df983b}
+@media(max-width:680px) and (orientation:portrait) {
+  main {width:min(420px,90vw); margin-bottom:1vh}
+  nav {grid-template-columns:1fr; gap:22px}
+  a {flex-direction:row; padding:.4em .55em; font-size:min(5.8vw,25px); gap:.55em}
+  a svg {width:37%;margin:0}
+}
+</style>
+</head>
+<body>
+<svg id="sky" viewBox="0 0 1180 820" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="gold" x2=".16" y2="1">
+      <stop stop-color="#fff999"/><stop offset=".48" stop-color="#ffdf4e"/><stop offset="1" stop-color="#ffae29"/>
+    </linearGradient>
+    <linearGradient id="cloud" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#e4f3ff"/>
+    </linearGradient>
+    <path id="spark" d="M0-16Q2-2 12 0Q2 2 0 16Q-2 2-12 0Q-2-2 0-16"/>
+    <g id="star">
+      <path d="M-5-19Q0-29 5-19L10-10 21-8Q31-7 23 1L16 8 18 19Q20 29 10 24L0 19-10 24Q-20 29-18 19L-16 8-23 1Q-31-7-21-8L-10-10Z"
+        fill="url(#gold)" stroke="#ed9032" stroke-width="2"/>
+      <path d="M-6-11L-2-19M-20-4L-14-5" fill="none" stroke="white" stroke-width="3.5"/>
+    </g>
+    <g id="puff">
+      <path d="M-104 0C-113 0-118-18-93-22Q-87-48-57-42C-48-93 31-98 45-48Q79-55 85-25C111-29 126-1 104 0Z" fill="url(#cloud)"/>
+      <path d="M-95-15Q-84-46-56-33Q-42-75 0-71Q-45-86-57-42Q-88-49-95-15" fill="white"/>
+    </g>
+    <g id="glints">
+      <use href="#spark" x="12" y="16" fill="#ffe356"/>
+      <use href="#spark" transform="translate(27 30) scale(.53)" fill="#fff9c7"/>
+    </g>
+    <linearGradient id="lawn" x2="0" y2="1">
+      <stop stop-color="#cbf29b"/><stop offset="1" stop-color="#82daa1"/>
+    </linearGradient>
+    <g id="tree">
+      <path d="M-18-17Q-62-22-37-76Q-23-127 1-125Q32-125 45-59Q56-13 18-15Z" fill="#47ae81" stroke="#419e80" stroke-width="3"/>
+      <path d="M-42-57Q-25-139 10-123Q35-109 30-71Q26-29-16-35Q-43-37-42-57" fill="#76d575"/>
+      <path d="M-27-79Q-23-96-11-103" stroke="#bdf18e" stroke-width="9" fill="none"/>
+      <path d="M0 0V-65M0-30L-16-48M0-41L14-54" fill="none" stroke="#947153" stroke-width="9"/>
+    </g>
+    <g id="flower">
+      <path d="M0 21V0M-12 13L0 21 12 11" stroke="#51b075" fill="none" stroke-width="6"/>
+      <path d="M-4-5C-9-21 9-21 4-5C17-16 23 2 6 2C21 12 3 22 0 6C-3 22-21 12-6 2C-23 2-17-16-4-5" fill="currentColor"/>
+      <circle r="5.7" fill="#ffb12b"/>
+    </g>
+    <g id="flowers" color="white">
+      <use href="#flower" transform="translate(-33 17) scale(.75)"/>
+      <use href="#flower" transform="translate(0 -4) scale(1.16)" color="#fff7a5"/>
+      <use href="#flower" transform="translate(28 7) scale(.9)"/>
+      <path d="M-58 16L-50 24M-9 28L1 37L10 26M53 22L62 12" stroke="#68c686" fill="none" stroke-width="6"/>
+    </g>
+    <g id="bush">
+      <path d="M-90 0Q-103-37-61-36Q-46-74-8-54Q30-92 51-38Q98-43 93 0Z" fill="#68c782"/>
+      <path d="M-82-15Q-77-26-66-24M13-49Q24-56 32-45" fill="none" stroke="#abeb88" stroke-width="8"/>
+    </g>
+    <linearGradient id="red" x2="0" y2="1">
+      <stop stop-color="#ff9986"/><stop offset=".48" stop-color="#ff615a"/><stop offset="1" stop-color="#e7444c"/>
+    </linearGradient>
+    <linearGradient id="teal" x2="0" y2="1">
+      <stop stop-color="#5ddde8"/><stop offset="1" stop-color="#159ba9"/>
+    </linearGradient>
+    <g id="wheel" stroke="#343e64" stroke-width="3">
+      <circle r="14.5" fill="#515e80"/>
+      <circle r="8" fill="#cbdeeb"/>
+      <circle r="3" stroke="none" fill="#7181a5"/>
+      <path d="M-10-4Q-7-11-1-11" fill="none" stroke="#98a2c7" stroke-width="2"/>
+    </g>
+    <g id="engine" stroke="#853e47" stroke-width="3">
+      <rect x="10" y="-103" width="61" height="81" rx="8" fill="url(#red)"/>
+      <rect x="20" y="-92" width="40" height="42" rx="11" fill="#485275" stroke="#ffcd5c" stroke-width="5"/>
+      <g fill="#ffc473" stroke="#a65636" stroke-width="1.6">
+        <circle cx="28" cy="-78" r="6"/><circle cx="51" cy="-78" r="6"/>
+        <rect x="24" y="-80" width="31" height="27" rx="13"/>
+        <ellipse cx="40" cy="-61" rx="9" ry="6" stroke="none" fill="#fff3cd"/>
+        <g fill="#572f35" stroke="none">
+          <circle cx="33" cy="-68" r="2.1"/><circle cx="46" cy="-68" r="2.1"/>
+          <ellipse cx="40" cy="-63" rx="3.2" ry="2.4"/>
+        </g>
+      </g>
+      <path d="M4-105Q3-116 16-116H65Q79-116 78-105V-101H4Z" fill="url(#teal)" stroke="#245774"/>
+      <path d="M13-110H41" stroke="#c6f9ff" stroke-width="4"/>
+      <path d="M102-65V-81L96-94H129L123-81V-65" fill="#455679" stroke="#353a5a"/>
+      <rect x="92" y="-99" width="41" height="10" rx="4" fill="url(#red)"/>
+      <rect x="77" y="-83" width="16" height="22" rx="8" fill="url(#gold)"/>
+      <rect x="66" y="-69" width="70" height="42" rx="9" fill="url(#teal)" stroke="#245774"/>
+      <path d="M79-64V-34M116-64V-34" stroke="#c2f5ff" opacity=".6" stroke-width="5"/>
+      <use href="#star" transform="translate(97 -50) scale(.48)"/>
+      <rect x="127" y="-70" width="11" height="44" rx="5" fill="url(#red)"/>
+      <circle cx="140" cy="-52" r="8" fill="url(#gold)" stroke="#c9772c"/>
+      <path d="M126-29H143L155-11H126Z" fill="url(#red)"/>
+      <rect x="4" y="-36" width="136" height="12" rx="4" fill="url(#gold)" stroke="#a65440"/>
+      <use href="#wheel" transform="translate(36 -21) scale(1.31)"/>
+      <use href="#wheel" x="87" y="-16"/><use href="#wheel" x="122" y="-16"/>
+    </g>
+    <linearGradient id="roofPaint" x2="0" y2="1">
+      <stop stop-color="#ff9a78"/><stop offset=".55" stop-color="#fc705e"/><stop offset="1" stop-color="#ed5156"/>
+    </linearGradient>
+    <linearGradient id="wood" x2=".09" y2="1">
+      <stop stop-color="#ffe3a1"/><stop offset="1" stop-color="#ffbb69"/>
+    </linearGradient>
+    <g id="roof" stroke="#aa503e" stroke-width="5">
+      <rect x="151" y="-104" width="56" height="83" rx="6" fill="#e88a62"/>
+      <path d="M173-86V-68M154-67H205M181-65V-50" stroke="#ffc799"/>
+      <rect x="144" y="-118" width="70" height="25" rx="6" fill="#fda379"/>
+      <path d="M-257 8L0-111 257 8V25H-257Z" stroke="#bb713f" fill="#ffe7ac"/>
+      <path d="M-286-2L-20-124Q0-133 20-124L286-2Q307 10 296 28Q288 43 267 37L0-83-267 37Q-288 43-296 28Q-307 10-286-2Z" fill="#cf4547"/>
+      <path d="M-286-10L-20-132Q0-141 20-132L286-10Q307 2 296 20Q288 35 267 29L0-91-267 29Q-288 35-296 20Q-307 2-286-10Z" fill="url(#roofPaint)"/>
+      <path d="M-269-5L-17-121Q0-128 17-121L119-74M146-62L276-3" fill="none" stroke="#ffbaa0" stroke-width="7"/>
+      <path d="M-240-18L-224 15M-170-50L-154-17M-100-82L-84-49M240-18L224 15M170-50L154-17M100-82L84-49" stroke="#dc4b48" stroke-width="4"/>
+      <circle cy="-47" r="46" fill="url(#gold)" stroke="#b9633d"/>
+      <circle cy="-47" r="35" fill="#76cee6" stroke="#df813a" stroke-width="4"/>
+      <use href="#star" transform="translate(0 -48) scale(.97)"/>
+    </g>
+    <linearGradient id="brass" x2="0" y2="1">
+      <stop stop-color="#fff7a1"/><stop offset=".48" stop-color="#ffca49"/><stop offset="1" stop-color="#ed8e32"/>
+    </linearGradient>
+    <linearGradient id="marine" x2=".1" y2="1">
+      <stop stop-color="#67eae4"/><stop offset=".55" stop-color="#28bfca"/><stop offset="1" stop-color="#3499c6"/>
+    </linearGradient>
+    <g id="scaleBase" stroke="#3e5283" stroke-width="5">
+      <path d="M-20-12H20Q15 153 58 206H-58Q-15 153-20-12Z" fill="url(#marine)"/>
+      <path d="M-9 33Q-9 143-29 184" fill="none" stroke="#9ff9f1" stroke-width="9"/>
+      <rect x="-59" y="186" width="118" height="30" rx="15" fill="url(#brass)" stroke="#ae633b"/>
+      <rect x="-106" y="207" width="212" height="42" rx="21" fill="url(#marine)"/>
+      <path d="M-80 218H35" stroke="#b6fff4" stroke-width="7"/>
+      <rect x="-117" y="237" width="234" height="18" rx="9" fill="url(#brass)" stroke="#ae633b"/>
+    </g>
+    <g id="pivot">
+      <circle r="44" fill="url(#brass)" stroke="#a96042" stroke-width="5"/>
+      <circle r="33" fill="url(#marine)" stroke="#af6841" stroke-width="3"/>
+      <use href="#star" transform="scale(.9)"/>
+    </g>
+    <g id="bowl" stroke="#aa5b38" stroke-width="5">
+      <path d="M-191 0Q-173 46-110 46H110Q173 46 191 0Z" fill="url(#brass)"/>
+      <path d="M-157 20Q-140 34-91 34H-11" stroke="#ffe791" stroke-width="7" fill="none"/>
+      <rect x="-198" y="-6" width="396" height="19" rx="9.5" fill="url(#brass)"/>
+    </g>
+    <linearGradient id="ruby" x2="0" y2="1">
+      <stop stop-color="#ffaaa0"/><stop offset=".48" stop-color="#ff7562"/><stop offset="1" stop-color="#e24747"/>
+    </linearGradient>
+    <g id="chestBase" stroke="#8c4544" stroke-width="3">
+      <rect x="-51" y="-45" width="102" height="44" rx="6" fill="url(#ruby)"/>
+      <path d="M-48-16H48" stroke="#c93c45" stroke-width="2"/>
+      <path d="M-45-41V-8M45-41V-8" stroke="#ffc04c" stroke-width="10"/>
+      <rect x="-53" y="-11" width="106" height="11" rx="4" fill="url(#brass)"/>
+    </g>
+    <g id="lid" stroke="#8c4544" stroke-width="3">
+      <path d="M-54-39V-55Q-54-80-31-80H31Q54-80 54-55V-39Z" fill="url(#ruby)"/>
+      <path d="M-46-46V-57Q-46-73-36-75M46-46V-57Q46-73 36-75" fill="none" stroke="#ffda55" stroke-width="10"/>
+      <path d="M-25-71H8" stroke="#ffcec1" stroke-width="5"/>
+      <rect x="-55" y="-51" width="110" height="14" rx="4" fill="url(#brass)"/>
+      <rect x="-14" y="-54" width="28" height="30" rx="6" fill="url(#gold)"/>
+      <path d="M-3-39A5 5 0 1 1 3-39L5-31H-5Z" fill="#6f3f46" stroke="none"/>
+    </g>
+    <g id="chest"><use href="#chestBase"/><use href="#lid"/></g>
+    <g id="shine" fill="white">
+      <use href="#spark" x="30" y="102"/><use href="#spark" x="240" y="45"/>
+      <use href="#spark" transform="translate(51 83) scale(.52)"/>
+      <use href="#spark" transform="translate(251 118) scale(.66)"/>
+      <ellipse cx="140" cy="173" rx="103" ry="10" fill="#544055" opacity=".12"/>
+    </g>
+  </defs>
+  <use href="#puff" transform="translate(64 152) scale(1.53)"/>
+  <use href="#puff" transform="translate(294 86) scale(.59)" opacity=".7"/>
+  <use href="#puff" transform="translate(868 138) scale(.61)" opacity=".65"/>
+  <use href="#puff" transform="translate(1127 228) scale(1.5)"/>
+  <g fill="#fff">
+    <use href="#spark" x="260" y="175"/><use href="#spark" x="988" y="98"/>
+    <use href="#spark" x="681" y="83"/><use href="#spark" x="496" y="640"/>
+  </g>
+  <path d="M-100 640Q-75 555 0 586Q90 520 138 614Q205 594 230 673Q320 606 414 740H800Q841 618 923 650Q972 573 1024 606Q1159 465 1300 604V960H-100Z" fill="url(#cloud)"/>
+  <path d="M-100 644Q135 600 438 766Q699 805 927 699Q1109 622 1250 641V900H-100Z" fill="#a5e5b4"/>
+  <use href="#bush" transform="translate(5 746) scale(1.3)"/>
+  <use href="#bush" transform="translate(1086 765) scale(1.2)"/>
+  <use href="#bush" x="1186" y="737"/>
+  <path d="M-100 754Q118 691 391 739T1230 708V900H-100Z" fill="url(#lawn)"/>
+  <use href="#flowers" x="151" y="751"/><use href="#flowers" x="935" y="764"/>
+  <use href="#flowers" transform="translate(347 788) scale(.63)"/>
+  <use href="#flowers" transform="translate(1115 748) scale(.74)"/>
+</svg>
+<main>
+  <h1>
+    <svg viewBox="0 0 34 40" aria-hidden="true"><use href="#glints"/></svg>
+    ひらめき パズル
+    <svg viewBox="0 0 34 40" aria-hidden="true"><use href="#glints"/></svg>
+  </h1>
+  <nav>
+    <a href="trains.html">
+      <svg viewBox="0 0 280 206" aria-hidden="true">
+        <use href="#shine"/>
+        <path d="M39 171H241" stroke="#6b5a79" stroke-width="8"/>
+        <path d="M42 169H238" stroke="#9b94b0" stroke-width="3"/>
+        <use href="#engine" transform="translate(44 166) scale(1.23)"/>
+        <use href="#puff" transform="translate(160 32) scale(.32)"/>
+        <circle cx="181" cy="38" r="5" fill="white"/>
+      </svg>
+      れっしゃ
+    </a>
+    <a href="blocks.html">
+      <svg viewBox="0 0 280 206" aria-hidden="true">
+        <use href="#shine"/>
+        <rect x="56" y="66" width="168" height="110" rx="13" fill="url(#wood)" stroke="#ac6742" stroke-width="4"/>
+        <use href="#roof" transform="translate(140 68) scale(.34)"/>
+        <g stroke="#bd7449" stroke-width="3">
+          <rect x="69" y="88" width="142" height="77" rx="9" fill="#fff6cb"/>
+          <rect x="75" y="94" width="64" height="31" rx="7" fill="#52cece"/>
+          <rect x="75" y="129" width="64" height="30" rx="7" fill="#ffca56"/>
+          <rect x="143" y="94" width="28" height="65" rx="7" fill="#ff9270"/>
+          <rect x="175" y="94" width="30" height="65" rx="7" fill="#86dc91"/>
+        </g>
+      </svg>
+      おうちブロック
+    </a>
+    <a href="balance.html">
+      <svg viewBox="0 0 280 206" aria-hidden="true">
+        <use href="#shine"/>
+        <use href="#scaleBase" transform="translate(140 57) scale(.53 .46)"/>
+        <path d="M34 129L66 55 98 129M182 129L214 55 246 129" fill="none" stroke="#ae6944" stroke-width="4"/>
+        <path d="M66 56H214" stroke="#a95c3b" stroke-width="16"/>
+        <path d="M66 55H214" stroke="#ffce53" stroke-width="9"/>
+        <use href="#pivot" transform="translate(140 55) scale(.68)"/>
+        <use href="#chest" transform="translate(66 132) scale(.47)"/>
+        <use href="#chest" transform="translate(214 132) scale(.47)"/>
+        <use href="#bowl" transform="translate(66 133) scale(.3 .38)"/>
+        <use href="#bowl" transform="translate(214 133) scale(.3 .38)"/>
+      </svg>
+      てんびん
+    </a>
+  </nav>
+</main>
+</body>
+</html>
