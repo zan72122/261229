@@ -75,43 +75,46 @@
 </html>
 <!--
 ============================================================================
- * 【3D品質仕様：全マテリアルの素材名と使用マップ（map / normalMap / roughnessMap）対応表】
+ * 【3D品質仕様：全マテリアルの素材名と使用マップ（map / normalMap / roughnessMap）1対1対応表】
  * ----------------------------------------------------------------------------
  * 主要表面PBRマテリアル（すべて実行時Canvas2Dプロシージャル生成 512x512〜1024x1024・Sobel接空間normalMap＋目標値直出力roughnessMap統一）：
- *  1. mat_stage_floor_varnished_wood        | ニス塗り木目舞台床(1024, 千鳥目地+大域擦れ変調) | map/normalMap/roughnessMap: stageWood (実効roughness 0.36..0.52)
- *  2. mat_turntable_deck_wood               | 回転舞台放射寄木調デッキ(1024, フラッシュ盆)     | map/normalMap/roughnessMap: turntableWood (実効roughness 0.40..0.56)
- *  3. mat_stage_apron_dark_wood             | エプロン前縁・台車濃色ステインオーク(512)        | map/normalMap/roughnessMap: darkApronWood (実効roughness 0.54..0.68)
- *  4. mat_turntable_divider_panel           | 中央書き割り大道具・手描き古城石造アーチ鏡板(1024)| map/normalMap/roughnessMap: sceneryArchWood (実効roughness 0.68..0.84)
- *  5. mat_scenery_back_lauan_wood           | 書き割り木枠・裏面ラワン桟・三角控え脚・拍子木   | map/normalMap/roughnessMap: rawLauanWood (実効roughness 0.70..0.85)
- *  6. mat_velvet_stage_curtain              | 重力ドレープ舞台ベルベット幕(+異方性起毛シェーダ)| map/normalMap/roughnessMap: velvetCurtain (実効roughness 0.74..0.92)
- *  7. mat_prince_velvet_cape                | 王子のベルベットマント(+異方性起毛シェーダ)      | map/normalMap/roughnessMap: velvetCurtain
- *  8. mat_tree_trunk_cardboard / _ochre / _russet | 木の役の段ボール樹皮着ぐるみ3色バリエーション | map/normalMap/roughnessMap: cardboardBark (実効roughness 0.78..0.92)
- *  9. mat_our_child_trunk_cardboard         | 我が子のハニークラフト段ボール樹皮着ぐるみ       | map/normalMap/roughnessMap: cardboardBark
- * 10. mat_cardboard_cutout_interior         | 顔出し穴の内向き段ボール円筒スリーブ影           | map/normalMap/roughnessMap: cardboardBark
- * 11. mat_prop_stump_bark_wood              | 根張り切り株8基の樹皮＆年輪上面頂点カラー木材    | map/normalMap/roughnessMap: cardboardBark
- * 12. mat_tree_felt_foliage (+bright/shadow/moss/olive) | クラスメイト木の5色羊毛フェルト葉(+起毛リム散乱) | map/normalMap/roughnessMap: woolFelt (実効roughness 0.84..0.96)
- * 13. mat_our_child_felt_foliage            | 我が子の木の羊毛フェルト葉(+起毛リム散乱)        | map/normalMap/roughnessMap: woolFelt
+ *  1. mat_stage_floor_varnished_wood        | 14列板目/柾目ニス舞台床(1024, 6.4mタイル+擦れ傷+ワールド板変調) | map/normalMap/roughnessMap: stageWood (実効roughness 0.30..0.76)
+ *  2. mat_turntable_deck_wood               | 回転舞台非対称木目・円弧擦れ傷デッキ(1024, フラッシュ盆)        | map/normalMap/roughnessMap: turntableWood (実効roughness 0.35..0.74)
+ *  3. mat_stage_apron_dark_wood             | エプロン前縁・台車・小川外枠濃色ステインオーク(512)             | map/normalMap/roughnessMap: darkApronWood (実効roughness 0.54..0.68)
+ *  4. mat_turntable_divider_panel           | 中央書き割り大道具・手描き古城石造アーチ鏡板(1024)              | map/normalMap/roughnessMap: sceneryArchWood (実効roughness 0.68..0.84)
+ *  5. mat_scenery_back_lauan_wood           | 書き割り木枠・裏面ラワン桟・三角控え脚・太鼓橋デッキ板(512)     | map/normalMap/roughnessMap: rawLauanWood (実効roughness 0.70..0.85)
+ *  6. mat_velvet_stage_curtain              | 重力ドレープ舞台ベルベット幕(+異方性起毛シェーダ)               | map/normalMap/roughnessMap: velvetCurtain (実効roughness 0.74..0.92)
+ *  7. mat_prince_velvet_cape                | 王子のベルベットマント(+異方性起毛シェーダ)                     | map/normalMap/roughnessMap: velvetCurtain
+ *  8. mat_tree_trunk_cardboard / _ochre / _russet | 木の役の段ボール樹皮着ぐるみ3色バリエーション(512)        | map/normalMap/roughnessMap: cardboardBark (実効roughness 0.78..0.92)
+ *  9. mat_our_child_trunk_cardboard         | 我が子のハニークラフト段ボール樹皮・工作テープ帯                | map/normalMap/roughnessMap: cardboardBark
+ * 10. mat_cardboard_cutout_interior         | 顔出し穴3種・樹洞の内向き段ボール円筒スリーブ暗部               | map/normalMap/roughnessMap: cardboardBark
+ * 11. mat_prop_stump_bark_wood              | 根張り切り株8基の樹皮＆年輪上面頂点カラー木材                   | map/normalMap/roughnessMap: cardboardBark
+ * 12. mat_tree_felt_foliage_sun_yellow / _chartreuse / _amber_olive / _bright / mat_tree_felt_foliage / _olive / _moss / _shadow / _deep_shade / _pine_core | 樹冠9段階羊毛フェルト・画用紙葉(+染めムラ&明部限定リム散乱) | map/normalMap/roughnessMap: woolFelt (実効roughness 0.84..0.96)
+ * 13. mat_our_child_felt_foliage            | 我が子の木の若草色羊毛フェルト葉(+起毛リム散乱)                 | map/normalMap/roughnessMap: woolFelt
  * 14. mat_instanced_prop_bushes_felt / mat_instanced_leaf_clusters_felt | 多層フェルト茂み20基・3枚組フェルト葉クラスタ180基 | map/normalMap/roughnessMap: woolFelt
- * 15. mat_our_child_flower_petal_felt / _center_felt / mat_craft_ornament_red_felt / _blue_felt | 5弁花エンブレム・粒花芯・手作りフェルト小道具 | map/normalMap/roughnessMap: woolFelt
- * 16. mat_brushed_brass_hardware            | 真鍮見切りリム・吊りバトン・クラムシェルフットライト16基 | map/normalMap/roughnessMap: brushedMetal (実効roughness 0.38..0.52)
- * 17. mat_dark_steel_rigging_tripod         | 黒染めスチール灯体・袖照明タワー・三脚・カメラ筐体 | map/normalMap/roughnessMap: brushedMetal (実効roughness 0.38..0.52)
- * 18. mat_prince_gold_foil_crown / mat_curtain_gold_bullion_fringe / mat_singing_music_notes_brass | 百合王冠・立体金フリンジ・吊り三日月と星・8分音符 | map/normalMap/roughnessMap: goldFoilCraft (実効roughness 0.24..0.36)
- * 19. mat_auditorium_brick_wall / mat_brook_border_pebble_stone | 講堂プロセニアムレンガ壁・小川縁の丸石18個 | map/normalMap/roughnessMap: brickWall (実効roughness 0.74..0.92)
- * 20. mat_upstage_ground_row_pine / _mountain | 舞台奥2層シルエット書き割り（針葉樹林・夜山並み） | map/normalMap/roughnessMap: rawLauanWood
- * 21. mat_child_skin_craft_bisque / mat_child_rosy_cheek / mat_character_lip_rose / _mouth_cavity / mat_stage_spike_tape_* | 肌専用ビスク(+SSSラップ拡散)・頬・唇・口腔・バミリテープ | map/normalMap/roughnessMap: skinBisque (実効roughness 0.52..0.64)
- * 22. mat_child_hair_soft_black / _dark_umber / _chestnut / _golden_brown | 子ども4前髪＆王子3ウィッグの自然髪4色 | map/normalMap/roughnessMap: woolFelt
- * 23. mat_prince_1_sapphire_tunic / _2_emerald_tunic / _3_magenta_tunic / mat_prince_ruffle_glove_cloth / _cream_tights_cloth | 王子綾織りチュニック・フリル襟・白手袋・タイツ・上履き | map/normalMap/roughnessMap: craftCloth (実効roughness 0.68..0.84)
- * 24. mat_prince_leather_boots / mat_dolly_caster_rubber | 王子の折り返し革ブーツ・台車4輪ゴムキャスター | map/normalMap/roughnessMap: darkApronWood
- * 25. mat_audience_seat_upholstery / mat_audience_parent_cloth / mat_kuroko_teacher_garment / mat_scenery_sandbag_burlap / mat_stage_wing_black_masking | 客席椅子・保護者5色服・黒子装束・重し砂袋・袖奥黒マスク幕 | map/normalMap/roughnessMap: craftCloth
- * 26. mat_character_eye_sclera / _eye_enamel / mat_camera_optical_lens_glass / mat_crown_cabochon_* / mat_camera_red_tally_led / mat_apron_footlight_filament | 瞳・光学レンズ・王冠宝石3色・タリーLED・フットライト電球 | map/normalMap/roughnessMap: opticalLensCoat (実効roughness 0.06..0.12)
- * 27. mat_stage_brook_water_prop            | 舞台手前の小川セロファン・水彩波紋水面(512)      | map/normalMap/roughnessMap: waterStreamFilm (実効roughness 0.16..0.28)
+ * 15. mat_our_child_flower_petal_felt / _center_felt / mat_craft_ornament_red_felt / _blue_felt / mat_brook_cattail_brown_felt / mat_brook_foam_felt_ribbon | 5弁花・粒花芯・小道具・ガマの穂・波しぶきフェルト | map/normalMap/roughnessMap: woolFelt
+ * 16. mat_brushed_brass_hardware            | 真鍮見切りリム・吊りバトン・フットライト16基・丸メガネ・擬宝珠  | map/normalMap/roughnessMap: brushedMetal (実効roughness 0.38..0.52)
+ * 17. mat_dark_steel_rigging_tripod         | 黒染めスチール灯体・袖照明タワー・三脚・カメラ筐体              | map/normalMap/roughnessMap: brushedMetal (実効roughness 0.38..0.52)
+ * 18. mat_prince_gold_foil_crown / mat_curtain_gold_bullion_fringe / mat_singing_music_notes_brass | 百合王冠・肩章・金モール・立体金フリンジ・三日月と星・8分音符 | map/normalMap/roughnessMap: goldFoilCraft (実効roughness 0.24..0.36)
+ * 19. mat_auditorium_brick_wall / mat_brook_border_pebble_stone | 講堂プロセニアムレンガ壁・小川土手の3トーン川石31個 | map/normalMap/roughnessMap: brickWall (実効roughness 0.74..0.92)
+ * 20. mat_upstage_ground_row_pine / _mountain / mat_wing_scenery_tree_trunk_wood / mat_brook_bridge_vermilion_wood / mat_stage_brook_bed_painted_wood | 2層グラウンドロウ・大樹袖パネル幹・太鼓橋朱塗り欄干・掘り込み川底 | map/normalMap/roughnessMap: rawLauanWood
+ * 21. mat_wing_scenery_tree_foliage_felt    | 大樹袖パネル樹冠＆上部森アーチ吊りボーダー幕                    | map/normalMap/roughnessMap: woolFelt
+ * 22. mat_child_skin_craft_bisque_fair / mat_child_skin_craft_bisque / _tan / mat_child_rosy_cheek / mat_character_lip_rose / _mouth_cavity / _tongue_coral / mat_stage_spike_tape_yellow / _pink | 肌3トーン(+SSSラップ拡散)・頬・立体唇・口腔・舌・バミリテープ | map/normalMap/roughnessMap: skinBisque (実効roughness 0.52..0.64)
+ * 23. mat_child_hair_soft_black / _dark_umber / _chestnut / _golden_brown | 子ども4前髪＆王子3立体ウィッグの自然髪4色 | map/normalMap/roughnessMap: woolFelt
+ * 24. mat_prince_1_sapphire_tunic / _2_emerald_tunic / _3_magenta_tunic / mat_prince_1_navy_breeches / _2_forest_breeches / _3_plum_breeches / mat_prince_ruffle_glove_cloth / _cream_tights_cloth | 王子前開きジャケット3色・カボチャパンツ濃色3色・ジャボ/白ブラウス袖/手袋・タイツ | map/normalMap/roughnessMap: craftCloth (実効roughness 0.68..0.84)
+ * 25. mat_prince_vest_cream_gold_brocade / mat_prince_satin_sash_crimson / _gold / _royal | 王子の金糸内ベスト・斜め掛け半艶サテンタスキ3色(512) | map/normalMap/roughnessMap: satinSilk (実効roughness 0.28..0.38)
+ * 26. mat_prince_leather_boots / mat_dolly_caster_rubber / mat_stage_brook_bank_earth_wood | 王子の折り返し革ブーツ・台車4輪ゴムキャスター・小川木枠幅木 | map/normalMap/roughnessMap: darkApronWood
+ * 27. mat_audience_seat_upholstery / mat_audience_parent_cloth / mat_kuroko_teacher_garment / mat_scenery_sandbag_burlap / mat_stage_wing_black_masking | 客席椅子・保護者5色服・黒子装束・重し砂袋・袖奥黒マスク幕 | map/normalMap/roughnessMap: craftCloth
+ * 28. mat_character_eye_sclera / _eye_enamel / _tooth_ivory / mat_camera_optical_lens_glass / mat_crown_cabochon_sapphire / _emerald / _ruby / mat_camera_red_tally_led / mat_apron_footlight_filament | 立体眼球・上前歯・光学レンズ・王冠宝石3色・タリーLED・フットライト電球 | map/normalMap/roughnessMap: opticalLensCoat (実効roughness 0.06..0.12)
+ * 29. mat_stage_brook_water_prop            | 舞台手前の小川3D波うねり半透明高反射水面(512, opacity 0.84)     | map/normalMap/roughnessMap: waterStreamFilm (実効roughness 0.05..0.16)
  *
  * 照明・影・背景用特殊エフェクトマテリアル：
+ * - fx_eye_catchlight_spec : 単色ハイライト球（瞳のダブルキャッチライト）
  * - fx_baked_spotlight_pool_warm/cool/color : map = spotlightPoolTex (cos^3*expガウス減衰＋色収差ニュアンス床光だまり y=0.014m+)
  * - fx_glossy_floor_reflection_warm/cool/color : map = spotlightPoolTex (半艶ニス床の控えめな視線連動反射 y=0.018m+)
  * - fx_volumetric_beam_warm/cool/color : FrontSide カスタムShaderMaterial (フレネル輪郭減衰＋距離減衰＋床交差フェード＋煙ゆらぎ)
  * - fx_spotlight_dust_motes : map = dustMoteTex (3色光束内を浮遊する劇場ダストモート 96粒)
- * - fx_contact_ao_radial_shadow / _dolly_rect_shadow / _tight_foot_shadow : 2階層接触AO影（床・台車上面・ブーツ直下・書き割り底面・茂み28基）
+ * - fx_contact_ao_radial_shadow / _dolly_rect_shadow / _tight_foot_shadow : 2階層接触AO影（床・台車上面・ブーツ直下・書き割り底面・蛇行小川底面・茂み28基）
  * - fx_soft_multishadow_dir1/dir2/dir3 : map = multiShadowTex (3方向光源ぶんの柔らかい多重影 y=0.010m+)
  * - fx_sky_horizon_cyclorama : map = skyGradTex (夜空〜宵茜グラデーション＋布縦継ぎ目＋下部ホリゾント照射 z=-6.8m, r=26m)
  * - fx_touch_affordance_halo : map = pinSpotHaloTex (初回タッチ前の床面投影ソフトピンスポット光輪デカール y=0.015m)
