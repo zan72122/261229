@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ちずを ぬる</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;margin:0;overflow:hidden;touch-action:none;overscroll-behavior:none}
+body{--base:#24a79b;--edge:#11817f;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP",sans-serif;display:grid;grid-template-rows:clamp(42px,7.4vh,78px) minmax(0,1fr);background:#82dbeb}
+header{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;background:linear-gradient(#ffffff19,transparent),var(--base);box-shadow:inset 0 -3px var(--edge),0 2px #ffffffab,0 5px 10px #30507315}
+h1{margin:0 0 3px;display:flex;align-items:center;gap:.54em;font-size:min(3.55vh,4.1vw);font-weight:900;letter-spacing:.065em;line-height:1;color:#fff;-webkit-text-stroke:.028em;text-shadow:0 .09em var(--edge);white-space:pre}
+h1 svg{height:.86em;width:.72em;overflow:visible}
+h1 svg:last-child{transform:scaleX(-1)}
+#steps{position:absolute;left:max(env(safe-area-inset-left),2.8vw);width:min(23vw,21vh);height:auto}
+main{overflow:hidden}
+#scene{width:100%;height:100%;display:block;overflow:visible;stroke-linecap:round;stroke-linejoin:round}
+#finish,#fx,#float,#back,.art{pointer-events:none}
+#again,[data-hit]{cursor:pointer;pointer-events:all}
+#again:active .press{transform:translateY(5px)}
+#board.win{pointer-events:none}
+.shake,.hop,.pop,.press,.burst,.spark,.enter,.pulse,.prize,.bob{transform-box:fill-box;transform-origin:center}
+.shake{animation:shake .34s ease-out}
+.pop{animation:pop .29s ease-out}
+.win .hop{animation:hop .67s ease-in-out var(--wait,0ms)}
+.burst{animation:burst 1.35s cubic-bezier(.14,.6,.24,1) var(--delay) both}
+.spark{animation:spark .76s ease-in-out var(--delay) both}
+.enter{animation:enter .32s ease-out}
+.pulse{animation:pulse 1.25s ease-in-out infinite}
+.prize{animation:pop .56s ease-out}
+.bob{animation:bob 3.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes shake{20%,60%{transform:translateX(-7px) rotate(-3deg)}40%,80%{transform:translateX(7px) rotate(3deg)}}
+@keyframes hop{18%{transform:scale(1.03,.96)}48%{transform:translateY(-17px) scale(1.05) rotate(3deg)}75%{transform:translateY(2px) scale(1.01,.98)}}
+@keyframes pop{0%{transform:scale(.72)}60%{transform:scale(1.08)}85%{transform:scale(.98)}}
+@keyframes enter{0%{transform:scale(.95)}62%{transform:scale(1.01)}}
+@keyframes pulse{50%{transform:scale(1.06)}}
+@keyframes burst{0%{transform:scale(.2)}65%{transform:translate(var(--x),var(--y)) rotate(205deg) scale(.76)}100%{transform:translate(var(--x),var(--y)) rotate(235deg) scale(0)}}
+@keyframes spark{0%,100%{transform:scale(0)}35%{transform:rotate(45deg) scale(1)}}
+.alarm{animation:alarm .68s ease-in-out infinite alternate}
+@keyframes alarm{to{stroke-width:20;stroke-opacity:.5}}
+.country{cursor:pointer}
+.win .island{animation:hop .73s;transform-origin:center;transform-box:fill-box}
+</style>
+</head>
+<body>
+<header><svg id="steps" viewBox="0 0 180 30" aria-label="すすみぐあい"></svg><h1><svg viewBox="0 0 26 30" fill="#fffacc" aria-hidden="true"><path d="M10 0Q12 12 20 13Q12 15 10 26Q8 15 0 13Q8 12 10 0"/><path d="M22 18L24 23L27 24L24 25L22 30L20 25L17 24L20 23Z"/></svg>ちずを ぬる<svg viewBox="0 0 26 30" fill="#fffacc" aria-hidden="true"><path d="M10 0Q12 12 20 13Q12 15 10 26Q8 15 0 13Q8 12 10 0"/><path d="M22 18L24 23L27 24L24 25L22 30L20 25L17 24L20 23Z"/></svg></h1></header>
+<main>
+<svg id="scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" aria-label="ちずを ぬる">
+<defs id="defs">
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff88a"/><stop offset=".53" stop-color="#ffda39"/><stop offset="1" stop-color="#ffa825"/></linearGradient>
+<path id="star" d="M-8 -40 Q0 -57 8 -40 L17 -21 39 -18 Q57 -16 43 -2 L28 12 32 34 Q35 51 19 43 L0 33 -19 43 Q-35 51 -32 34 L-28 12 -43 -2 Q-57 -16 -39 -18 L-17 -21Z"/>
+<path id="gleam" d="M0 -16Q2 -2 13 0Q2 2 0 16Q-2 2 -13 0Q-2 -2 0 -16Z"/>
+</defs>
+<g id="back"></g><g id="board"></g><g id="float"></g><g id="fx"></g><g id="finish"></g>
+</svg>
+</main>
+<script>
+'use strict';
+const levels=[
+  {"colors":2,"points":{"a":[246,175],"b":[292,467],"c":[426,119],"d":[446,426],"e":[582,96],"f":[593,446],"g":[763,173],"h":[741,483],"i":[133,187],"j":[48,313],"k":[92,433],"l":[207,487],"m":[295,86],"n":[373,59],"o":[525,134],"p":[631,52],"q":[736,71],"r":[849,159],"s":[951,259],"t":[936,386],"u":[844,423],"v":[845,483],"w":[646,504],"x":[517,414],"y":[386,481]},"regions":["ablkji","amncdyb","coefd","epqghwf","grstuvh"],"icons":[[171,329],[349,274],[509,254],[674,296],[842,306]]},
+  {"colors":2,"points":{"a":[308,193],"b":[469,146],"c":[595,204],"d":[678,331],"e":[501,387],"f":[340,357],"g":[205,108],"h":[85,155],"i":[63,294],"j":[161,367],"k":[212,251],"l":[239,424],"m":[298,514],"n":[430,498],"o":[468,439],"p":[274,107],"q":[358,33],"r":[471,58],"s":[665,76],"t":[762,61],"u":[845,179],"v":[765,252],"w":[933,266],"x":[936,383],"y":[896,478],"z":[721,431],"A":[650,462],"B":[526,480],"C":[606,523]},"regions":["abcdef","apqrb","agkf","gkjih","flmnoe","cstuvd","uwxyzv","dACBe"],"icons":[[480,265],[380,104],[267,214],[138,233],[346,433],[732,155],[828,350],[602,428]]},
+  {"colors":2,"points":{"a":[268,106],"b":[633,70],"c":[882,234],"d":[736,455],"e":[367,491],"f":[136,320],"g":[416,33],"h":[792,89],"i":[915,349],"j":[565,533],"k":[218,495],"l":[83,165],"m":[497,273]},"regions":["magb","mbhc","mcid","mdje","mekf","mfla"],"icons":[[458,135],[701,177],[726,325],[548,415],[317,390],[253,219]]},
+  {"colors":3,"points":{"a":[344,72],"b":[726,104],"c":[850,399],"d":[425,521],"e":[116,274],"f":[413,218],"g":[598,217],"h":[619,332],"i":[463,367],"j":[349,279],"k":[523,16],"l":[875,158],"m":[928,316],"n":[682,533],"o":[237,507],"p":[156,414],"q":[107,127],"r":[227,65]},"regions":["akbgf","blmchg","cndih","dopeji","eqrafj"],"icons":[[526,132],[771,252],[611,431],[293,384],[235,185]]},
+  {"colors":3,"points":{"a":[268,106],"b":[633,70],"c":[882,234],"d":[736,455],"e":[367,491],"f":[136,320],"g":[416,25],"h":[798,62],"i":[927,369],"j":[565,533],"k":[218,495],"l":[83,165],"m":[397,185],"n":[548,164],"o":[648,258],"p":[581,359],"q":[449,380],"r":[342,292]},"regions":["magbn","nbhco","ocidp","pdjeq","qekfr","rflam","mnopqr"],"icons":[[441,111],[717,155],[774,325],[556,442],[311,414],[226,220],[496,278]]},
+  {"colors":4,"points":{"a":[305,205],"b":[690,209],"c":[509,423],"d":[409,217],"e":[594,216],"f":[504,341],"g":[465,105],"h":[746,335],"i":[284,348],"j":[167,100],"k":[324,41],"l":[628,34],"m":[836,114],"n":[930,253],"o":[850,422],"p":[627,506],"q":[340,505],"r":[148,433],"s":[75,272],"t":[116,187],"u":[729,510],"v":[518,533]},"regions":["agbed","bhcfe","ciadf","def","ajkg","glmb","bmnh","houpc","cpvqi","iqrs","istja"],"icons":[[494,164],[635,302],[364,305],[502,259],[300,117],[669,111],[808,231],[735,420],[469,469],[213,392],[189,251]]}
+];
+const $=s=>document.querySelector(s);
+const scene=$('#scene'),board=$('#board'),back=$('#back'),fx=$('#fx'),floating=$('#float'),finish=$('#finish');
+const all=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const at=(x,y,body,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
+const use=(id,x=0,y=0,s=1,more='')=>`<use href="#${id}" transform="translate(${x} ${y}) scale(${s})" ${more}/>`;
+const grad=(id,...colors)=>`<linearGradient id="${id}" x2="0" y2="1">${colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+const hit=(key,x,y,w,h,r=10)=>`<rect data-hit="${key}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="transparent"/>`;
+const sparkle=(x,y,s=1,c='#fff')=>use('gleam',x,y,s,`fill="${c}"`);
+let level,q,busy=false,pointer=null;
+function dots(done=false){
+  $('#steps').innerHTML=all(levels.length,i=>{
+    const active=!done&&i===level;
+    return `<circle cx="${15+30*i}" cy="16" r="${active?11:7.4}" fill="var(--edge)" opacity=".55"/><circle cx="${15+30*i}" cy="14" r="${active?11:7.4}" fill="${active?'#ffe450':'white'}" opacity="${done||i<=level?1:.41}"/>`+(active?`<ellipse cx="${12+30*i}" cy="10" rx="4" ry="2.5" fill="#fff9ad"/>`:'');
+  });
+}
+function shake(node){
+  if(!node)return;
+  node.classList.remove('shake');
+  node.getBoundingClientRect();
+  node.classList.add('shake');
+}
+function start(i){
+  level=i;q=levels[i];busy=false;pointer=null;dots();
+  fx.innerHTML=floating.innerHTML=finish.innerHTML='';
+  board.setAttribute('class','');
+  setup();
+  board.getBoundingClientRect();
+  board.classList.add('enter');
+}
+function win(){
+  busy=true;
+  board.classList.remove('enter');
+  board.classList.add('win');
+  fx.innerHTML=all(16,i=>{
+    const a=i*Math.PI/8;
+    return at(500+Math.cos(a)*(400+35*(i%2)),347+Math.sin(a)*(249+45*(i%2)),`<g class="spark" style="--delay:${i%4*48}ms">${sparkle(0,0,1.75,'#fff')}${sparkle(0,0,1.2,'#ffcc25')}</g>`);
+  });
+  setTimeout(()=>level+1<levels.length?start(level+1):celebrate(),1100);
+}
+function celebrate(){
+  dots(true);fx.innerHTML='';
+  finish.innerHTML=`<rect x="-1500" y="-1200" width="4000" height="3200" fill="#263758" opacity=".40"/>`+
+    all(45,i=>{
+      const a=i*2.4,d=260+i%8*52;
+      return at(500,300,`<g class="burst" style="--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d*.79}px;--delay:${i%6*95}ms">${use('star',0,0,.26+(i%5)*.063,`fill="${['#fff','#ffdd41','#ffaac9','#8bfff8'][i%4]}"`)}</g>`);
+    })+at(500,272,`<g class="prize">
+      ${[-1,1].map(d=>`<g transform="translate(${d*174} 43) rotate(${d*15})">${use('star',0,0,1.44,'fill="url(#gold)" stroke="#fff" stroke-width="6"')}</g>`).join('')}
+      ${use('star',0,0,3.08,'stroke="white" stroke-width="9"')}${use('star',0,0,3.08,'fill="url(#gold)" stroke="#f79016" stroke-width="3"')}
+      <path d="M-97 -32 L-40 -41 -7 -106" stroke="#fffbc3" stroke-width="15" fill="none"/>
+      ${sparkle(65,4,2.1)}${sparkle(-38,60,1.2)}
+    </g>`)+`<g id="again" role="button" aria-label="もういちど" tabindex="0">
+      <g class="press"><rect x="312" y="467" width="376" height="109" rx="54" fill="var(--edge)" stroke="white" stroke-width="8"/>
+      <rect x="316" y="468" width="368" height="94" rx="47" fill="var(--base)"/>
+      <path d="M368 479H632" stroke="#fff" opacity=".34" stroke-width="6"/>
+      <text x="500" y="530" fill="white" font-weight="900" font-size="43" letter-spacing="3" text-anchor="middle">もういちど</text></g></g>`;
+  const again=$('#again');
+  again.onclick=()=>start(0);
+  again.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();start(0)}};
+}
+function point(e){
+  const pt=scene.createSVGPoint();
+  pt.x=e.clientX;pt.y=e.clientY;
+  return pt.matrixTransform(scene.getScreenCTM().inverse());
+}
+function target(node){return node?.closest('[data-hit]')?.dataset.hit}
+function move(e){
+  if(pointer?.id!==e.pointerId)return;
+  const p=point(e),t=pointer;
+  if(!t.tried && Math.hypot(p.x-t.x,p.y-t.y)>11 && typeof pickup==='function'){
+    t.tried=true;
+    t.drag=pickup(t.key);
+  }
+  if(t.drag){
+    floating.setAttribute('transform',`translate(${p.x} ${p.y-22})`);
+    if(typeof hover==='function')hover(p);
+  }
+}
+scene.addEventListener('pointerdown',e=>{
+  const key=target(e.target);
+  if(busy||pointer||e.button!==0||!key)return;
+  const p=point(e);
+  pointer={key,x:p.x,y:p.y,id:e.pointerId};
+  scene.setPointerCapture(e.pointerId);
+});
+scene.addEventListener('pointermove',move);
+scene.addEventListener('pointerup',e=>{
+  if(pointer?.id!==e.pointerId)return;
+  move(e);
+  const t=pointer,p=point(e);
+  pointer=null;
+  floating.innerHTML='';
+  if(t.drag)drop(t.key,p,target(document.elementFromPoint(e.clientX,e.clientY)));
+  else if(Math.hypot(p.x-t.x,p.y-t.y)<38)tap(t.key);
+});
+function cancel(e){
+  if(!pointer || (e.pointerId!==undefined && pointer.id!==e.pointerId))return;
+  if(pointer.drag){floating.innerHTML='';draw()}
+  pointer=null;
+}
+scene.addEventListener('lostpointercapture',cancel);
+scene.addEventListener('pointercancel',cancel);
+window.addEventListener('blur',cancel);
+scene.oncontextmenu=e=>e.preventDefault();
+
+
+function key(a,b){return a<b?a+b:b+a}
+function borders(q){
+  const edges={};
+  q.regions.forEach((ids,i)=>{
+    for(let k=0;k<ids.length;k++){
+      const id=key(ids[k],ids[(k+1)%ids.length]);
+      (edges[id]??=[]).push(i);
+    }
+  });
+  return Object.entries(edges).filter(([id,v])=>v.length===2);
+}
+function clashes(edges,paint){
+  return edges.filter(([id,[i,j]])=>paint[i]>=0 && paint[i]===paint[j]);
+}
+function colored(q,edges,paint){
+  return paint.every(v=>v>=0&&v<q.colors)&&!clashes(edges,paint).length;
+}
+const palette=[['#ff9489','#fa626e','#be4558'],['#75caff','#409bf8','#2372c0'],['#ffe87c','#ffca39','#db9122'],['#a0ed8a','#5ad587','#249e76']];
+$('#defs').insertAdjacentHTML('beforeend',grad('sea','#a6eff5','#77dfe8','#66d1e9')+
+  grad('land','#ffffff','#fff9e5')+palette.map(([a,b],i)=>grad('paint'+i,a,b)).join('')+`
+  <pattern id="waves" patternUnits="userSpaceOnUse" width="158" height="114">
+    <path d="M16 26q9 9 18 0q9 9 18 0 M99 93q8 8 16 0q8 8 16 0" stroke="#fff" stroke-width="4.5" opacity=".46" fill="none"/>
+    <path d="M100 38h21m-50 28h9" stroke="#2cbbc9" stroke-width="5" opacity=".23"/>
+  </pattern>
+  <g id="pine"><path d="M0 12V28" stroke="#a26742" stroke-width="7"/><path d="M-21 15L-9 -4H-16L-4 -27Q0 -33 4 -27L16 -4H9L21 15Z" fill="#54c797" stroke="#308968" stroke-width="3.5"/><path d="M-6 -9L-1 -19" stroke="#a5ecaf" stroke-width="5"/></g>
+  <g id="oak"><path d="M0 10V30" stroke="#966045" stroke-width="8"/><path d="M-3 15C-27 19 -33 -4 -19 -13C-18 -35 12 -40 17 -17C35 -8 26 22 -3 15" fill="#92dc69" stroke="#549250" stroke-width="3"/><path d="M-11 -13Q-10 -22 0 -22" fill="none" stroke="#e2ffa2" stroke-width="5"/></g>
+  <g id="cottage" stroke="#966047" stroke-width="3.5"><rect x="-23" y="-8" width="46" height="36" fill="#fff1b8" rx="5"/><path d="M-28 -5L-2 -30Q0 -32 3 -30L29 -5Z" fill="#fa8565" stroke="#bf5544"/><rect x="-15" y="7" width="12" height="20" fill="#d98b53" rx="3"/><rect x="5" y="5" width="11" height="11" fill="#9ce6ff" rx="2"/></g>
+  <g id="peak"><path d="M-35 25L-5 -27Q0 -34 5 -27L35 25Z" fill="#98b0d0" stroke="#6983a3" stroke-width="4"/><path d="M-16 -4L0 -29L16 -4L7 -8L0 0L-7 -8Z" fill="white" stroke="#6983a3" stroke-width="3"/></g>
+  <g id="castle" stroke="#9a7455" stroke-width="3.2">
+    <path d="M-12 5V-22H12V5M0 -28V-45L17 -39L0 -34" fill="#ffdf95"/>
+    <path d="M-14 -20L0 -37L14 -20Z" fill="#fa7976" stroke="#bf5057"/>
+    <path d="M-29 28V-6H-12V4H12V-6H29V28Z" fill="#ffe5ac"/>
+    <path d="M-33 -6L-21 -23L-9 -6ZM9 -6L21 -23L33 -6Z" fill="#fa7976" stroke="#bf5057"/>
+    <path d="M-7 28V19a7 7 0 0 1 14 0V28Z" fill="#ce8855"/><path d="M-21 3v5M21 3v5M0 -12v5" stroke="#78523e" stroke-width="4"/>
+  </g>`);
+back.innerHTML=`<rect x="-1500" y="-900" width="4000" height="2800" fill="url(#sea)"/>
+  <rect x="-1500" y="-900" width="4000" height="2800" fill="url(#waves)"/>
+  ${[[47,130],[185,551],[814,586],[329,44],[677,539],[959,351],[62,390],[850,78],[954,640]].map(([x,y])=>sparkle(x,y,.9)).join('')}
+  ${at(106,582,`<ellipse cy="31" rx="56" ry="9" fill="#23b4ca" opacity=".6"/><g class="bob">
+    <path d="M-2 -62V9" stroke="#956046" stroke-width="6"/><path d="M-3 -62L-31 -54L-3 -46Z" fill="#ff8a64" stroke="#c55744" stroke-width="3"/>
+    <path d="M5 -47Q30 -34 42 0H5Z" fill="white" stroke="#4e9cb6" stroke-width="3"/><path d="M-10 -35L-37 0H-10Z" fill="#ffe361" stroke="#d99931" stroke-width="3"/>
+    <path d="M-46 7H48L31 29H-27Z" fill="#fa866b" stroke="#b75d49" stroke-width="4"/><path d="M-38 13H38" stroke="#ffe4b3" stroke-width="5"/></g>
+    <path d="M-62 34q14 8 29 0t28 0t28 0t29 0" stroke="white" stroke-width="6" fill="none"/>`)}
+  ${at(913,82,`<circle r="41" fill="#ddfaf7" stroke="#459db5" stroke-width="4"/>
+    <circle r="33" fill="none" stroke="#8fd8d8" stroke-width="4" stroke-dasharray="2 10.96"/>
+    <g transform="rotate(20)"><path d="M0 -48L13 0L0 48L-13 0Z" fill="#4f98ba" stroke="#3f88ac" stroke-width="3"/><path d="M0 -48L13 0H-13Z" fill="#ff8b71" stroke="#cb695c" stroke-width="3"/><circle r="7" fill="white" stroke="#4581a1" stroke-width="3"/></g>`)}
+  <path d="M65 67q12 -6 21 6q3 -15 20 -13M122 92q9 -5 15 4q3 -12 14 -10" stroke="#fff" stroke-width="6" fill="none"/>`;
+let paint,selected,edges,paths;
+function setup(){
+  paint=q.regions.map(()=>-1);
+  selected=0;
+  edges=borders(q);
+  paths=q.regions.map(shape);
+  draw();
+}
+// Both sides of a border use exactly the same cubic curve, in reverse order.
+function curve(a,b){
+  const [x,y]=q.points[a],[u,v]=q.points[b],dx=u-x,dy=v-y;
+  const bend=Math.min(.16,36/Math.hypot(dx,dy));
+  return `C${x+dx*.34-dy*bend} ${y+dy*.34+dx*bend} ${u-dx*.34+dy*bend} ${v-dy*.34-dx*bend} ${u} ${v}`;
+}
+function shared(a,b){return edges.some(([s])=>s===key(a,b))}
+function shape(ids){
+  const n=ids.length,p=q.points;
+  let d='';
+  for(let i=0;i<n;i++){
+    const a=ids[(i+n-1)%n],b=ids[i],c=ids[(i+1)%n];
+    const [x,y]=p[b];
+    const near=k=>[x*.62+p[k][0]*.38,y*.62+p[k][1]*.38].join(' ');
+    if(!shared(a,b)&&!shared(b,c)){
+      d+=(i?'L':'M')+near(a)+`Q${x} ${y} ${near(c)}`;
+    }else d+=i&&shared(a,b)?curve(a,b):(i?'L':'M')+p[b].join(' ');
+  }
+  return d+(shared(ids[n-1],ids[0])?curve(ids[n-1],ids[0]):'')+'Z';
+}
+function landmark(i){
+  const icons=[
+    use('pine',-18,3,.83)+use('oak',11,-3,1.12),
+    use('oak',22,6,.76)+use('cottage',-9),
+    use('castle'),
+    use('peak',14,4,.8)+use('peak',-10,-6,1.14),
+    use('oak',-19,6,.74)+use('pine',12,-3,1.1),
+    use('cottage',0,0,1.06)
+  ];
+  return `<ellipse cy="28" rx="40" ry="8" fill="#688b7a" opacity=".24"/>${icons[i%icons.length]}`;
+}
+function paletteButtons(){
+  const w=q.colors*128+26;
+  return at(500,627,`<rect x="${-w/2}" y="-60" width="${w}" height="132" rx="66" fill="#559fb4" stroke="#398bab" stroke-width="5"/>
+   <rect x="${-w/2}" y="-64" width="${w}" height="130" rx="65" fill="#fffdf3" stroke="#418fa8" stroke-width="4"/>
+   ${all(q.colors,i=>at((i-(q.colors-1)/2)*128,0,`<g id="swatch${i}">
+     <circle r="52" fill="${i===selected?'#305878':'#def1ef'}"/>
+     <circle r="46" fill="#fff"/>
+     <circle cy="3" r="41" fill="${palette[i][2]}"/>
+     <circle cy="-2" r="40" fill="url(#paint${i})" stroke="${palette[i][2]}" stroke-width="3"/>
+     <path d="M-29 -13Q-25 -24 -10 -30" fill="none" stroke="white" stroke-width="7" opacity=".72"/>
+     ${i===selected?'<path d="M-16 0L-3 13L20 -12" fill="none" stroke="white" stroke-width="10"/>':''}
+     ${hit('s'+i,-60,-60,120,120,56)}</g>`))}`);
+}
+function draw(touched=-1){
+  const outline=paths.join(' ');
+  board.innerHTML=`<g class="island">
+    ${[[11,49,'#a3f5e7'],[9,34,'#fffde8'],[12,23,'#ca975d'],[8,22,'#ffcf7e'],[0,17,'#ffeeb2']].map(([y,w,c])=>`<path transform="translate(0 ${y})" d="${outline}" fill="${c}" stroke="${c}" stroke-width="${w}"/>`).join('')}
+    ${paths.map((d,i)=>`<path class="country" data-hit="c${i}" d="${d}" fill="url(#${paint[i]<0?'land':'paint'+paint[i]})" stroke="#477f88" stroke-width="6"/>`).join('')}
+    <g class="art">
+      ${q.icons.map(([x,y],i)=>at(x,y,`<g class="${i===touched?'pop':''}">${landmark(i)}</g>`,level===5?.66:level===1?.72:.96)).join('')}
+      ${clashes(edges,paint).map(([s])=>{
+        const d='M'+q.points[s[0]].join(' ')+curve(...s);
+        return `<g class="conflict" fill="none"><path class="alarm" d="${d}" stroke="#ff355a" stroke-width="13"/><path d="${d}" stroke="#fffa83" stroke-width="8"/></g>`;
+      }).join('')}
+    </g></g>${paletteButtons()}`;
+}
+function tap(id){
+  const i=+id.slice(1);
+  if(id[0]==='s'){
+    selected=i;draw();$('#swatch'+i).classList.add('pop');return;
+  }
+  if(paint[i]===selected){shake(board.querySelectorAll('.country')[i]);return}
+  paint[i]=selected;
+  draw(i);
+  if(colored(q,edges,paint))win();
+}
+
+start(0);
+</script>
+</body>
+</html>
