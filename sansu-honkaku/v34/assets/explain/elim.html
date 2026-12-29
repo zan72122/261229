@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>&#8203;</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #BFD4C7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+  }
+  #stage-frame {
+    position: relative;
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    aspect-ratio: 16 / 9;
+    background-color: #CBE0D4;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  #scene {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+</head>
+<body>
+<div id="stage-frame">
+  <canvas id="scene" width="1920" height="1080"></canvas>
+</div>
+<script>
+(function () {
+  'use strict';
+
+  const STAGE_W = 1920;
+  const STAGE_H = 1080;
+  const DURATION = 15.0;
+
+  const canvas = document.getElementById('scene');
+  const stageFrame = document.getElementById('stage-frame');
+  const ctx = canvas.getContext('2d');
+
+  let dpr = 1;
+  let isPlaying = false;
+  let startTimeMs = 0;
+  let currentSec = 0;
+  let rafId = null;
+
+  // WebAudio gentle celesta / music-box synthesizer (zero external files)
+  let audioCtx = null;
+  let activeMasterGain = null;
+  let firedCues = new Set();
+
+  const SOUND_CUES = [
+    // Opening gentle music-box chord & curiosity
+    { t: 0.15, notes: [523.25, 659.25], dur: 0.55, vol: 0.10, gap: 0.14 },
+    { t: 0.95, notes: [587.33, 698.46], dur: 0.45, vol: 0.09, gap: 0.16 },
+
+    // Try 1: Offer Apple to Bunny -> gentle "no-no" head shake
+    { t: 1.90, notes: [659.25], dur: 0.32, vol: 0.09, gap: 0 },
+    { t: 2.55, notes: [493.88, 392.00], dur: 0.34, vol: 0.10, gap: 0.22 },
+
+    // Try 2: Offer Apple to Bear -> gentle "no-no" head shake
+    { t: 3.80, notes: [659.25], dur: 0.32, vol: 0.09, gap: 0 },
+    { t: 4.40, notes: [440.00, 349.23], dur: 0.34, vol: 0.10, gap: 0.22 },
+
+    // First small realization -> Apple must belong to Cat!
+    { t: 5.75, notes: [523.25, 659.25, 783.99], dur: 0.42, vol: 0.11, gap: 0.11 },
+    { t: 6.95, notes: [783.99, 1046.50], dur: 0.55, vol: 0.12, gap: 0.10 },
+
+    // Try 3: Offer Pudding to Bunny -> gentle "no-no" head shake
+    { t: 7.55, notes: [587.33], dur: 0.32, vol: 0.09, gap: 0 },
+    { t: 8.25, notes: [493.88, 392.00], dur: 0.34, vol: 0.10, gap: 0.22 },
+
+    // Climax realization: BOTH remaining pairings lock in at once!
+    { t: 9.75, notes: [587.33, 783.99], dur: 0.40, vol: 0.10, gap: 0.10 },
+    { t: 10.25, notes: [659.25, 880.00], dur: 0.40, vol: 0.11, gap: 0.10 },
+    { t: 10.72, notes: [523.25, 659.25, 783.99, 1046.50], dur: 0.70, vol: 0.13, gap: 0.09 },
+
+    // Simultaneous serving & joyful feast together
+    { t: 11.55, notes: [659.25, 783.99], dur: 0.38, vol: 0.10, gap: 0.16 },
+    { t: 12.35, notes: [523.25, 659.25, 783.99, 1046.50], dur: 0.95, vol: 0.12, gap: 0.11 },
+    { t: 13.25, notes: [698.46, 880.00, 1046.50], dur: 0.80, vol: 0.10, gap: 0.12 }
+  ];
+
+  function unlockAudio() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!audioCtx) {
+      try {
+        audioCtx = new AudioCtx();
+      } catch (e) {
+        audioCtx = null;
+        return;
+      }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(function () {});
+    }
+  }
+
+  function resetAudioRun() {
+    firedCues.clear();
+    if (!audioCtx) return;
+    if (activeMasterGain) {
+      try {
+        const now = audioCtx.currentTime;
+        activeMasterGain.gain.cancelScheduledValues(now);
+        activeMasterGain.gain.setValueAtTime(activeMasterGain.gain.value, now);
+        activeMasterGain.gain.linearRampToValueAtTime(0.0001, now + 0.04);
+      } catch (e) {}
+    }
+    try {
+      activeMasterGain = audioCtx.createGain();
+      activeMasterGain.gain.setValueAtTime(1.0, audioCtx.currentTime);
+      activeMasterGain.connect(audioCtx.destination);
+    } catch (e) {
+      activeMasterGain = null;
+    }
+  }
+
+  function playCelestaNote(freq, delaySec, durationSec, volume) {
+    if (!audioCtx || audioCtx.state !== 'running' || !activeMasterGain) return;
+    const now = audioCtx.currentTime + delaySec;
+
+    const osc1 = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(freq, now);
+
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq * 2.0, now);
+
+    const g2 = audioCtx.createGain();
+    g2.gain.setValueAtTime(0.16, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.014);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+    osc1.connect(gain);
+    osc2.connect(g2);
+    g2.connect(gain);
+    gain.connect(activeMasterGain);
+
+    osc1.start(now);
+    osc2.start(now);
+    osc1.stop(now + durationSec + 0.03);
+    osc2.stop(now + durationSec + 0.03);
+  }
+
+  function processAudioCues(t) {
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    for (let i = 0; i < SOUND_CUES.length; i++) {
+      if (firedCues.has(i)) continue;
+      const cue = SOUND_CUES[i];
+      if (t >= cue.t && t < cue.t + 0.25) {
+        firedCues.add(i);
+        for (let n = 0; n < cue.notes.length; n++) {
+          playCelestaNote(cue.notes[n], n * cue.gap, cue.dur, cue.vol);
+        }
+      }
+    }
+  }
+
+  // Math & easing helpers
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+  function prog(t, t0, t1) {
+    if (t <= t0) return 0;
+    if (t >= t1) return 1;
+    return (t - t0) / (t1 - t0);
+  }
+  function easeInOut(u) {
+    return u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+  }
+  function easeOutCubic(u) {
+    return 1 - Math.pow(1 - u, 3);
+  }
+  function lerp(a, b, u) {
+    return a + (b - a) * u;
+  }
+  function arcMove(x0, y0, x1, y1, lift, u) {
+    const e = easeInOut(clamp(u, 0, 1));
+    return {
+      x: lerp(x0, x1, e),
+      y: lerp(y0, y1, e) - Math.sin(Math.PI * e) * lift
+    };
+  }
+
+  // Pure flat-design geometry primitives (ZERO strokes, ZERO gradients, ZERO blurs)
+  function fillCircle(x, y, r, color) {
+    if (r <= 0) return;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function fillEllipse(x, y, rx, ry, rot, color) {
+    if (rx <= 0 || ry <= 0) return;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function fillRoundRect(x, y, w, h, r, color) {
+    const rr = Math.min(r, w * 0.5, h * 0.5);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function fillArch(cx, topY, w, h, color) {
+    const r = w * 0.5;
+    const bottomY = topY + h;
+    const archCenterY = topY + r;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(cx, archCenterY, r, Math.PI, 0, false);
+    ctx.lineTo(cx + r, bottomY);
+    ctx.lineTo(cx - r, bottomY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function fillCapsule(x0, y0, x1, y1, r, color) {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const angle = Math.atan2(dy, dx);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x0, y0, r, angle + Math.PI * 0.5, angle + Math.PI * 1.5, false);
+    ctx.arc(x1, y1, r, angle - Math.PI * 0.5, angle + Math.PI * 0.5, false);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Filled small rounded arc mouth (pure fill, zero stroke)
+  function fillSmallArcMouth(cx, cy, halfW, curve, thickness, color) {
+    const r = thickness * 0.5;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(cx - halfW, cy - r);
+    ctx.quadraticCurveTo(cx, cy + curve - r, cx + halfW, cy - r);
+    ctx.arc(cx + halfW, cy, r, -Math.PI * 0.5, Math.PI * 0.5, false);
+    ctx.quadraticCurveTo(cx, cy + curve + r, cx - halfW, cy + r);
+    ctx.arc(cx - halfW, cy, r, Math.PI * 0.5, Math.PI * 1.5, false);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Strict minimalist face: ONLY dot eyes and small arc mouth
+  function drawMinimalFace(cx, cy, eyeSpan, eyeR, gazeX, gazeY, blink, mouthW, mouthCurve, color) {
+    const exL = cx - eyeSpan + gazeX;
+    const exR = cx + eyeSpan + gazeX;
+    const ey = cy - 6 + gazeY;
+    const ry = Math.max(1.8, eyeR * (1 - blink * 0.78));
+    fillEllipse(exL, ey, eyeR, ry, 0, color);
+    fillEllipse(exR, ey, eyeR, ry, 0, color);
+    fillSmallArcMouth(cx + gazeX * 0.35, cy + 23 + gazeY * 0.3, mouthW, mouthCurve, 5.0, color);
+  }
+
+  // Layout anchors
+  const PRINCESS_X = 238;
+  const PRINCESS_FEET_Y = 905;
+
+  const TRAY_SPOTS = {
+    grapes:  { x: 458, y: 632 },
+    pudding: { x: 575, y: 632 },
+    apple:   { x: 692, y: 632 }
+  };
+
+  const FRIENDS = [
+    { id: 'bunny', x: 965,  plateY: 662 },
+    { id: 'bear',  x: 1305, plateY: 662 },
+    { id: 'cat',   x: 1645, plateY: 662 }
+  ];
+
+  // Background room (borderless flat planes)
+  function drawRoom() {
+    ctx.fillStyle = '#CBE0D4';
+    ctx.fillRect(0, 0, STAGE_W, 760);
+
+    ctx.fillStyle = '#B7D0C2';
+    ctx.fillRect(0, 682, STAGE_W, 78);
+
+    ctx.fillStyle = '#EAD7BE';
+    ctx.fillRect(0, 760, STAGE_W, STAGE_H - 760);
+
+    // Arched sunny castle window above serving stand
+    fillArch(575, 76, 224, 344, '#B5CFC1');
+    fillArch(575, 92, 192, 314, '#E8F4EF');
+    fillCircle(615, 178, 42, '#FFE08A');
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(575, 188, 96, Math.PI, 0, false);
+    ctx.lineTo(671, 406);
+    ctx.lineTo(479, 406);
+    ctx.closePath();
+    ctx.clip();
+    fillCircle(535, 420, 118, '#C8E3D4');
+    fillCircle(635, 430, 105, '#B6D6C4');
+    ctx.restore();
+    fillRoundRect(448, 398, 254, 26, 13, '#F4EFE6');
+
+    // Cozy castle wall alcove behind the dining table
+    fillArch(1305, 68, 990, 614, '#BED6C8');
+  }
+
+  // Serving side-table on left
+  function drawServingStand() {
+    fillEllipse(575, 902, 148, 24, 0, '#D9C3A6');
+    fillRoundRect(543, 695, 64, 195, 28, '#B67849');
+    fillRoundRect(475, 864, 200, 34, 17, '#C48554');
+
+    // Tray base & surface
+    fillRoundRect(386, 608, 378, 114, 46, '#C88956');
+    fillRoundRect(386, 594, 378, 110, 46, '#F2D7B4');
+    fillRoundRect(404, 608, 342, 82, 34, '#E6C69C');
+
+    // 3 soft round resting mats on tray
+    fillEllipse(TRAY_SPOTS.grapes.x,  TRAY_SPOTS.grapes.y + 20,  46, 22, 0, '#D8B384');
+    fillEllipse(TRAY_SPOTS.pudding.x, TRAY_SPOTS.pudding.y + 20, 46, 22, 0, '#D8B384');
+    fillEllipse(TRAY_SPOTS.apple.x,   TRAY_SPOTS.apple.y + 20,   46, 22, 0, '#D8B384');
+  }
+
+  // Main tabletop & 3 porcelain plates
+  function drawMainTable(plateGlows) {
+    fillEllipse(900,  904, 66, 18, 0, '#D9C3A6');
+    fillEllipse(1710, 904, 66, 18, 0, '#D9C3A6');
+
+    fillRoundRect(870,  730, 60, 172, 28, '#BC7C4B');
+    fillRoundRect(1680, 730, 60, 172, 28, '#BC7C4B');
+
+    fillRoundRect(795, 602, 1020, 166, 56, '#C48350');
+    fillRoundRect(795, 584, 1020, 156, 56, '#DA9C67');
+
+    for (let i = 0; i < FRIENDS.length; i++) {
+      const px = FRIENDS[i].x;
+      const py = FRIENDS[i].plateY;
+      const glow = plateGlows[i] || 0;
+
+      if (glow > 0.005) {
+        ctx.save();
+        ctx.globalAlpha = glow * 0.58;
+        fillEllipse(px, py, 104 + glow * 14, 74 + glow * 10, 0, '#FFF1A8');
+        ctx.restore();
+      }
+
+      fillEllipse(px, py + 7, 80, 54, 0, '#C58652');
+      fillEllipse(px, py, 78, 52, 0, '#F7F9FC');
+      fillEllipse(px, py + 2, 52, 35, 0, '#E5EDF5');
+    }
+  }
+
+  // Three animal friends (seated behind main table)
+  function getFriendState(id, t) {
+    let shake = 0;
+    let nodBounce = 0;
+    let pawRaise = 0;
+    let pawWave = 0;
+    let gazeX = 0;
+    let gazeY = 2;
+    let mouthCurve = 6.5;
+    let mouthW = 10.5;
+    let blink = 0;
+
+    const phaseOff = id === 'bunny' ? 0.0 : id === 'bear' ? 2.1 : 4.2;
+    const idleBob = Math.sin(t * 2.3 + phaseOff) * 3.0;
+
+    const bCycle = (t + (id === 'bunny' ? 0.7 : id === 'bear' ? 1.9 : 3.1)) % 4.4;
+    if (bCycle > 4.18) {
+      blink = Math.sin(((bCycle - 4.18) / 0.22) * Math.PI);
+    }
+
+    // Track offered Red Apple (1.8 -> 7.1)
+    if (t >= 1.8 && t < 3.7) {
+      if (id === 'bunny') {
+        gazeY = 6;
+        if (t >= 2.45 && t < 3.55) {
+          const u = prog(t, 2.45, 3.55);
+          const env = Math.sin(u * Math.PI);
+          shake = Math.sin(u * Math.PI * 6) * 20 * env;
+          pawRaise = env;
+          pawWave = Math.sin(u * Math.PI * 6) * 16 * env;
+          mouthCurve = lerp(6.5, -5.5, env);
+          gazeY = 3;
+        }
+      } else {
+        gazeX = -6;
+      }
+    } else if (t >= 3.7 && t < 5.65) {
+      if (id === 'bear') {
+        gazeY = 6;
+        if (t >= 4.30 && t < 5.45) {
+          const u = prog(t, 4.30, 5.45);
+          const env = Math.sin(u * Math.PI);
+          shake = Math.sin(u * Math.PI * 6) * 20 * env;
+          pawRaise = env;
+          pawWave = Math.sin(u * Math.PI * 6) * 16 * env;
+          mouthCurve = lerp(6.5, -5.5, env);
+          gazeY = 3;
+        }
+      } else if (id === 'bunny') {
+        gazeX = 6;
+      } else if (id === 'cat') {
+        gazeX = -6;
+      }
+    } else if (t >= 5.65 && t < 7.45) {
+      if (id === 'cat') {
+        gazeX = lerp(-6, 0, prog(t, 6.2, 6.9));
+        gazeY = 6;
+        if (t >= 6.85) {
+          const u = prog(t, 6.85, 7.45);
+          nodBounce = -Math.sin(u * Math.PI) * 16;
+          pawRaise = Math.sin(u * Math.PI) * 0.9;
+          mouthCurve = 12.0;
+          mouthW = 13.0;
+        }
+      }
+    }
+
+    if (id === 'cat' && t >= 7.45 && t < 14.3) {
+      mouthCurve = 10.5;
+      mouthW = 12.5;
+      gazeY = 5;
+    }
+
+    // Track offered Yellow Pudding to Bunny (7.45 -> 9.5)
+    if (t >= 7.45 && t < 9.55) {
+      if (id === 'bunny') {
+        gazeY = 6;
+        if (t >= 8.15 && t < 9.35) {
+          const u = prog(t, 8.15, 9.35);
+          const env = Math.sin(u * Math.PI);
+          shake = Math.sin(u * Math.PI * 6) * 20 * env;
+          pawRaise = env;
+          pawWave = Math.sin(u * Math.PI * 6) * 16 * env;
+          mouthCurve = lerp(6.5, -5.5, env);
+          gazeY = 3;
+        }
+      } else if (id === 'bear') {
+        gazeX = -7;
+      }
+    }
+
+    // Watching Princess's big realization (9.55 -> 11.4)
+    if (t >= 9.55 && t < 11.4) {
+      if (id === 'bunny' || id === 'bear') {
+        gazeX = -8;
+        gazeY = -1;
+      }
+    }
+
+    // Joyful feast celebration (12.1 -> 14.3)
+    if (t >= 12.1 && t < 14.35) {
+      const u = t - 12.1;
+      const joyEnv = clamp(prog(t, 12.1, 12.45), 0, 1);
+      nodBounce = -Math.abs(Math.sin(u * 5.2 + phaseOff * 0.4)) * 16 * joyEnv;
+      shake = Math.sin(u * 5.2 + phaseOff * 0.4) * 5 * joyEnv;
+      pawRaise = 0.9 * joyEnv;
+      pawWave = Math.sin(u * 5.2) * 6 * joyEnv;
+      mouthCurve = lerp(mouthCurve, 13.0, joyEnv);
+      mouthW = lerp(mouthW, 13.5, joyEnv);
+      gazeX = 0;
+      gazeY = 4;
+    }
+
+    return {
+      dx: shake,
+      dy: idleBob + nodBounce,
+      earLag: -shake * 0.012,
+      pawRaise: pawRaise,
+      pawWave: pawWave,
+      gazeX: gazeX,
+      gazeY: gazeY,
+      mouthCurve: mouthCurve,
+      mouthW: mouthW,
+      blink: blink
+    };
+  }
+
+  function drawFriendsBehindTable(t) {
+    for (let i = 0; i < FRIENDS.length; i++) {
+      const f = FRIENDS[i];
+      const st = getFriendState(f.id, t);
+      const bx = f.x + st.dx * 0.35;
+      const hx = f.x + st.dx;
+      const hy = 424 + st.dy;
+
+      if (f.id === 'bunny') {
+        fillEllipse(hx - 34 + st.dx * 0.25, hy - 116, 25, 84, -0.08 + st.earLag, '#FFFDF7');
+        fillEllipse(hx - 34 + st.dx * 0.25, hy - 112, 13, 56, -0.08 + st.earLag, '#F7A8B8');
+        fillEllipse(hx + 34 + st.dx * 0.25, hy - 116, 25, 84,  0.08 + st.earLag, '#FFFDF7');
+        fillEllipse(hx + 34 + st.dx * 0.25, hy - 112, 13, 56,  0.08 + st.earLag, '#F7A8B8');
+
+        // Round body + soft warm bib belly
+        fillEllipse(bx, 558 + st.dy * 0.5, 88, 96, 0, '#FFFDF7');
+        fillEllipse(bx, 566 + st.dy * 0.5, 56, 62, 0, '#FBE2E7');
+        // Big round head
+        fillCircle(hx, hy, 82, '#FFFDF7');
+        // Face: ONLY dot eyes + small arc mouth
+        drawMinimalFace(hx, hy + 4, 27, 7.2, st.gazeX, st.gazeY, st.blink, st.mouthW, st.mouthCurve, '#3B2D2B');
+      } else if (f.id === 'bear') {
+        fillCircle(hx - 62, hy - 58, 33, '#8D583A');
+        fillCircle(hx - 62, hy - 58, 17, '#CFA07D');
+        fillCircle(hx + 62, hy - 58, 33, '#8D583A');
+        fillCircle(hx + 62, hy - 58, 17, '#CFA07D');
+
+        // Round body + warm tan belly for clear paw contrast
+        fillEllipse(bx, 558 + st.dy * 0.5, 94, 98, 0, '#8D583A');
+        fillEllipse(bx, 566 + st.dy * 0.5, 60, 64, 0, '#CFA07D');
+        // Big round head
+        fillCircle(hx, hy, 85, '#8D583A');
+        // Face: ONLY dot eyes + small arc mouth
+        drawMinimalFace(hx, hy + 4, 28, 7.4, st.gazeX, st.gazeY, st.blink, st.mouthW, st.mouthCurve, '#2D1E1B');
+      } else if (f.id === 'cat') {
+        const tailWag = Math.sin(t * 3.1) * 8;
+        fillCapsule(bx + 72, 565, bx + 114 + tailWag * 0.5, 505, 18, '#5B769B');
+        fillCircle(bx + 118 + tailWag * 0.7, 496, 20, '#5B769B');
+
+        drawCatEar(hx - 54, hy - 48, -0.34, '#5B769B', '#ECA4B5');
+        drawCatEar(hx + 54, hy - 48,  0.34, '#5B769B', '#ECA4B5');
+
+        // Round body + soft light-blue belly
+        fillEllipse(bx, 558 + st.dy * 0.5, 88, 96, 0, '#5B769B');
+        fillEllipse(bx, 566 + st.dy * 0.5, 56, 62, 0, '#8DA5C4');
+        // Big round head
+        fillCircle(hx, hy, 82, '#5B769B');
+        // Face: ONLY dot eyes + small arc mouth
+        drawMinimalFace(hx, hy + 4, 27, 7.2, st.gazeX, st.gazeY, st.blink, st.mouthW, st.mouthCurve, '#222B38');
+      }
+    }
+  }
+
+  function drawCatEar(cx, cy, rot, outerColor, innerColor) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+
+    ctx.fillStyle = outerColor;
+    ctx.beginPath();
+    ctx.moveTo(-34, 24);
+    ctx.quadraticCurveTo(-24, -36, 0, -42);
+    ctx.quadraticCurveTo(24, -36, 34, 24);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = innerColor;
+    ctx.beginPath();
+    ctx.moveTo(-18, 16);
+    ctx.quadraticCurveTo(-13, -18, 0, -22);
+    ctx.quadraticCurveTo(13, -18, 18, 16);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // Friend arms & paws waving clearly outside torso against alcove wall when raised
+  function drawFriendsPawsOverTable(t) {
+    for (let i = 0; i < FRIENDS.length; i++) {
+      const f = FRIENDS[i];
+      const st = getFriendState(f.id, t);
+      const color = f.id === 'bunny' ? '#FFFDF7' : f.id === 'bear' ? '#8D583A' : '#5B769B';
+      const padColor = f.id === 'bunny' ? '#F7A8B8' : f.id === 'bear' ? '#CFA07D' : '#ECA4B5';
+      const bx = f.x + st.dx * 0.35;
+      const shoulderY = 548 + st.dy * 0.4;
+
+      const restY = 590;
+      const upY = 508 + st.dy * 0.4;
+      const py = lerp(restY, upY, st.pawRaise);
+      const spread = lerp(58, 108, st.pawRaise);
+
+      const lx = bx - spread + st.pawWave;
+      const rx = bx + spread + st.pawWave;
+
+      if (st.pawRaise > 0.08) {
+        fillCapsule(bx - 56, shoulderY, lx, py, 17, color);
+        fillCapsule(bx + 56, shoulderY, rx, py, 17, color);
+      }
+
+      fillCircle(lx, py, 22, color);
+      fillCircle(rx, py, 22, color);
+
+      if (st.pawRaise > 0.25) {
+        ctx.save();
+        ctx.globalAlpha = clamp((st.pawRaise - 0.25) / 0.5, 0, 1);
+        fillCircle(lx, py + 2, 10, padColor);
+        fillCircle(rx, py + 2, 10, padColor);
+        ctx.restore();
+      }
+    }
+  }
+
+  // Three Snacks (scaled nicely to fill plates, flat single-color shapes, zero outlines)
+  function drawApple(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale * 1.12, scale * 1.12);
+
+    fillRoundRect(-5, -56, 10, 22, 5, '#6E473B');
+    fillEllipse(18, -46, 19, 10, -0.35, '#4FB47E');
+    fillCircle(-14, 0, 34, '#E84855');
+    fillCircle(14, 0, 34, '#E84855');
+    fillCircle(0, 6, 33, '#E84855');
+
+    ctx.restore();
+  }
+
+  function drawPudding(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale * 1.14, scale * 1.14);
+
+    ctx.fillStyle = '#F8C548';
+    ctx.beginPath();
+    ctx.moveTo(-42, 26);
+    ctx.quadraticCurveTo(-44, 34, -30, 34);
+    ctx.lineTo(30, 34);
+    ctx.quadraticCurveTo(44, 34, 42, 26);
+    ctx.quadraticCurveTo(34, -26, 20, -30);
+    ctx.lineTo(-20, -30);
+    ctx.quadraticCurveTo(-34, -26, -42, 26);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#6D3D24';
+    ctx.beginPath();
+    ctx.moveTo(-31, -8);
+    ctx.quadraticCurveTo(-28, -32, -16, -32);
+    ctx.lineTo(16, -32);
+    ctx.quadraticCurveTo(28, -32, 31, -8);
+    ctx.closePath();
+    ctx.fill();
+
+    fillCircle(-19, -7, 12, '#6D3D24');
+    fillCircle(0,   -5, 13, '#6D3D24');
+    fillCircle(19,  -7, 12, '#6D3D24');
+
+    ctx.restore();
+  }
+
+  function drawGrapes(x, y, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale * 1.12, scale * 1.12);
+
+    fillRoundRect(-4, -56, 8, 20, 4, '#6E473B');
+    fillEllipse(16, -46, 18, 10, -0.3, '#4FB47E');
+
+    fillCircle(-22, -18, 18, '#7F58BF');
+    fillCircle(22,  -18, 18, '#7F58BF');
+    fillCircle(0,   -20, 19, '#936ED4');
+    fillCircle(-12,   3, 19, '#936ED4');
+    fillCircle(12,    3, 19, '#7F58BF');
+    fillCircle(0,    23, 18, '#8963C9');
+
+    ctx.restore();
+  }
+
+  function getWorldState(t) {
+    let apple =   { x: TRAY_SPOTS.apple.x,   y: TRAY_SPOTS.apple.y,   s: 1.0, glow: 0 };
+    let pudding = { x: TRAY_SPOTS.pudding.x, y: TRAY_SPOTS.pudding.y, s: 1.0, glow: 0 };
+    let grapes =  { x: TRAY_SPOTS.grapes.x,  y: TRAY_SPOTS.grapes.y,  s: 1.0, glow: 0 };
+    const plateGlows = [0, 0, 0];
+
+    const bunnyTarget = { x: FRIENDS[0].x, y: FRIENDS[0].plateY - 14 };
+    const bearTarget  = { x: FRIENDS[1].x, y: FRIENDS[1].plateY - 14 };
+    const catTarget   = { x: FRIENDS[2].x, y: FRIENDS[2].plateY - 14 };
+
+    // --- RED APPLE TIMELINE ---
+    if (t >= 1.8 && t < 2.45) {
+      const p = arcMove(TRAY_SPOTS.apple.x, TRAY_SPOTS.apple.y, bunnyTarget.x, bunnyTarget.y - 36, 85, prog(t, 1.8, 2.45));
+      apple.x = p.x;
+      apple.y = p.y;
+      apple.s = 1.05;
+    } else if (t >= 2.45 && t < 3.65) {
+      const recoil = prog(t, 2.75, 3.55);
+      apple.x = bunnyTarget.x;
+      apple.y = bunnyTarget.y - 36 - Math.sin(recoil * Math.PI) * 18;
+      apple.s = 1.04;
+    } else if (t >= 3.65 && t < 4.30) {
+      const p = arcMove(bunnyTarget.x, bunnyTarget.y - 36, bearTarget.x, bearTarget.y - 36, 70, prog(t, 3.65, 4.30));
+      apple.x = p.x;
+      apple.y = p.y;
+      apple.s = 1.05;
+    } else if (t >= 4.30 && t < 5.60) {
+      const recoil = prog(t, 4.55, 5.40);
+      apple.x = bearTarget.x;
+      apple.y = bearTarget.y - 36 - Math.sin(recoil * Math.PI) * 18;
+      apple.s = 1.04;
+    } else if (t >= 5.60 && t < 6.30) {
+      const u = prog(t, 5.60, 6.30);
+      apple.x = bearTarget.x + easeInOut(u) * 28;
+      apple.y = bearTarget.y - 54 - Math.sin(u * Math.PI) * 12;
+      apple.s = 1.07;
+      const g = Math.sin(prog(t, 5.75, 6.35) * Math.PI);
+      apple.glow = g;
+      plateGlows[2] = g;
+    } else if (t >= 6.30 && t < 7.05) {
+      const p = arcMove(bearTarget.x + 28, bearTarget.y - 54, catTarget.x, catTarget.y, 65, prog(t, 6.30, 7.05));
+      apple.x = p.x;
+      apple.y = p.y;
+      apple.s = lerp(1.07, 1.0, prog(t, 6.30, 7.05));
+      plateGlows[2] = Math.sin(prog(t, 6.85, 7.45) * Math.PI) * 0.8;
+    } else if (t >= 7.05) {
+      apple.x = catTarget.x;
+      apple.y = catTarget.y;
+      apple.s = 1.0;
+    }
+
+    // --- YELLOW PUDDING TIMELINE ---
+    if (t >= 7.45 && t < 8.15) {
+      const p = arcMove(TRAY_SPOTS.pudding.x, TRAY_SPOTS.pudding.y, bunnyTarget.x, bunnyTarget.y - 36, 85, prog(t, 7.45, 8.15));
+      pudding.x = p.x;
+      pudding.y = p.y;
+      pudding.s = 1.05;
+    } else if (t >= 8.15 && t < 9.45) {
+      const recoil = prog(t, 8.40, 9.25);
+      pudding.x = bunnyTarget.x - easeInOut(prog(t, 9.0, 9.45)) * 95;
+      pudding.y = bunnyTarget.y - 36 - Math.sin(recoil * Math.PI) * 18;
+      pudding.s = 1.04;
+    } else if (t >= 9.45 && t < 11.40) {
+      pudding.x = bunnyTarget.x - 95;
+      pudding.y = bunnyTarget.y - 56 + Math.sin((t - 9.45) * 4.0) * 4;
+      pudding.s = 1.06;
+
+      if (t >= 9.65 && t < 11.35) {
+        const g1 = Math.sin(clamp(prog(t, 9.65, 11.35), 0, 1) * Math.PI);
+        pudding.glow = g1;
+        plateGlows[1] = g1;
+      }
+    } else if (t >= 11.40 && t < 12.25) {
+      const p = arcMove(bunnyTarget.x - 95, bunnyTarget.y - 56, bearTarget.x, bearTarget.y, 75, prog(t, 11.40, 12.25));
+      pudding.x = p.x;
+      pudding.y = p.y;
+      pudding.s = lerp(1.06, 1.0, prog(t, 11.40, 12.25));
+    } else if (t >= 12.25) {
+      pudding.x = bearTarget.x;
+      pudding.y = bearTarget.y;
+      pudding.s = 1.0;
+    }
+
+    // --- PURPLE GRAPES TIMELINE ---
+    if (t >= 10.10 && t < 11.40) {
+      const g2 = Math.sin(clamp(prog(t, 10.10, 11.40), 0, 1) * Math.PI);
+      grapes.glow = g2;
+      plateGlows[0] = g2;
+      grapes.y = TRAY_SPOTS.grapes.y - Math.sin(prog(t, 10.15, 10.95) * Math.PI) * 12;
+      grapes.s = 1.0 + g2 * 0.06;
+    } else if (t >= 11.40 && t < 12.30) {
+      const p = arcMove(TRAY_SPOTS.grapes.x, TRAY_SPOTS.grapes.y, bunnyTarget.x, bunnyTarget.y, 110, prog(t, 11.40, 12.30));
+      grapes.x = p.x;
+      grapes.y = p.y;
+      grapes.s = lerp(1.06, 1.0, prog(t, 11.40, 12.30));
+    } else if (t >= 12.30) {
+      grapes.x = bunnyTarget.x;
+      grapes.y = bunnyTarget.y;
+      grapes.s = 1.0;
+    }
+
+    if (t >= 12.25 && t < 13.95) {
+      const cg = Math.sin(prog(t, 12.25, 13.95) * Math.PI) * 0.7;
+      plateGlows[0] = Math.max(plateGlows[0], cg);
+      plateGlows[1] = Math.max(plateGlows[1], cg);
+      plateGlows[2] = Math.max(plateGlows[2], cg);
+    }
+
+    return { apple: apple, pudding: pudding, grapes: grapes, plateGlows: plateGlows };
+  }
+
+  function drawSnackWithGlow(kind, item) {
+    if (item.glow > 0.005) {
+      ctx.save();
+      ctx.globalAlpha = item.glow * 0.58;
+      fillCircle(item.x, item.y - 4, 62 + item.glow * 10, '#FFF1A8');
+      ctx.restore();
+    }
+    if (kind === 'grapes') drawGrapes(item.x, item.y, item.s);
+    else if (kind === 'pudding') drawPudding(item.x, item.y, item.s);
+    else if (kind === 'apple') drawApple(item.x, item.y, item.s);
+  }
+
+  // Heroine: The Little Princess
+  function drawPrincess(t) {
+    let px = PRINCESS_X;
+    let jumpY = 0;
+    let headTilt = 0;
+    let gazeX = 4;
+    let gazeY = 1;
+    let mouthCurve = 7.5;
+    let mouthW = 11.5;
+    let blink = 0;
+    let haloProgress = 0;
+    let haloSmall = 0;
+    let leftArmInFront = false;
+
+    const idleBob = Math.sin(t * 2.4) * 2.8;
+    const bCycle = (t + 1.3) % 4.1;
+    if (bCycle > 3.88) {
+      blink = Math.sin(((bCycle - 3.88) / 0.22) * Math.PI);
+    }
+
+    let handL = { x: px - 86, y: 586 + idleBob };
+    let handR = { x: px + 92, y: 572 + idleBob };
+
+    if (t >= 0.45 && t < 1.80) {
+      const u = prog(t, 0.45, 1.80);
+      headTilt = Math.sin(u * Math.PI * 2) * 0.11;
+      gazeX = u < 0.45 ? 5 : 10;
+      gazeY = u < 0.45 ? 5 : 0;
+      mouthCurve = 4.0;
+      mouthW = 9.5;
+      handL = { x: px - 88, y: 582 + idleBob };
+      handR = { x: px + 106, y: 556 };
+    } else if (t >= 1.80 && t < 5.60) {
+      px = PRINCESS_X + 34 * Math.sin(clamp(prog(t, 1.80, 2.4), 0, 1) * Math.PI * 0.5);
+      gazeX = 11;
+      gazeY = 2;
+      if ((t >= 2.55 && t < 3.60) || (t >= 4.35 && t < 5.50)) {
+        headTilt = -0.09;
+        mouthCurve = 2.0;
+        mouthW = 9.0;
+      } else {
+        mouthCurve = 6.5;
+      }
+      handL = { x: px - 86, y: 582 + idleBob };
+      handR = { x: px + 132, y: 536 };
+    } else if (t >= 5.60 && t < 7.45) {
+      px = PRINCESS_X + 34;
+      gazeX = 13;
+      gazeY = 0;
+      if (t >= 5.75 && t < 6.45) {
+        const u = prog(t, 5.75, 6.45);
+        haloSmall = u;
+        jumpY = -Math.sin(u * Math.PI) * 14;
+      }
+      mouthCurve = 12.0;
+      mouthW = 13.0;
+      const push = Math.sin(prog(t, 6.25, 7.05) * Math.PI);
+      handL = { x: px - 84, y: 572 + jumpY };
+      handR = { x: px + 132 + push * 26, y: 525 - push * 14 };
+    } else if (t >= 7.45 && t < 9.50) {
+      const slideBack = easeInOut(prog(t, 7.45, 7.85));
+      px = lerp(PRINCESS_X + 34, PRINCESS_X + 24, slideBack);
+      gazeX = 10;
+      gazeY = 3;
+      if (t >= 8.20 && t < 9.40) {
+        headTilt = -0.10;
+        mouthCurve = 2.0;
+        mouthW = 9.0;
+      } else {
+        mouthCurve = 6.5;
+      }
+      handL = { x: px - 86, y: 582 + idleBob };
+      handR = { x: px + 128, y: 540 };
+    } else if (t >= 9.50 && t < 11.40) {
+      px = PRINCESS_X + 20;
+      leftArmInFront = true;
+      if (t < 10.10) {
+        gazeX = 12;
+        gazeY = 2;
+        headTilt = 0.05;
+        mouthCurve = 6.0;
+      } else if (t < 10.65) {
+        gazeX = 7;
+        gazeY = 5;
+        headTilt = -0.05;
+        mouthCurve = 10.0;
+      } else {
+        const u = prog(t, 10.65, 11.40);
+        haloProgress = u;
+        jumpY = -Math.sin(u * Math.PI) * 26;
+        gazeX = 9;
+        gazeY = 0;
+        mouthCurve = 14.5;
+        mouthW = 14.5;
+      }
+      const clap = easeInOut(prog(t, 10.45, 10.85));
+      handL = { x: lerp(px - 60, px + 26, clap), y: lerp(566, 520 + jumpY, clap) };
+      handR = { x: lerp(px + 122, px + 72, clap), y: lerp(542, 520 + jumpY, clap) };
+    } else if (t >= 11.40 && t < 12.35) {
+      px = PRINCESS_X + 26;
+      leftArmInFront = true;
+      const u = prog(t, 11.40, 12.25);
+      const reach = Math.sin(u * Math.PI);
+      gazeX = 11;
+      gazeY = 2;
+      mouthCurve = 13.5;
+      mouthW = 14.0;
+      handL = { x: px + 46 + reach * 48,  y: 544 - reach * 16 };
+      handR = { x: px + 108 + reach * 56, y: 522 - reach * 20 };
+    } else if (t >= 12.35 && t < 14.35) {
+      const u = t - 12.35;
+      const ret = easeInOut(prog(t, 12.35, 12.85));
+      px = lerp(PRINCESS_X + 26, PRINCESS_X, ret);
+      jumpY = -Math.abs(Math.sin(u * 5.2)) * 16;
+      headTilt = Math.sin(u * 5.2) * 0.06;
+      gazeX = 8;
+      gazeY = 1;
+      mouthCurve = 14.0;
+      mouthW = 14.5;
+      handL = { x: px - 94, y: 522 + jumpY };
+      handR = { x: px + 98, y: 516 + jumpY };
+    }
+
+    const bodyY = idleBob + jumpY;
+    const headX = px;
+    const headY = 392 + bodyY;
+
+    if (haloSmall > 0 && haloSmall < 1) {
+      ctx.save();
+      ctx.globalAlpha = (1 - haloSmall) * 0.48;
+      fillCircle(headX, headY - 12, 96 + easeOutCubic(haloSmall) * 68, '#FFE694');
+      ctx.restore();
+    }
+    if (haloProgress > 0 && haloProgress < 1) {
+      ctx.save();
+      ctx.globalAlpha = (1 - haloProgress) * 0.58;
+      fillCircle(headX, headY - 14, 105 + easeOutCubic(haloProgress) * 105, '#FFE285');
+      ctx.globalAlpha = (1 - haloProgress) * 0.38;
+      fillCircle(headX, headY - 14, 78 + easeOutCubic(haloProgress) * 64, '#FFF4C2');
+      ctx.restore();
+    }
+
+    const shadowScale = 1 - clamp(-jumpY / 110, 0, 0.25);
+    fillEllipse(px, PRINCESS_FEET_Y, 108 * shadowScale, 22 * shadowScale, 0, '#D9C3A6');
+
+    fillEllipse(px - 38, PRINCESS_FEET_Y - 10 + Math.max(0, jumpY * 0.4), 26, 15, 0, '#C24966');
+    fillEllipse(px + 38, PRINCESS_FEET_Y - 10 + Math.max(0, jumpY * 0.4), 26, 15, 0, '#C24966');
+
+    // Back plush bob hair
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.rotate(headTilt);
+    fillCircle(0, -10, 96, '#633D31');
+    fillRoundRect(-102, -32, 204, 136, 78, '#633D31');
+    ctx.restore();
+
+    if (!leftArmInFront) {
+      fillCapsule(px - 44, 514 + bodyY, handL.x, handL.y, 20, '#F39CB2');
+      fillCircle(handL.x, handL.y, 21, '#FFD0B0');
+    }
+
+    // Rounded bell dress
+    ctx.fillStyle = '#E86B88';
+    ctx.beginPath();
+    ctx.moveTo(px - 52, 476 + bodyY);
+    ctx.quadraticCurveTo(px, 462 + bodyY, px + 52, 476 + bodyY);
+    ctx.quadraticCurveTo(px + 114, 650 + bodyY, px + 118, 866 + bodyY);
+    ctx.quadraticCurveTo(px + 118, 888 + bodyY, px + 88, 888 + bodyY);
+    ctx.lineTo(px - 88, 888 + bodyY);
+    ctx.quadraticCurveTo(px - 118, 888 + bodyY, px - 118, 866 + bodyY);
+    ctx.quadraticCurveTo(px - 114, 650 + bodyY, px - 52, 476 + bodyY);
+    ctx.closePath();
+    ctx.fill();
+
+    fillEllipse(px, 492 + bodyY, 56, 30, 0, '#F5A3B7');
+    fillRoundRect(px - 112, 846 + bodyY, 224, 42, 21, '#F396AD');
+
+    if (leftArmInFront) {
+      fillCapsule(px - 36, 516 + bodyY, handL.x, handL.y, 20, '#F39CB2');
+      fillCircle(handL.x, handL.y, 21, '#FFD0B0');
+    }
+
+    fillCapsule(px + 40, 514 + bodyY, handR.x, handR.y, 20, '#F39CB2');
+    fillCircle(handR.x, handR.y, 21, '#FFD0B0');
+
+    // Head + Crown + Seamless Front Bangs + Strict Minimalist Face
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.rotate(headTilt);
+
+    ctx.fillStyle = '#FFC436';
+    ctx.beginPath();
+    ctx.moveTo(-48, -74);
+    ctx.lineTo(-54, -122);
+    ctx.lineTo(-22, -96);
+    ctx.lineTo(0, -134);
+    ctx.lineTo(22, -96);
+    ctx.lineTo(54, -122);
+    ctx.lineTo(48, -74);
+    ctx.closePath();
+    ctx.fill();
+    fillRoundRect(-50, -86, 100, 22, 10, '#FFC436');
+    fillCircle(-54, -124, 10, '#FFC436');
+    fillCircle(0,   -137, 12, '#FFC436');
+    fillCircle(54,  -124, 10, '#FFC436');
+
+    fillCircle(0, 0, 86, '#FFD0B0');
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, 87, 0, Math.PI * 2);
+    ctx.clip();
+    fillEllipse(0,   -78, 76, 36,  0.00, '#633D31');
+    fillEllipse(-40, -64, 74, 46, -0.22, '#633D31');
+    fillEllipse(42,  -66, 72, 44,  0.22, '#633D31');
+    ctx.restore();
+
+    drawMinimalFace(0, 10, 28, 7.5, gazeX, gazeY, blink, mouthW, mouthCurve, '#3B2D2B');
+
+    ctx.restore();
+  }
+
+  function renderScene(t) {
+    ctx.save();
+    ctx.scale(dpr, dpr);
+
+    let sceneTime = t;
+    let veilAlpha = 0;
+    if (t >= 14.15) {
+      if (t < 14.58) {
+        veilAlpha = easeInOut(prog(t, 14.15, 14.58));
+      } else {
+        sceneTime = 0;
+        veilAlpha = 1 - easeInOut(prog(t, 14.58, 14.98));
+      }
+    }
+
+    const world = getWorldState(sceneTime);
+
+    drawRoom();
+    drawServingStand();
+    drawFriendsBehindTable(sceneTime);
+    drawMainTable(world.plateGlows);
+    drawFriendsPawsOverTable(sceneTime);
+
+    const snacks = [
+      { kind: 'grapes',  item: world.grapes },
+      { kind: 'pudding', item: world.pudding },
+      { kind: 'apple',   item: world.apple }
+    ];
+    const resting = [];
+    const active = [];
+    for (let i = 0; i < snacks.length; i++) {
+      if (snacks[i].item.s > 1.01) active.push(snacks[i]);
+      else resting.push(snacks[i]);
+    }
+    for (let i = 0; i < resting.length; i++) {
+      drawSnackWithGlow(resting[i].kind, resting[i].item);
+    }
+    drawPrincess(sceneTime);
+    for (let i = 0; i < active.length; i++) {
+      drawSnackWithGlow(active[i].kind, active[i].item);
+    }
+
+    if (veilAlpha > 0.002) {
+      ctx.save();
+      ctx.globalAlpha = veilAlpha;
+      ctx.fillStyle = '#F7F2E8';
+      ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function resizeCanvas() {
+    const rect = stageFrame.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.max(1, Math.round(STAGE_W * dpr));
+    const targetH = Math.max(1, Math.round(STAGE_H * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    if (rect.width > 0) {
+      renderScene(isPlaying ? currentSec : 0);
+    }
+  }
+
+  function tick(nowMs) {
+    if (!isPlaying) return;
+    const elapsed = (nowMs - startTimeMs) / 1000;
+    if (elapsed >= DURATION) {
+      isPlaying = false;
+      currentSec = 0;
+      rafId = null;
+      renderScene(0);
+      return;
+    }
+    currentSec = elapsed;
+    processAudioCues(currentSec);
+    renderScene(currentSec);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function playFromStart(fromUserGesture) {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    if (fromUserGesture) {
+      unlockAudio();
+    }
+    resetAudioRun();
+    currentSec = 0;
+    isPlaying = true;
+    startTimeMs = performance.now();
+    renderScene(0);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  stageFrame.addEventListener('pointerdown', function (ev) {
+    ev.preventDefault();
+    playFromStart(true);
+  });
+
+  window.addEventListener('keydown', function (ev) {
+    if (ev.key === ' ' || ev.key === 'Enter') {
+      ev.preventDefault();
+      playFromStart(true);
+    }
+  });
+
+  window.addEventListener('resize', resizeCanvas);
+
+  window.addEventListener('load', function () {
+    resizeCanvas();
+    playFromStart(false);
+  });
+})();
+</script>
+</body>
+</html>
