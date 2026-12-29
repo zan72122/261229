@@ -3,8 +3,14 @@
  * - OKLCH -> sRGB mathematical color engine with 10-step binary-search chroma
  *   gamut mapping and strict diffuse albedo ceiling (L <= 0.77; accents <= 0.84)
  * - Tangent-space 3x3 + 2px-macro Sobel normalMap generator + anisotropy
- * - 2048x2048 FBM meadow ground with 24,000 anisotropic grass blades &
- *   irregular polygonal cobblestone lanes (zero circular polka-dot stamps)
+ * - 2048x2048 Multi-Zone Satoyama Ground:
+ *     * Zone A: Packed warm earthen aprons & fine gravel under house eaves/porches
+ *     * Zone B: Moist deep moss & rich dark humus along fences, trees & canal banks
+ *     * Zone C: Wide-dynamic-range domain-warped grass/clover/peeking-soil with 3D rim relief
+ *     * Zone D: 28,000 density-masked anisotropic grass blades + 1,400 angular pebbles + clover/blossoms
+ *     * Irregular 5-7 vertex polygonal cobblestone lanes (zero circular polka-dot stamps)
+ * - 512x512 Hillside Canopy & Mountain Slope PBR Texture Set (micro-AO, Sobel normal, roughness)
+ * - 512x512 4-Quadrant Botanical Flora Atlas (grass blades, clover rosettes, white & pink/yellow blossoms)
  * - 1024x1024 4-quadrant multi-region UV atlases for Architecture, Trees,
  *   Villagers, and Masonry/Cobblestones
  * ============================================================================ */
@@ -21,6 +27,11 @@
 
   function clamp01(v) {
     return v < 0 ? 0 : v > 1 ? 1 : v;
+  }
+
+  function smoothstep(edge0, edge1, x) {
+    const t = clamp01((x - edge0) / (edge1 - edge0 || 1e-6));
+    return t * t * (3 - 2 * t);
   }
 
   function linearToSrgb(c) {
@@ -124,8 +135,8 @@
   function samplePeriodicGrid(grid, u, v) {
     const P = grid.period;
     const d = grid.arr;
-    let gx = (u - Math.floor(u)) * P;
-    let gy = (v - Math.floor(v)) * P;
+    const gx = (u - Math.floor(u)) * P;
+    const gy = (v - Math.floor(v)) * P;
     const x0 = Math.floor(gx) % P;
     const y0 = Math.floor(gy) % P;
     const x1 = (x0 + 1) % P;
@@ -137,21 +148,6 @@
     const r0 = d[y0 * P + x0] * (1 - fx) + d[y0 * P + x1] * fx;
     const r1 = d[y1 * P + x0] * (1 - fx) + d[y1 * P + x1] * fx;
     return r0 * (1 - fy) + r1 * fy;
-  }
-
-  function precomputeAxisTable(size, period) {
-    const i0 = new Int32Array(size);
-    const i1 = new Int32Array(size);
-    const f = new Float32Array(size);
-    for (let i = 0; i < size; i++) {
-      const g = (i / size) * period;
-      const idx0 = Math.floor(g) % period;
-      i0[i] = idx0;
-      i1[i] = (idx0 + 1) % period;
-      const t = g - Math.floor(g);
-      f[i] = t * t * (3 - 2 * t);
-    }
-    return { i0, i1, f };
   }
 
   // Precomputed tileable fine grain noise stamp (128x128)
@@ -252,7 +248,6 @@
 
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
-        // 1px stride 3x3 Sobel
         const tl = lum[idxAt(x - 1, y - 1)];
         const tc = lum[idxAt(x, y - 1)];
         const tr = lum[idxAt(x + 1, y - 1)];
@@ -263,10 +258,8 @@
         const br = lum[idxAt(x + 1, y + 1)];
 
         const dX1 = (tr + 2 * mr + br) - (tl + 2 * ml + bl);
-        // Canvas +Y is UV -V (flipY=true), so dH/dV = top - bottom
         const dV1 = (tl + 2 * tc + tr) - (bl + 2 * bc + br);
 
-        // 2px stride macro Sobel (35% blend)
         const tl2 = lum[idxAt(x - 2, y - 2)];
         const tc2 = lum[idxAt(x, y - 2)];
         const tr2 = lum[idxAt(x + 2, y - 2)];
@@ -410,10 +403,74 @@
     rCtx.fill();
   }
 
+  // Helper: Draw a small angular 4-6 vertex gravel pebble (strictly polygonal, zero circular stamps)
+  function drawAngularPebble(mCtx, bCtx, rCtx, cx, cy, radPx, rot, nVerts, rng, lum, chr, hue) {
+    const tracePoly = (ctx, sc) => {
+      ctx.beginPath();
+      for (let k = 0; k < nVerts; k++) {
+        const ang = rot + (k / nVerts) * Math.PI * 2 + (k % 2 === 0 ? 0.14 : -0.11);
+        const r = radPx * sc * (k % 2 === 0 ? 1.08 : 0.78);
+        const px = cx + Math.cos(ang) * r;
+        const py = cy + Math.sin(ang) * r;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    };
+
+    tracePoly(mCtx, 1.12);
+    mCtx.fillStyle = oklchCss(Math.max(0.18, lum - 0.13), chr * 0.8, hue, 0.88);
+    mCtx.fill();
+
+    tracePoly(mCtx, 0.88);
+    mCtx.fillStyle = oklchCss(lum, chr, hue, 0.95);
+    mCtx.fill();
+
+    const bh = 185 + Math.round(rng() * 40);
+    tracePoly(bCtx, 1.0);
+    bCtx.fillStyle = `rgb(${bh},${bh},${bh})`;
+    bCtx.fill();
+
+    const rv = Math.round((0.50 + rng() * 0.12) * 255);
+    tracePoly(rCtx, 1.0);
+    rCtx.fillStyle = `rgb(${rv},${rv},${rv})`;
+    rCtx.fill();
+  }
+
+  // Static perimeter tree positions matching town_simulation.js for Zone B root moss anchoring
+  const STATIC_PERIMETER_TREE_PTS = [
+    [-14.2, -11.4], [-9.2, -11.8], [-3.8, -11.6], [3.8, -11.7], [9.4, -11.5], [14.2, -11.2],
+    [-14.4, -5.8], [-14.3, 0.4], [-14.1, 6.4],
+    [14.4, -5.6], [14.3, 0.8], [14.0, 6.6],
+    [-8.8, 13.8], [8.8, 13.8],
+    [-11.8, -11.2], [-6.5, -11.9], [6.6, -11.8], [11.9, -11.1],
+    [-14.0, -8.8], [14.0, -8.8],
+    [-13.8, 3.4], [13.8, 3.5],
+    [-12.6, 9.2], [12.6, 9.2],
+    [-4.2, 13.7], [4.2, 13.7]
+  ];
+
+  // Signed distance to road segments for ground texture zone evaluation
+  function signedDistRoads(wx, wz, roads) {
+    let minSdf = 1e6;
+    for (let i = 0; i < roads.length; i++) {
+      const r = roads[i];
+      const vx = r.x2 - r.x1;
+      const vz = r.z2 - r.z1;
+      const lenSq = vx * vx + vz * vz || 1e-6;
+      const t = Math.max(0, Math.min(1, ((wx - r.x1) * vx + (wz - r.z1) * vz) / lenSq));
+      const px = r.x1 + vx * t;
+      const pz = r.z1 + vz * t;
+      const d = Math.hypot(wx - px, wz - pz) - r.w * 0.5;
+      if (d < minSdf) minSdf = d;
+    }
+    return minSdf;
+  }
+
   // -------------------------------------------------------------------------
   // 1. Ground Texture Generator (2048x2048):
-  //    3-Octave Periodic FBM Meadow + 24,000 Anisotropic Grass Blades +
-  //    Irregular Polygonal Cobblestone Lanes & Gravel Shoulders
+  //    4-Zone Location-Aware Satoyama Ground + 28,000 Density-Masked Blades +
+  //    1,400 Angular Gravel Pebbles + Micro Clover/Blossoms + Cobblestone Lanes
   // -------------------------------------------------------------------------
   const groundTexCache = {};
 
@@ -429,7 +486,47 @@
     const { mCtx, bCtx, rCtx } = p;
     const rng = makeRng(104729 + stageId * 131);
 
-    // Precompute 64x64 OKLCH FBM lookup table so 2048x2048 pixel synthesis runs <20ms
+    const roads = (stageLayout && stageLayout.roads) || [
+      { x1: -8.0, z1: 2.2, x2: 7.2, z2: 2.2, w: 3.1 }
+    ];
+    const heroDef = (stageLayout && stageLayout.hero) || { x: -6.2, z: 2.2, rotY: Math.PI * 0.5 };
+    const houseDefs = (stageLayout && stageLayout.houses) || [];
+
+    // Precompute building eave & porch anchors for Zone A (tamped earth aprons)
+    const buildingAnchors = [];
+    {
+      const fx = Math.sin(heroDef.rotY);
+      const fz = Math.cos(heroDef.rotY);
+      buildingAnchors.push({
+        x: heroDef.x,
+        z: heroDef.z,
+        cosR: Math.cos(heroDef.rotY),
+        sinR: Math.sin(heroDef.rotY),
+        rx: 2.35,
+        rz: 2.22,
+        porchX: heroDef.x + fx * 1.85,
+        porchZ: heroDef.z + fz * 1.85,
+        porchR: 1.45
+      });
+    }
+    houseDefs.forEach((hd) => {
+      const fx = Math.sin(hd.rotY);
+      const fz = Math.cos(hd.rotY);
+      buildingAnchors.push({
+        x: hd.x,
+        z: hd.z,
+        cosR: Math.cos(hd.rotY),
+        sinR: Math.sin(hd.rotY),
+        rx: 1.98,
+        rz: 1.88,
+        porchX: hd.x + fx * 1.68,
+        porchZ: hd.z + fz * 1.68,
+        porchR: 1.35
+      });
+    });
+
+    // Precompute 64x64 Zone C Grass/Clover/Peeking-Earth LUT with 3D sod-rim height step
+    // sunT: 0 = deep shaded turf oklch(0.25, 0.088, 146) -> 0.5 = mid grass oklch(0.38, 0.112, 136) -> 1 = sunlit clover grass oklch(0.50, 0.128, 123)
     const LUT_N = 64;
     const lutR = new Uint8Array(LUT_N * LUT_N);
     const lutG = new Uint8Array(LUT_N * LUT_N);
@@ -438,23 +535,41 @@
     const lutRough = new Uint8Array(LUT_N * LUT_N);
 
     for (let j = 0; j < LUT_N; j++) {
-      const soilT = j / (LUT_N - 1); // 0 = lush grass/moss, 1 = peeking damp earth
+      const soilT = j / (LUT_N - 1);
       for (let i = 0; i < LUT_N; i++) {
-        const sunT = i / (LUT_N - 1); // 0 = moist deep moss, 1 = sunlit young grass
-        // Interpolate moss oklch(0.33, 0.095, 144) <-> sunlit grass oklch(0.47, 0.115, 132)
-        let L = 0.33 + sunT * 0.14;
-        let C = 0.095 + sunT * 0.020;
-        let h = 144 - sunT * 12;
-        let rough = 0.94 - sunT * 0.07; // 0.87..0.94
+        const sunT = i / (LUT_N - 1);
+        let L, C, h;
+        if (sunT < 0.5) {
+          const k0 = sunT * 2.0;
+          L = 0.25 + k0 * 0.13;
+          C = 0.088 + k0 * 0.024;
+          h = 146 - k0 * 10;
+        } else {
+          const k1 = (sunT - 0.5) * 2.0;
+          L = 0.38 + k1 * 0.12;
+          C = 0.112 + k1 * 0.016;
+          h = 136 - k1 * 13;
+        }
+        let rough = 0.93 - sunT * 0.08;
+        let heightVal = 104 + sunT * 36; // 104..140
 
-        // Blend peeking earth oklch(0.38, 0.065, 72) where soilPatch activates
-        const earthMix = Math.max(0, (soilT - 0.58) / 0.42);
-        const eSmooth = earthMix * earthMix * (3 - 2 * earthMix) * 0.78;
-        if (eSmooth > 0) {
-          L = L * (1 - eSmooth) + 0.38 * eSmooth;
+        // Irregular peeking-soil patches (~14% area where soilT > 0.63) with crisp sod-edge bump step (144 -> 68)
+        let eSmooth = 0;
+        if (soilT > 0.57 && soilT <= 0.65) {
+          // Raised grassy sod lip bordering the bare soil depression
+          const rimT = Math.sin(((soilT - 0.57) / 0.08) * Math.PI);
+          heightVal += rimT * 14;
+          L = Math.max(0.22, L - rimT * 0.025);
+        }
+        if (soilT > 0.62) {
+          const earthMix = Math.min(1, (soilT - 0.62) / 0.22);
+          eSmooth = earthMix * earthMix * (3 - 2 * earthMix);
+          const soilL = 0.34 + sunT * 0.07; // 0.34..0.41
+          L = L * (1 - eSmooth) + soilL * eSmooth;
           C = C * (1 - eSmooth) + 0.065 * eSmooth;
-          h = h * (1 - eSmooth) + 72 * eSmooth;
+          h = h * (1 - eSmooth) + 66 * eSmooth;
           rough = rough * (1 - eSmooth) + 0.72 * eSmooth;
+          heightVal = heightVal * (1 - eSmooth) + 68 * eSmooth;
         }
 
         const rgb = oklchToRgb(L, C, h);
@@ -462,23 +577,135 @@
         lutR[k] = rgb.r;
         lutG[k] = rgb.g;
         lutB[k] = rgb.b;
-        lutH[k] = Math.round(98 + sunT * 38 - eSmooth * 26);
+        lutH[k] = Math.max(30, Math.min(245, Math.round(heightVal)));
         lutRough[k] = Math.round(clamp01(rough) * 255);
       }
     }
 
-    // 3-octave periodic Value/Perlin FBM grids (periods 4, 11, 29)
-    const g4 = makePeriodicGrid(4, 4101 + stageId * 7);
-    const g11 = makePeriodicGrid(11, 11027 + stageId * 13);
-    const g29 = makePeriodicGrid(29, 29053 + stageId * 19);
-    const s7 = makePeriodicGrid(7, 7043 + stageId * 23);
-    const s19 = makePeriodicGrid(19, 19081 + stageId * 29);
+    // Precompute 32-step Zone A (warm tamped earth apron) and Zone B (moist deep moss & dark humus) ramps
+    const earthRampR = new Uint8Array(32), earthRampG = new Uint8Array(32), earthRampB = new Uint8Array(32);
+    const mossRampR = new Uint8Array(32), mossRampG = new Uint8Array(32), mossRampB = new Uint8Array(32);
+    for (let i = 0; i < 32; i++) {
+      const t = i / 31;
+      const eRgb = oklchToRgb(0.35 + t * 0.08, 0.064, 68 + t * 8); // L=0.35..0.43, C=0.064, h=68..76
+      earthRampR[i] = eRgb.r; earthRampG[i] = eRgb.g; earthRampB[i] = eRgb.b;
 
-    const ax4 = precomputeAxisTable(S, 4);
-    const ax11 = precomputeAxisTable(S, 11);
-    const ax29 = precomputeAxisTable(S, 29);
-    const ax7 = precomputeAxisTable(S, 7);
-    const ax19 = precomputeAxisTable(S, 19);
+      const mRgb = oklchToRgb(0.21 + t * 0.08, 0.082 + t * 0.016, 142 + (1 - t) * 8); // L=0.21..0.29, C=0.082..0.098, h=142..150
+      mossRampR[i] = mRgb.r; mossRampG[i] = mRgb.g; mossRampB[i] = mRgb.b;
+    }
+
+    // Periodic grids (periods 3, 8, 19, 43) + domain-warp grids
+    const g3 = makePeriodicGrid(3, 3109 + stageId * 11);
+    const g8 = makePeriodicGrid(8, 8117 + stageId * 17);
+    const g19 = makePeriodicGrid(19, 19139 + stageId * 23);
+    const g43 = makePeriodicGrid(43, 43151 + stageId * 31);
+    const w5 = makePeriodicGrid(5, 5227 + stageId * 19);
+    const w13 = makePeriodicGrid(13, 13259 + stageId * 29);
+    const s9 = makePeriodicGrid(9, 9311 + stageId * 37);
+    const s23 = makePeriodicGrid(23, 23333 + stageId * 41);
+
+    // Precompute domain-warped FBM Sun, Soil & MicroGrain on a 513x513 grid for <120ms synthesis
+    const NG = 512;
+    const fbmSunGrid = new Float32Array((NG + 1) * (NG + 1));
+    const fbmSoilGrid = new Float32Array((NG + 1) * (NG + 1));
+    const microGrid = new Float32Array((NG + 1) * (NG + 1));
+    for (let ny = 0; ny <= NG; ny++) {
+      const nv = ny / NG;
+      for (let nx = 0; nx <= NG; nx++) {
+        const nu = nx / NG;
+        const warpU = (samplePeriodicGrid(w5, nu, nv) - 0.5) * 0.055 + (samplePeriodicGrid(w13, nu, nv) - 0.5) * 0.022;
+        const warpV = (samplePeriodicGrid(w5, nu + 0.37, nv + 0.61) - 0.5) * 0.055 + (samplePeriodicGrid(w13, nu + 0.19, nv + 0.43) - 0.5) * 0.022;
+        const wu = nu + warpU;
+        const wv = nv + warpV;
+        const rawSun =
+          samplePeriodicGrid(g3, wu, wv) * 0.38 +
+          samplePeriodicGrid(g8, wu, wv) * 0.30 +
+          samplePeriodicGrid(g19, wu, wv) * 0.20 +
+          samplePeriodicGrid(g43, nu, nv) * 0.12;
+        const kIdx = ny * (NG + 1) + nx;
+        fbmSunGrid[kIdx] = smoothstep(0.19, 0.81, rawSun);
+        fbmSoilGrid[kIdx] = clamp01(
+          samplePeriodicGrid(s9, wu + 0.23, wv + 0.47) * 0.60 +
+          samplePeriodicGrid(s23, nu * 1.1, nv * 1.1) * 0.40
+        );
+        microGrid[kIdx] = samplePeriodicGrid(g43, nu * 2.0, nv * 2.0);
+      }
+    }
+
+    // Evaluate spatial Zone A (earthMask), Zone B (mossMask), and Zone D grass density on a 257x257 grid
+    // and bilinearly interpolate across 2048x2048 for fast (<35ms) organic spatial zoning
+    const ZG = 256;
+    const earthGrid = new Float32Array((ZG + 1) * (ZG + 1));
+    const mossGrid = new Float32Array((ZG + 1) * (ZG + 1));
+    const roadDistGrid = new Float32Array((ZG + 1) * (ZG + 1));
+
+    for (let gy = 0; gy <= ZG; gy++) {
+      const v = gy / ZG;
+      const wz = -14.0 + v * 28.0;
+      for (let gx = 0; gx <= ZG; gx++) {
+        const u = gx / ZG;
+        const wx = -16.0 + u * 32.0;
+
+        // Keep outer meadow sub-patch [u: 0.0..0.18, v: 0.0..0.18] (top-left canvas -> UV v: 0.82..1.0) pure grass!
+        // Note: Canvas y=0 corresponds to UV v=1.0, so top-left (u < 0.16, v < 0.16) is wx in [-16..-10.9], wz in [-14..-9.5].
+        const inPureMeadowPatch = (u <= 0.22 && v <= 0.19) || (u >= 0.58 && u <= 0.88 && v <= 0.19);
+
+        const nJitter = (samplePeriodicGrid(g19, u * 1.3, v * 1.3) - 0.5) * 0.55;
+        const rSdf = signedDistRoads(wx, wz, roads);
+        roadDistGrid[gy * (ZG + 1) + gx] = rSdf;
+
+        // Zone A: Under-eave earthen aprons & porch thresholds
+        let eMask = 0;
+        if (!inPureMeadowPatch) {
+          for (let b = 0; b < buildingAnchors.length; b++) {
+            const ba = buildingAnchors[b];
+            const dx = wx - ba.x;
+            const dz = wz - ba.z;
+            const lx = dx * ba.cosR - dz * ba.sinR;
+            const lz = dx * ba.sinR + dz * ba.cosR;
+            const ellD = Math.hypot(lx / ba.rx, lz / ba.rz) + nJitter * 0.22;
+            const m1 = 1.0 - smoothstep(0.68, 1.12, ellD);
+            const pD = Math.hypot(wx - ba.porchX, wz - ba.porchZ) / ba.porchR + nJitter * 0.20;
+            const m2 = 1.0 - smoothstep(0.50, 1.08, pD);
+            eMask = Math.max(eMask, m1, m2 * 0.92);
+          }
+        }
+
+        // Zone B: Moist deep moss & humus along north fence (z=-10.2), east/west fences (|x|=12.9),
+        // south canal bank (z=9.0..10.1), and static perimeter tree roots
+        let mMask = 0;
+        if (!inPureMeadowPatch) {
+          // North fence band (excluding center gate |x|<1.8)
+          if (Math.abs(wx) > 1.55 && Math.abs(wx) < 13.4) {
+            const dNF = Math.abs(wz - (-10.15)) + nJitter * 0.42;
+            mMask = Math.max(mMask, (1.0 - smoothstep(0.35, 1.85, dNF)) * 0.88);
+          }
+          // East & West fence bands (|z| in 3.3..9.8)
+          if (Math.abs(wz) > 3.2 && wz > -10.2 && wz < 9.5) {
+            const dEF = Math.abs(Math.abs(wx) - 12.85) + nJitter * 0.42;
+            mMask = Math.max(mMask, (1.0 - smoothstep(0.35, 1.75, dEF)) * 0.86);
+          }
+          // South canal moist bank (z = 8.4..10.3)
+          if (wz > 7.9 && wz < 10.6 && Math.abs(wx) > 1.45) {
+            const dCB = Math.abs(wz - 9.55) + nJitter * 0.36;
+            mMask = Math.max(mMask, (1.0 - smoothstep(0.35, 1.55, dCB)) * 0.92);
+          }
+          // Perimeter tree root humus circles
+          for (let t = 0; t < STATIC_PERIMETER_TREE_PTS.length; t++) {
+            const tp = STATIC_PERIMETER_TREE_PTS[t];
+            const dT = Math.hypot(wx - tp[0], wz - tp[1]) + nJitter * 0.35;
+            if (dT < 2.2) {
+              mMask = Math.max(mMask, (1.0 - smoothstep(0.55, 1.95, dT)) * 0.90);
+            }
+          }
+          // Suppress moss directly on packed porch earth
+          mMask *= (1.0 - eMask * 0.75);
+        }
+
+        earthGrid[gy * (ZG + 1) + gx] = clamp01(eMask);
+        mossGrid[gy * (ZG + 1) + gx] = clamp01(mMask);
+      }
+    }
 
     const mImg = mCtx.createImageData(S, S);
     const bImg = bCtx.createImageData(S, S);
@@ -487,63 +714,110 @@
     const bD = bImg.data;
     const rD = rImg.data;
 
+    // Coarse 512x512 grass blade density map for Zone D (0..1)
+    const DENS_SZ = 512;
+    const bladeDensity = new Float32Array(DENS_SZ * DENS_SZ);
+
     for (let y = 0; y < S; y++) {
-      const y4_0 = ax4.i0[y] * 4, y4_1 = ax4.i1[y] * 4, fy4 = ax4.f[y];
-      const y11_0 = ax11.i0[y] * 11, y11_1 = ax11.i1[y] * 11, fy11 = ax11.f[y];
-      const y29_0 = ax29.i0[y] * 29, y29_1 = ax29.i1[y] * 29, fy29 = ax29.f[y];
-      const y7_0 = ax7.i0[y] * 7, y7_1 = ax7.i1[y] * 7, fy7 = ax7.f[y];
-      const y19_0 = ax19.i0[y] * 19, y19_1 = ax19.i1[y] * 19, fy19 = ax19.f[y];
+      const v = y / S;
+      const gyF = v * ZG;
+      const gy0 = Math.min(ZG - 1, gyF | 0);
+      const fyZ = gyF - gy0;
+      const rowZ0 = gy0 * (ZG + 1);
+      const rowZ1 = (gy0 + 1) * (ZG + 1);
+
+      const nyF = v * NG;
+      const ny0 = Math.min(NG - 1, nyF | 0);
+      const fyN = nyF - ny0;
+      const rowN0 = ny0 * (NG + 1);
+      const rowN1 = (ny0 + 1) * (NG + 1);
 
       for (let x = 0; x < S; x++) {
-        const x4_0 = ax4.i0[x], x4_1 = ax4.i1[x], fx4 = ax4.f[x];
-        const v4 =
-          (g4.arr[y4_0 + x4_0] * (1 - fx4) + g4.arr[y4_0 + x4_1] * fx4) * (1 - fy4) +
-          (g4.arr[y4_1 + x4_0] * (1 - fx4) + g4.arr[y4_1 + x4_1] * fx4) * fy4;
+        const u = x / S;
+        const nxF = u * NG;
+        const nx0 = Math.min(NG - 1, nxF | 0);
+        const fxN = nxF - nx0;
 
-        const x11_0 = ax11.i0[x], x11_1 = ax11.i1[x], fx11 = ax11.f[x];
-        const v11 =
-          (g11.arr[y11_0 + x11_0] * (1 - fx11) + g11.arr[y11_0 + x11_1] * fx11) * (1 - fy11) +
-          (g11.arr[y11_1 + x11_0] * (1 - fx11) + g11.arr[y11_1 + x11_1] * fx11) * fy11;
-
-        const x29_0 = ax29.i0[x], x29_1 = ax29.i1[x], fx29 = ax29.f[x];
-        const v29 =
-          (g29.arr[y29_0 + x29_0] * (1 - fx29) + g29.arr[y29_0 + x29_1] * fx29) * (1 - fy29) +
-          (g29.arr[y29_1 + x29_0] * (1 - fx29) + g29.arr[y29_1 + x29_1] * fx29) * fy29;
-
-        const x7_0 = ax7.i0[x], x7_1 = ax7.i1[x], fx7 = ax7.f[x];
-        const vs7 =
-          (s7.arr[y7_0 + x7_0] * (1 - fx7) + s7.arr[y7_0 + x7_1] * fx7) * (1 - fy7) +
-          (s7.arr[y7_1 + x7_0] * (1 - fx7) + s7.arr[y7_1 + x7_1] * fx7) * fy7;
-
-        const x19_0 = ax19.i0[x], x19_1 = ax19.i1[x], fx19 = ax19.f[x];
-        const vs19 =
-          (s19.arr[y19_0 + x19_0] * (1 - fx19) + s19.arr[y19_0 + x19_1] * fx19) * (1 - fy19) +
-          (s19.arr[y19_1 + x19_0] * (1 - fx19) + s19.arr[y19_1 + x19_1] * fx19) * fy19;
-
-        const fbmSun = clamp01(v4 * 0.50 + v11 * 0.32 + v29 * 0.18);
-        const fbmSoil = clamp01(vs7 * 0.62 + vs19 * 0.38);
+        const fbmSun =
+          (fbmSunGrid[rowN0 + nx0] * (1 - fxN) + fbmSunGrid[rowN0 + nx0 + 1] * fxN) * (1 - fyN) +
+          (fbmSunGrid[rowN1 + nx0] * (1 - fxN) + fbmSunGrid[rowN1 + nx0 + 1] * fxN) * fyN;
+        const fbmSoil =
+          (fbmSoilGrid[rowN0 + nx0] * (1 - fxN) + fbmSoilGrid[rowN0 + nx0 + 1] * fxN) * (1 - fyN) +
+          (fbmSoilGrid[rowN1 + nx0] * (1 - fxN) + fbmSoilGrid[rowN1 + nx0 + 1] * fxN) * fyN;
 
         const iSun = Math.min(LUT_N - 1, (fbmSun * (LUT_N - 1)) | 0);
         const iSoil = Math.min(LUT_N - 1, (fbmSoil * (LUT_N - 1)) | 0);
         const k = iSoil * LUT_N + iSun;
 
+        let cr = lutR[k];
+        let cg = lutG[k];
+        let cb = lutB[k];
+        let hv = lutH[k];
+        let rv = lutRough[k];
+
+        // Bilinear sample Zone A (earthMask) & Zone B (mossMask)
+        const gxF = u * ZG;
+        const gx0 = Math.min(ZG - 1, gxF | 0);
+        const fxZ = gxF - gx0;
+
+        const eVal =
+          (earthGrid[rowZ0 + gx0] * (1 - fxZ) + earthGrid[rowZ0 + gx0 + 1] * fxZ) * (1 - fyZ) +
+          (earthGrid[rowZ1 + gx0] * (1 - fxZ) + earthGrid[rowZ1 + gx0 + 1] * fxZ) * fyZ;
+        const mVal =
+          (mossGrid[rowZ0 + gx0] * (1 - fxZ) + mossGrid[rowZ0 + gx0 + 1] * fxZ) * (1 - fyZ) +
+          (mossGrid[rowZ1 + gx0] * (1 - fxZ) + mossGrid[rowZ1 + gx0 + 1] * fxZ) * fyZ;
+
+        const microGrain =
+          (microGrid[rowN0 + nx0] * (1 - fxN) + microGrid[rowN0 + nx0 + 1] * fxN) * (1 - fyN) +
+          (microGrid[rowN1 + nx0] * (1 - fxN) + microGrid[rowN1 + nx0 + 1] * fxN) * fyN;
+
+        // Blend Zone B: Moist deep moss & black humus along fences, trees & canal
+        if (mVal > 0.01) {
+          const mi = Math.min(31, ((fbmSun * 0.55 + microGrain * 0.45) * 31) | 0);
+          const mH = 90 + microGrain * 34;
+          const mRough = Math.round((0.56 + microGrain * 0.14) * 255);
+          cr = Math.round(cr * (1 - mVal) + mossRampR[mi] * mVal);
+          cg = Math.round(cg * (1 - mVal) + mossRampG[mi] * mVal);
+          cb = Math.round(cb * (1 - mVal) + mossRampB[mi] * mVal);
+          hv = Math.round(hv * (1 - mVal) + mH * mVal);
+          rv = Math.round(rv * (1 - mVal) + mRough * mVal);
+        }
+
+        // Blend Zone A: Warm tamped earthen apron under house eaves & porch steps
+        if (eVal > 0.01) {
+          const ei = Math.min(31, ((fbmSun * 0.45 + microGrain * 0.55) * 31) | 0);
+          const eH = 74 + microGrain * 18;
+          const eRough = Math.round((0.68 + microGrain * 0.08) * 255);
+          cr = Math.round(cr * (1 - eVal) + earthRampR[ei] * eVal);
+          cg = Math.round(cg * (1 - eVal) + earthRampG[ei] * eVal);
+          cb = Math.round(cb * (1 - eVal) + earthRampB[ei] * eVal);
+          hv = Math.round(hv * (1 - eVal) + eH * eVal);
+          rv = Math.round(rv * (1 - eVal) + eRough * eVal);
+        }
+
         const idx = (y * S + x) * 4;
-        mD[idx] = lutR[k];
-        mD[idx + 1] = lutG[k];
-        mD[idx + 2] = lutB[k];
+        mD[idx] = cr;
+        mD[idx + 1] = cg;
+        mD[idx + 2] = cb;
         mD[idx + 3] = 255;
 
-        const hv = lutH[k];
         bD[idx] = hv;
         bD[idx + 1] = hv;
         bD[idx + 2] = hv;
         bD[idx + 3] = 255;
 
-        const rv = lutRough[k];
         rD[idx] = rv;
         rD[idx + 1] = rv;
         rD[idx + 2] = rv;
         rD[idx + 3] = 255;
+
+        if ((x & 3) === 0 && (y & 3) === 0) {
+          const soilBare = fbmSoil > 0.65 ? smoothstep(0.65, 0.84, fbmSoil) : 0.0;
+          let dens = 0.42 + fbmSun * 0.54 + mVal * 0.24;
+          dens *= (1.0 - soilBare * 0.90);
+          dens *= (1.0 - eVal * 0.91);
+          bladeDensity[(y >> 2) * DENS_SZ + (x >> 2)] = Math.max(0.05, Math.min(1.25, dens));
+        }
       }
     }
 
@@ -551,13 +825,12 @@
     bCtx.putImageData(bImg, 0, 0);
     rCtx.putImageData(rImg, 0, 0);
 
-    // 24,000 Anisotropic Grass Blade Strokes (length 5..13px, width 1.0..2.2px,
-    // wind angle -18 deg +/- 22 deg, root L=0.20 -> tip L=0.55)
-    const TOTAL_BLADES = 24000;
-    const BUCKETS = 24;
+    // Zone D1: 28,000 Density-Masked Anisotropic Grass Blade Strokes
+    const TOTAL_BLADES = 28000;
+    const BUCKETS = 28;
     const BLADES_PER_BUCKET = TOTAL_BLADES / BUCKETS;
     const baseWindRad = (-18 * Math.PI) / 180;
-    const spreadRad = (22 * Math.PI) / 180;
+    const spreadRad = (24 * Math.PI) / 180;
 
     mCtx.lineCap = 'round';
     bCtx.lineCap = 'round';
@@ -565,30 +838,36 @@
     for (let b = 0; b < BUCKETS; b++) {
       const frac = b / (BUCKETS - 1);
       const lw = 1.0 + (b % 4) * 0.38;
-      const hue = 127 + (b % 5) * 4.5;
-      const rootColor = oklchCss(0.20 + frac * 0.07, 0.085, hue + 8, 0.72);
-      const tipColor = oklchCss(0.42 + frac * 0.13, 0.118, hue, 0.84);
+      const hue = 124 + (b % 6) * 4.2;
+      const rootColor = oklchCss(0.18 + frac * 0.08, 0.088, hue + 9, 0.76);
+      const tipColor = oklchCss(0.39 + frac * 0.15, 0.122, hue, 0.86);
 
       mCtx.beginPath();
       bCtx.beginPath();
       const tips = [];
 
-      for (let i = 0; i < BLADES_PER_BUCKET; i++) {
+      let accepted = 0;
+      let tries = 0;
+      while (accepted < BLADES_PER_BUCKET && tries < BLADES_PER_BUCKET * 3) {
+        tries++;
         const x0 = rng() * S;
         const y0 = rng() * S;
-        const len = 5 + rng() * 8; // 5..13px
+        const dIdx = (((y0 | 0) >> 2) % DENS_SZ) * DENS_SZ + (((x0 | 0) >> 2) % DENS_SZ);
+        const dens = bladeDensity[dIdx];
+        if (rng() > dens) continue;
+        accepted++;
+
+        const len = (4.5 + rng() * 8.5) * (0.72 + dens * 0.42);
         const ang = baseWindRad - Math.PI * 0.5 + (rng() * 2 - 1) * spreadRad;
-        const bend = (0.18 + rng() * 0.25) * len;
+        const bend = (0.18 + rng() * 0.26) * len;
         const mx = x0 + Math.cos(ang) * len * 0.5;
         const my = y0 + Math.sin(ang) * len * 0.5;
         const x1 = x0 + Math.cos(ang + 0.22) * len + bend * 0.35;
         const y1 = y0 + Math.sin(ang + 0.22) * len;
 
-        // Root half
         mCtx.moveTo(x0, y0);
         mCtx.lineTo(mx, my);
 
-        // Full blade height stroke for Sobel normal map
         bCtx.moveTo(x0, y0);
         bCtx.quadraticCurveTo(mx, my, x1, y1);
 
@@ -608,10 +887,63 @@
       mCtx.lineWidth = lw * 0.88;
       mCtx.stroke();
 
-      const bh = 148 + Math.round(frac * 54);
-      bCtx.strokeStyle = `rgba(${bh},${bh},${bh},0.62)`;
+      const bh = 148 + Math.round(frac * 58);
+      bCtx.strokeStyle = `rgba(${bh},${bh},${bh},0.64)`;
       bCtx.lineWidth = lw;
       bCtx.stroke();
+    }
+
+    // Zone D2: Micro 3-leaf Clover clusters & subtle Spring White/Dandelion flower specks in lush grass zones
+    for (let c = 0; c < 1850; c++) {
+      const cx = rng() * S;
+      const cy = rng() * S;
+      const dIdx = (((cy | 0) >> 2) % DENS_SZ) * DENS_SZ + (((cx | 0) >> 2) % DENS_SZ);
+      const dens = bladeDensity[dIdx];
+      if (dens < 0.72) continue;
+
+      const rot0 = rng() * Math.PI * 2;
+      const leafR = 1.6 + rng() * 1.3;
+      const cLum = 0.36 + rng() * 0.14;
+      mCtx.fillStyle = oklchCss(cLum, 0.118, 128 + rng() * 12, 0.88);
+      bCtx.fillStyle = 'rgba(176,176,176,0.7)';
+      for (let lf = 0; lf < 3; lf++) {
+        const a = rot0 + lf * ((Math.PI * 2) / 3);
+        const lx = cx + Math.cos(a) * (leafR * 0.95);
+        const ly = cy + Math.sin(a) * (leafR * 0.95);
+        mCtx.beginPath();
+        mCtx.moveTo(cx, cy);
+        mCtx.lineTo(lx + Math.cos(a + 0.55) * leafR, ly + Math.sin(a + 0.55) * leafR);
+        mCtx.lineTo(lx + Math.cos(a) * leafR * 1.25, ly + Math.sin(a) * leafR * 1.25);
+        mCtx.lineTo(lx + Math.cos(a - 0.55) * leafR, ly + Math.sin(a - 0.55) * leafR);
+        mCtx.closePath();
+        mCtx.fill();
+        bCtx.fillRect(lx - 1, ly - 1, 2.2, 2.2);
+      }
+
+      // 1 in 6 lush clover patches gets a tiny 5-petal white clover or dandelion blossom speck (diameter 2.5..4.5px)
+      if (c % 6 === 0) {
+        const isDandelion = c % 18 === 0;
+        const fR = 1.3 + rng() * 0.95; // radius 1.3..2.25 -> diameter 2.6..4.5px
+        const fx = cx + (rng() - 0.5) * 6;
+        const fy = cy + (rng() - 0.5) * 6;
+        mCtx.fillStyle = isDandelion
+          ? oklchCss(0.71, 0.135, 84, 0.92)
+          : oklchCss(0.76, 0.030, 88, 0.90);
+        mCtx.beginPath();
+        for (let pt = 0; pt < 5; pt++) {
+          const pa = rot0 + (pt / 5) * Math.PI * 2;
+          const rOut = fR;
+          const rIn = fR * 0.48;
+          const paMid = pa + Math.PI / 5;
+          if (pt === 0) mCtx.moveTo(fx + Math.cos(pa) * rOut, fy + Math.sin(pa) * rOut);
+          else mCtx.lineTo(fx + Math.cos(pa) * rOut, fy + Math.sin(pa) * rOut);
+          mCtx.lineTo(fx + Math.cos(paMid) * rIn, fy + Math.sin(paMid) * rIn);
+        }
+        mCtx.closePath();
+        mCtx.fill();
+        bCtx.fillStyle = 'rgb(208,208,208)';
+        bCtx.fill();
+      }
     }
 
     // World [-16..16] x [-14..14] mapped onto UV [0..1]
@@ -622,18 +954,14 @@
       };
     }
 
-    const roads = (stageLayout && stageLayout.roads) || [
-      { x1: -8.0, z1: 2.2, x2: 7.2, z2: 2.2, w: 3.1 }
-    ];
-
-    // Pass 1: Earth & pebble road shoulders (width + 0.64m = 0.32m per side)
+    // Pass 1: Earth & pebble road shoulders (width + 0.68m = 0.34m per side)
     roads.forEach((rd) => {
       const a = worldToPx(rd.x1, rd.z1);
       const b = worldToPx(rd.x2, rd.z2);
       const pw = (rd.w / 32) * S;
-      const shoulderPx = (0.32 / 32) * S * 2;
+      const shoulderPx = (0.34 / 32) * S * 2;
 
-      mCtx.strokeStyle = oklchCss(0.34, 0.055, 70, 0.85);
+      mCtx.strokeStyle = oklchCss(0.34, 0.058, 70, 0.86);
       mCtx.lineWidth = pw + shoulderPx;
       mCtx.lineCap = 'round';
       mCtx.beginPath();
@@ -641,14 +969,53 @@
       mCtx.lineTo(b.px, b.py);
       mCtx.stroke();
 
-      rCtx.strokeStyle = 'rgb(212,212,212)';
+      rCtx.strokeStyle = 'rgb(198,198,198)';
       rCtx.lineWidth = pw + shoulderPx;
       rCtx.lineCap = 'round';
       rCtx.beginPath();
+      mCtx.moveTo(a.px, a.py);
       rCtx.moveTo(a.px, a.py);
       rCtx.lineTo(b.px, b.py);
       rCtx.stroke();
     });
+
+    // Zone D3: ~1,400 Angular 4-6 Sided Small Gravel Pebbles (3..7px diameter) along road shoulders & house aprons
+    let placedPebbles = 0;
+    let pebbleAttempts = 0;
+    while (placedPebbles < 1420 && pebbleAttempts < 7500) {
+      pebbleAttempts++;
+      let wx, wz;
+      if (pebbleAttempts % 3 !== 0) {
+        // Road shoulder band (0.15m .. 0.75m outside road edge)
+        const rd = roads[pebbleAttempts % roads.length];
+        const t = rng();
+        const side = rng() > 0.5 ? 1 : -1;
+        const dx = rd.x2 - rd.x1;
+        const dz = rd.z2 - rd.z1;
+        const len = Math.hypot(dx, dz) || 1;
+        const off = rd.w * 0.5 + 0.14 + rng() * 0.62;
+        wx = rd.x1 + dx * t + (-dz / len) * side * off;
+        wz = rd.z1 + dz * t + (dx / len) * side * off;
+        if (signedDistRoads(wx, wz, roads) < 0.08) continue;
+      } else {
+        // House under-eave & porch apron gravel
+        const ba = buildingAnchors[pebbleAttempts % buildingAnchors.length];
+        const ang = rng() * Math.PI * 2;
+        const rad = 1.05 + rng() * 1.15;
+        wx = ba.x + Math.cos(ang) * rad * 1.08;
+        wz = ba.z + Math.sin(ang) * rad;
+      }
+      if (Math.abs(wx) > 14.8 || wz < -9.4 || wz > 9.8) continue;
+      const pt = worldToPx(wx, wz);
+      const diam = 3.0 + rng() * 4.0; // 3..7px
+      const nVerts = 4 + ((rng() * 3) | 0); // 4..6 angular vertices
+      const lum = 0.42 + rng() * 0.15;
+      const hue = 65 + rng() * 30;
+      const chr = 0.020 + rng() * 0.018;
+      drawAngularPebble(mCtx, bCtx, rCtx, pt.px, pt.py, diam * 0.5, rng() * Math.PI * 2, nVerts, rng, lum, chr, hue);
+      placedPebbles++;
+    }
+    void roadDistGrid;
 
     // Pass 2: Packed dark-brown mortar roadbed (oklch(0.24, 0.045, 68), height 45, roughness 0.95)
     roads.forEach((rd) => {
@@ -682,7 +1049,6 @@
     });
 
     // Pass 3: Irregular Voronoi-jittered 5-7 sided polygonal cobblestones
-    // (long axis 11..24px, short axis 8..17px, L=0.39..0.57, hue=56..96)
     const placedCenters = [];
     roads.forEach((rd) => {
       const a = worldToPx(rd.x1, rd.z1);
@@ -709,7 +1075,6 @@
           const cx = a.px + ux * jT + nx * jS;
           const cy = a.py + uy * jT + ny * jS;
 
-          // Skip overlapping stones at road intersections
           let tooClose = false;
           for (let q = placedCenters.length - 1; q >= 0 && q >= placedCenters.length - 260; q -= 2) {
             const ddx = placedCenters[q] - cx;
@@ -722,10 +1087,10 @@
           if (tooClose) continue;
           placedCenters.push(cx, cy);
 
-          const major = (11 + rng() * 13) * 0.52; // radius for 11..24px diameter
-          const minor = (8 + rng() * 9) * 0.52;   // radius for 8..17px diameter
+          const major = (11 + rng() * 13) * 0.52;
+          const minor = (8 + rng() * 9) * 0.52;
           const rot = rng() * Math.PI * 2;
-          const nVerts = 5 + ((rng() * 3) | 0); // 5..7 vertices
+          const nVerts = 5 + ((rng() * 3) | 0);
           const lum = 0.39 + rng() * 0.18;
           const hue = 56 + rng() * 40;
           const chr = 0.024 + rng() * 0.032;
@@ -737,21 +1102,120 @@
     overlayNoise(mCtx, S, 0.08, 'overlay');
     overlayNoise(bCtx, S, 0.10, 'overlay');
 
-    const texSet = finalizeTextureSet(p, 1, 1, 1.9, false);
+    const texSet = finalizeTextureSet(p, 1, 1, 1.95, false);
     groundTexCache[cacheKey] = texSet;
     return texSet;
   }
 
   // -------------------------------------------------------------------------
+  // 1b. Satoyama Hillside Canopy & Slope Micro-Relief PBR Texture Set (512x512)
+  //     - Periodic multi-octave FBM (periods 6, 15, 34) + ~900 crown clumps
+  //     - High-value micro-AO & hue-flutter albedo (sRGB ~196..250) so Linear
+  //       OKLCH vertex colors remain pure while gaining rich tree-crown relief
+  // -------------------------------------------------------------------------
+  function generateHillsideCanopyTextureSet(size) {
+    const S = size || 512;
+    const p = makeCanvasPair(S);
+    const { mCtx, bCtx, rCtx } = p;
+    const rng = makeRng(774109);
+
+    const g6 = makePeriodicGrid(6, 6103);
+    const g15 = makePeriodicGrid(15, 15217);
+    const g34 = makePeriodicGrid(34, 34301);
+
+    const mImg = mCtx.createImageData(S, S);
+    const bImg = bCtx.createImageData(S, S);
+    const rImg = rCtx.createImageData(S, S);
+    const mD = mImg.data;
+    const bD = bImg.data;
+    const rD = rImg.data;
+
+    for (let y = 0; y < S; y++) {
+      const v = y / S;
+      for (let x = 0; x < S; x++) {
+        const u = x / S;
+        const fbm =
+          samplePeriodicGrid(g6, u, v) * 0.44 +
+          samplePeriodicGrid(g15, u, v) * 0.34 +
+          samplePeriodicGrid(g34, u, v) * 0.22;
+        const cVal = smoothstep(0.16, 0.84, fbm);
+
+        // Neutral-warm-green micro-AO modulation (sRGB 196..248 -> ~0.77..0.97)
+        const baseV = 196 + cVal * 52;
+        const warmShift = (samplePeriodicGrid(g15, u + 0.41, v + 0.23) - 0.5) * 12;
+        const idx = (y * S + x) * 4;
+        mD[idx] = Math.max(182, Math.min(252, Math.round(baseV + warmShift * 0.6)));
+        mD[idx + 1] = Math.max(188, Math.min(254, Math.round(baseV + 3)));
+        mD[idx + 2] = Math.max(176, Math.min(248, Math.round(baseV - warmShift * 0.7)));
+        mD[idx + 3] = 255;
+
+        const hv = Math.round(78 + cVal * 116);
+        bD[idx] = hv;
+        bD[idx + 1] = hv;
+        bD[idx + 2] = hv;
+        bD[idx + 3] = 255;
+
+        // Roughness: deep cedar shadow 0.92 -> sunlit crown 0.76
+        const rv = Math.round((0.92 - cVal * 0.16) * 255);
+        rD[idx] = rv;
+        rD[idx + 1] = rv;
+        rD[idx + 2] = rv;
+        rD[idx + 3] = 255;
+      }
+    }
+
+    mCtx.putImageData(mImg, 0, 0);
+    bCtx.putImageData(bImg, 0, 0);
+    rCtx.putImageData(rImg, 0, 0);
+
+    // Stamp ~920 tile-wrapped organic tree-crown tufts for tactile Satoyama forest canopy bump
+    const drawCrownClump = (cx, cy, rad, isSunlit) => {
+      const bg = bCtx.createRadialGradient(cx - rad * 0.18, cy - rad * 0.18, rad * 0.08, cx, cy, rad);
+      const peakH = isSunlit ? 210 + Math.round(rng() * 32) : 156 + Math.round(rng() * 28);
+      bg.addColorStop(0.0, `rgba(${peakH},${peakH},${peakH},0.42)`);
+      bg.addColorStop(0.65, `rgba(${peakH - 22},${peakH - 22},${peakH - 22},0.22)`);
+      bg.addColorStop(1.0, 'rgba(92,92,92,0.0)');
+      bCtx.fillStyle = bg;
+      bCtx.beginPath();
+      bCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+      bCtx.fill();
+
+      const mg = mCtx.createRadialGradient(cx - rad * 0.2, cy - rad * 0.2, rad * 0.1, cx, cy, rad);
+      mg.addColorStop(0.0, isSunlit ? 'rgba(246,252,236,0.24)' : 'rgba(182,194,178,0.22)');
+      mg.addColorStop(1.0, 'rgba(210,218,206,0.0)');
+      mCtx.fillStyle = mg;
+      mCtx.beginPath();
+      mCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+      mCtx.fill();
+    };
+
+    for (let i = 0; i < 920; i++) {
+      const cx = rng() * S;
+      const cy = rng() * S;
+      const rad = 5.5 + rng() * 13.5;
+      const isSunlit = i >= 420;
+      drawCrownClump(cx, cy, rad, isSunlit);
+
+      // Seamless wrap across tile borders
+      const wrapX = cx < rad ? S : cx > S - rad ? -S : 0;
+      const wrapY = cy < rad ? S : cy > S - rad ? -S : 0;
+      if (wrapX !== 0) drawCrownClump(cx + wrapX, cy, rad, isSunlit);
+      if (wrapY !== 0) drawCrownClump(cx, cy + wrapY, rad, isSunlit);
+      if (wrapX !== 0 && wrapY !== 0) drawCrownClump(cx + wrapX, cy + wrapY, rad, isSunlit);
+    }
+
+    overlayNoise(mCtx, S, 0.05, 'overlay');
+    overlayNoise(bCtx, S, 0.10, 'overlay');
+
+    return finalizeTextureSet(p, 1, 1, 1.75, false);
+  }
+
+  // -------------------------------------------------------------------------
   // 2. 4-Quadrant Multi-Region Architecture Atlas (1024x1024)
-  //    Q0 (u:0..0.5, v:0.5..1.0) -> Canvas (0..512, 0..512): Plaster Wall + Ashlar Foundation
-  //    Q1 (u:0.5..1.0, v:0.5..1.0) -> Canvas (512..1024, 0..512): Timber + 7-bar Sliding Door + Noren
-  //    Q2 (u:0..0.5, v:0..0.5) -> Canvas (0..512, 512..1024): Hon-Gawara Clay Roof Tiles
-  //    Q3 (u:0.5..1.0, v:0..0.5) -> Canvas (512..1024, 512..1024): Warm Shoji Window + Brick/Stone Chimney
   // -------------------------------------------------------------------------
   function generateArchitectureAtlasSet(size) {
     const S = size || 1024;
-    const H = S * 0.5; // 512
+    const H = S * 0.5;
     const p = makeCanvasPair(S);
     const { mCtx, bCtx, rCtx } = p;
     const rng = makeRng(20260418);
@@ -763,10 +1227,9 @@
 
     // --- Q0: Exterior Plaster Wall (top 76%) & Cut-Stone Foundation (bottom 24%) ---
     {
-      const fndTop = Math.round(H * 0.76); // y = 389
-      // Plaster wall gradient: base L=0.73 -> rain-drip & mud-splash ground AO L=0.34 at bottom
+      const fndTop = Math.round(H * 0.76);
       const wg = mCtx.createLinearGradient(0, 0, 0, fndTop);
-      wg.addColorStop(0.0, oklchCss(0.66, 0.018, 82)); // subtle under-eave top shadow
+      wg.addColorStop(0.0, oklchCss(0.66, 0.018, 82));
       wg.addColorStop(0.14, oklchCss(0.73, 0.018, 84));
       wg.addColorStop(0.72, oklchCss(0.70, 0.020, 82));
       wg.addColorStop(0.90, oklchCss(0.52, 0.025, 76));
@@ -776,10 +1239,9 @@
 
       bCtx.fillStyle = 'rgb(148,148,148)';
       bCtx.fillRect(0, 0, H, fndTop);
-      rCtx.fillStyle = 'rgb(212,212,212)'; // roughness ~0.83
+      rCtx.fillStyle = 'rgb(212,212,212)';
       rCtx.fillRect(0, 0, H, fndTop);
 
-      // Plaster trowel arcs & sand grain micro-relief
       for (let i = 0; i < 180; i++) {
         const tx = rng() * H;
         const ty = rng() * (fndTop - 12);
@@ -796,7 +1258,6 @@
         bCtx.lineWidth = 4;
         bCtx.stroke();
       }
-      // Subtle rain-drip streaks near base of plaster
       for (let i = 0; i < 75; i++) {
         const sx = rng() * H;
         const len = 24 + rng() * 64;
@@ -808,13 +1269,12 @@
         mCtx.stroke();
       }
 
-      // Lower 24%: Cut-stone foundation masonry (L=0.38..0.50, mortar grooves L=0.18)
       mCtx.fillStyle = oklchCss(0.18, 0.02, 72);
       mCtx.fillRect(0, fndTop, H, H - fndTop);
       bCtx.fillStyle = 'rgb(34,34,34)';
       bCtx.fillRect(0, fndTop, H, H - fndTop);
       rCtx.fillStyle = 'rgb(228,228,228)';
-      bCtx.fillRect(0, fndTop, H, H - fndTop);
+      rCtx.fillRect(0, fndTop, H, H - fndTop);
 
       const rows = 3;
       const rh = (H - fndTop) / rows;
@@ -833,7 +1293,6 @@
           const sh = 68 + rng() * 32;
           mCtx.fillStyle = oklchCss(sL, 0.025, sh);
           mCtx.fillRect(bx, by, bw, bh);
-          // Chiseled stone inner face
           mCtx.fillStyle = oklchCss(Math.min(0.52, sL + 0.03), 0.022, sh);
           mCtx.fillRect(bx + 3, by + 3, Math.max(1, bw - 6), Math.max(1, bh - 6));
 
@@ -852,7 +1311,6 @@
 
     // --- Q1: Yakisugi/Hinoki Timber (512..648), 7-Bar Lattice Sliding Door (648..848), Noren (848..1024) ---
     {
-      // Sub-band A: Aged dark hinoki / yakisugi beams & posts (x: 512..648, y: 0..512)
       mCtx.fillStyle = oklchCss(0.28, 0.055, 54);
       mCtx.fillRect(H, 0, 136, H);
       bCtx.fillStyle = 'rgb(122,122,122)';
@@ -876,10 +1334,8 @@
         bCtx.stroke();
       }
 
-      // Sub-band B: Lattice Sliding Entrance Door (格子引き戸, x: 648..848, y: 0..512)
       const dx0 = 648;
       const dw = 200;
-      // Deep recess background behind mullions (L=0.16 lower, warm amber hint in upper lattice)
       const dg = mCtx.createLinearGradient(0, 0, 0, H * 0.66);
       dg.addColorStop(0, oklchCss(0.24, 0.045, 64));
       dg.addColorStop(0.5, oklchCss(0.32, 0.065, 68));
@@ -891,7 +1347,6 @@
       rCtx.fillStyle = 'rgb(186,186,186)';
       rCtx.fillRect(dx0, 0, dw, H);
 
-      // Lower waist kick-board (腰板, bottom 34% of door)
       const waistY = Math.round(H * 0.64);
       mCtx.fillStyle = oklchCss(0.31, 0.070, 56);
       mCtx.fillRect(dx0 + 10, waistY, dw - 20, H - waistY - 10);
@@ -904,14 +1359,12 @@
         bCtx.fillRect(px, waistY + 4, 3, H - waistY - 16);
       }
 
-      // Outer door stiles & horizontal transoms
       mCtx.fillStyle = oklchCss(0.34, 0.075, 56);
-      // Left & right stiles + center meeting stile
       mCtx.fillRect(dx0, 0, 14, H);
       mCtx.fillRect(dx0 + dw - 14, 0, 14, H);
       mCtx.fillRect(dx0 + dw * 0.5 - 5, 0, 10, H);
-      // Top, mid-rail, waist-rail, bottom rail
       [0, H * 0.21, H * 0.42, waistY - 6, H - 14].forEach((ry) => {
+        mCtx.fillStyle = oklchCss(0.34, 0.075, 56);
         mCtx.fillRect(dx0, ry, dw, 12);
         bCtx.fillStyle = 'rgb(198,198,198)';
         bCtx.fillRect(dx0, ry, dw, 12);
@@ -921,12 +1374,10 @@
       bCtx.fillRect(dx0 + dw - 14, 0, 14, H);
       bCtx.fillRect(dx0 + dw * 0.5 - 5, 0, 10, H);
 
-      // 7 crisp vertical lattice mullions (縦桟7本)
       for (let m = 1; m <= 7; m++) {
         const mx = dx0 + 14 + ((dw - 28) * m) / 8 - 3.5;
         mCtx.fillStyle = oklchCss(0.36, 0.078, 57);
         mCtx.fillRect(mx, 10, 7, waistY - 14);
-        // Side shadow along each mullion
         mCtx.fillStyle = oklchCss(0.16, 0.03, 52);
         mCtx.fillRect(mx + 7, 10, 2.5, waistY - 14);
 
@@ -934,10 +1385,8 @@
         bCtx.fillRect(mx, 10, 7, waistY - 14);
       }
 
-      // Sub-band C: Dyed Linen Noren Curtain (x: 848..1024, y: 0..512)
-      // Top half (y: 0..256) Indigo (藍染め), Bottom half (y: 256..512) Madder (茜染め)
       const nx0 = 848;
-      const nw = S - nx0; // 176
+      const nw = S - nx0;
       [
         { y0: 0, baseL: 0.30, baseC: 0.082, baseH: 254 },
         { y0: 256, baseL: 0.40, baseC: 0.132, baseH: 27 }
@@ -954,7 +1403,6 @@
         rCtx.fillStyle = 'rgb(228,228,228)';
         rCtx.fillRect(nx0, panel.y0, nw, 256);
 
-        // Linen weave cross-threads
         for (let wy = panel.y0; wy < panel.y0 + 256; wy += 5) {
           bCtx.fillStyle = wy % 10 === 0 ? 'rgba(182,182,182,0.45)' : 'rgba(102,102,102,0.45)';
           bCtx.fillRect(nx0, wy, nw, 2);
@@ -964,7 +1412,6 @@
           bCtx.fillRect(wx, panel.y0, 2, 256);
         }
 
-        // Noren split slits (3 panels) + wordless geometric ring emblem in center
         [nx0 + nw * 0.33, nx0 + nw * 0.67].forEach((sx) => {
           mCtx.fillStyle = oklchCss(0.15, 0.03, panel.baseH);
           mCtx.fillRect(sx - 2, panel.y0 + 38, 4, 218);
@@ -972,7 +1419,6 @@
           bCtx.fillRect(sx - 2, panel.y0 + 38, 4, 218);
         });
 
-        // Pure geometric ring & diamond crest (zero characters or digits!)
         const cx = nx0 + nw * 0.5;
         const cy = panel.y0 + 132;
         mCtx.strokeStyle = oklchCss(0.75, 0.025, 84, 0.86);
@@ -990,7 +1436,7 @@
       });
     }
 
-    // --- Q2: Hon-Gawara Clay Roof Tiles (x: 0..512, y: 512..1024 -> u:0..0.5, v:0..0.5) ---
+    // --- Q2: Hon-Gawara Clay Roof Tiles ---
     {
       mCtx.fillStyle = oklchCss(0.24, 0.015, 250);
       mCtx.fillRect(0, H, H, H);
@@ -1008,9 +1454,8 @@
         for (let c = 0; c < cols; c++) {
           const x = c * cw;
           const y = H + r * rh;
-          const dL = (rng() - 0.5) * 0.10; // +/- 0.05 per-tile kiln variation
+          const dL = (rng() - 0.5) * 0.10;
 
-          // Flat pan tile (平瓦: concave trough valley L=0.18 -> mid L=0.46)
           const panW = cw * 0.68;
           const pg = mCtx.createLinearGradient(x, y, x + panW, y);
           pg.addColorStop(0.0, oklchCss(clamp01(0.22 + dL), 0.012, 248));
@@ -1027,7 +1472,6 @@
           bCtx.fillStyle = pbg;
           bCtx.fillRect(x, y, panW, rh - 3);
 
-          // Round cap tile (丸瓦: high convex ridge crest L=0.62 -> deep flank valley L=0.18)
           const capX = x + panW * 0.88;
           const capW = cw - panW * 0.82;
           const cg = mCtx.createLinearGradient(capX, y, capX + capW, y);
@@ -1045,13 +1489,11 @@
           bCtx.fillStyle = cbg;
           bCtx.fillRect(capX, y, capW, rh - 2);
 
-          // Course overlap step shadow at bottom of tile row
           mCtx.fillStyle = 'rgba(12, 15, 18, 0.62)';
           mCtx.fillRect(x, y + rh - 5, cw, 5);
           bCtx.fillStyle = 'rgb(28,28,28)';
           bCtx.fillRect(x, y + rh - 5, cw, 5);
 
-          // Glaze sheen roughness variation (0.36..0.62 -> rgb 92..158)
           const pr = Math.round((0.44 + rng() * 0.18) * 255);
           const cr = Math.round((0.36 + rng() * 0.14) * 255);
           rCtx.fillStyle = `rgb(${pr},${pr},${pr})`;
@@ -1062,9 +1504,8 @@
       }
     }
 
-    // --- Q3: Warm Washi Shoji Window (512..768, 512..1024) + Brick/Stone Chimney (768..1024, 512..1024) ---
+    // --- Q3: Warm Washi Shoji Window + Brick/Stone Chimney ---
     {
-      // Left half: Shoji paper with warm interior lantern glow (center oklch(0.82,0.10,76) -> corner oklch(0.62,0.08,68))
       const sx0 = H;
       const sw = 256;
       const sg = mCtx.createRadialGradient(sx0 + sw * 0.5, H + H * 0.48, 16, sx0 + sw * 0.5, H + H * 0.5, sw * 0.72);
@@ -1079,7 +1520,6 @@
       rCtx.fillStyle = 'rgb(184,184,184)';
       rCtx.fillRect(sx0, H, sw, H);
 
-      // Shoji timber outer frame & delicate lattice grid
       mCtx.fillStyle = oklchCss(0.26, 0.055, 54);
       mCtx.fillRect(sx0, H, sw, 16);
       mCtx.fillRect(sx0, S - 16, sw, 16);
@@ -1107,7 +1547,6 @@
         bCtx.fillRect(sx0 + 12, my, sw - 24, 5);
       }
 
-      // Right half: Soot-weathered red-brown brick / split-stone chimney (x: 768..1024, y: 512..1024)
       const cx0 = 768;
       const cw = 256;
       mCtx.fillStyle = oklchCss(0.18, 0.025, 42);
@@ -1123,7 +1562,7 @@
         const bCols = 4;
         const bcw = cw / bCols;
         const shift = (r % 2) * bcw * 0.5;
-        const sootFactor = r < 3 ? (3 - r) * 0.055 : 0; // Soot darkening near chimney top
+        const sootFactor = r < 3 ? (3 - r) * 0.055 : 0;
         for (let c = -1; c <= bCols; c++) {
           const bx = Math.max(cx0 + 2, cx0 + c * bcw + shift + 2.5);
           const bxEnd = Math.min(S - 2, cx0 + (c + 1) * bcw + shift - 2.5);
@@ -1158,9 +1597,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // 3. Tree Atlas Generator (1024x1024):
-  //    Lower half (v:0..0.5 -> Canvas y:512..1024): Furrowed Bark, Knots & Root Moss
-  //    Upper half (v:0.5..1.0 -> Canvas y:0..512): 3-Depth-Layer Leaf Clusters
+  // 3. Tree Atlas Generator (1024x1024)
   // -------------------------------------------------------------------------
   function generateTreeAtlasSet(size) {
     const S = size || 1024;
@@ -1169,8 +1606,6 @@
     const { mCtx, bCtx, rCtx } = p;
     const rng = makeRng(884217);
 
-    // --- Upper Half (y: 0..512 -> v: 0.5..1.0): 3-Layer Foliage Canopy ---
-    // Layer 1: Deep branch interior shadow (L=0.19..0.23)
     mCtx.fillStyle = oklchCss(0.20, 0.065, 146);
     mCtx.fillRect(0, 0, S, H);
     bCtx.fillStyle = 'rgb(52,52,52)';
@@ -1178,7 +1613,6 @@
     rCtx.fillStyle = 'rgb(172,172,172)';
     rCtx.fillRect(0, 0, S, H);
 
-    // Dark interior twigs
     for (let t = 0; t < 55; t++) {
       const tx = rng() * S;
       const ty = rng() * (H - 20);
@@ -1202,7 +1636,6 @@
       mCtx.closePath();
       mCtx.fill();
 
-      // Leaf midrib highlight
       mCtx.strokeStyle = oklchCss(Math.min(0.60, L + 0.06), C * 0.85, h - 4, 0.65);
       mCtx.lineWidth = 1.3;
       mCtx.beginPath();
@@ -1231,7 +1664,6 @@
       rCtx.restore();
     };
 
-    // Layer 2: Mid-depth shaded foliage sprays (L=0.31..0.42)
     for (let i = 0; i < 620; i++) {
       const lx = rng() * S;
       const ly = 8 + rng() * (H - 18);
@@ -1249,7 +1681,6 @@
       );
     }
 
-    // Layer 3: Sunlit outer leaf clusters (L=0.45..0.58, roughness=0.62 -> rgb 158)
     for (let i = 0; i < 540; i++) {
       const lx = rng() * S;
       const ly = 8 + rng() * (H - 18);
@@ -1267,15 +1698,13 @@
       );
     }
 
-    // --- Lower Half (y: 512..1024 -> v: 0..0.5): Deeply Furrowed Bark & Mossy Root Base ---
     mCtx.fillStyle = oklchCss(0.31, 0.055, 58);
     mCtx.fillRect(0, H, S, H);
     bCtx.fillStyle = 'rgb(136,136,136)';
     bCtx.fillRect(0, H, S, H);
-    rCtx.fillStyle = 'rgb(230,230,230)'; // roughness = 0.90
+    rCtx.fillStyle = 'rgb(230,230,230)';
     rCtx.fillRect(0, H, S, H);
 
-    // Vertical bark ridges & deep dark fissures (L=0.16)
     for (let i = 0; i < 190; i++) {
       const bx = rng() * S;
       const isFissure = i % 3 === 0;
@@ -1298,7 +1727,6 @@
       bCtx.stroke();
     }
 
-    // Bark knots (節)
     for (let k = 0; k < 10; k++) {
       const kx = 40 + rng() * (S - 80);
       const ky = H + 50 + rng() * (H - 130);
@@ -1315,7 +1743,6 @@
       bCtx.fill();
     }
 
-    // Velvety green moss creeping up root flare base (bottom of canvas -> v near 0)
     const mossG = mCtx.createLinearGradient(0, S - 110, 0, S);
     mossG.addColorStop(0, oklchCss(0.32, 0.085, 136, 0.0));
     mossG.addColorStop(0.55, oklchCss(0.32, 0.085, 136, 0.58));
@@ -1330,11 +1757,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // 4. Villager & Carrier Multi-Region Atlas (1024x1024):
-  //    Q0 (u:0..0.5, v:0.5..1.0 -> Canvas 0..512, 0..512): Face Skin & Smiling Features
-  //    Q1 (u:0.5..1.0, v:0.5..1.0 -> Canvas 512..1024, 0..512): Woven Kimono Pattern (Tintable)
-  //    Q2 (u:0..0.5, v:0..0.5 -> Canvas 0..512, 512..1024): Dark Hair (left) + Woven Bamboo Basket/Hat (right)
-  //    Q3 (u:0.5..1.0, v:0..0.5 -> Canvas 512..1024, 512..1024): Brocade Obi & Collar (top) + Tabi & Geta (bottom)
+  // 4. Villager & Carrier Multi-Region Atlas (1024x1024)
   // -------------------------------------------------------------------------
   function generateVillagerAtlasSet(size) {
     const S = size || 1024;
@@ -1348,14 +1771,13 @@
     rCtx.fillStyle = 'rgb(190,190,190)';
     rCtx.fillRect(0, 0, S, S);
 
-    // --- Q0: Face Skin & Cheerful Expression (0..512, 0..512; front face at u=0.25, v=0.74 -> x=256, y=266) ---
+    // Q0: Face Skin & Cheerful Expression
     {
       mCtx.fillStyle = oklchCss(0.76, 0.055, 72);
       mCtx.fillRect(0, 0, H, H);
-      rCtx.fillStyle = 'rgb(156,156,156)'; // smooth skin roughness ~0.61
+      rCtx.fillStyle = 'rgb(156,156,156)';
       rCtx.fillRect(0, 0, H, H);
 
-      // Rosy cheeks
       [204, 308].forEach((cx) => {
         const cg = mCtx.createRadialGradient(cx, 286, 2, cx, 286, 26);
         cg.addColorStop(0, oklchCss(0.65, 0.135, 24, 0.65));
@@ -1366,25 +1788,20 @@
         mCtx.fill();
       });
 
-      // Crisp dark smiling eye arcs + soft eyebrows + cute small mouth
       mCtx.strokeStyle = oklchCss(0.18, 0.025, 48);
       mCtx.lineCap = 'round';
-
-      // Eyes
       mCtx.lineWidth = 7.5;
       [216, 296].forEach((ex) => {
         mCtx.beginPath();
         mCtx.arc(ex, 262, 16, Math.PI * 1.12, Math.PI * 1.88);
         mCtx.stroke();
       });
-      // Eyebrows
       mCtx.lineWidth = 4.5;
       [214, 298].forEach((ex, idx) => {
         mCtx.beginPath();
         mCtx.arc(ex, 236, 15, Math.PI * (idx === 0 ? 1.18 : 1.12), Math.PI * (idx === 0 ? 1.88 : 1.82));
         mCtx.stroke();
       });
-      // Small cheerful smile
       mCtx.strokeStyle = oklchCss(0.36, 0.11, 24);
       mCtx.lineWidth = 5.5;
       mCtx.beginPath();
@@ -1392,16 +1809,15 @@
       mCtx.stroke();
     }
 
-    // --- Q1: Woven Kimono Fabric (512..1024, 0..512) - Neutral mid-light grey-ivory for per-instance tinting ---
+    // Q1: Woven Kimono Fabric
     {
       mCtx.fillStyle = oklchCss(0.68, 0.008, 82);
       mCtx.fillRect(H, 0, H, H);
       bCtx.fillStyle = 'rgb(132,132,132)';
       bCtx.fillRect(H, 0, H, H);
-      rCtx.fillStyle = 'rgb(218,218,218)'; // matte woven cotton/silk roughness ~0.85
+      rCtx.fillStyle = 'rgb(218,218,218)';
       rCtx.fillRect(H, 0, H, H);
 
-      // Subtle Ichimatsu + Asanoha / Seigaiha geometric weave motifs (text-free)
       const step = 32;
       for (let y = 8; y < H - 8; y += step) {
         for (let x = H + 8; x < S - 8; x += step) {
@@ -1427,21 +1843,19 @@
           bCtx.stroke();
         }
       }
-      // Fine cloth warp/weft thread lines
       for (let t = 0; t < H; t += 4) {
         bCtx.fillStyle = t % 8 === 0 ? 'rgba(154,154,154,0.30)' : 'rgba(104,104,104,0.30)';
         bCtx.fillRect(H, t, H, 2);
       }
     }
 
-    // --- Q2: Glossy Dark Hair (0..256, 512..1024) + Woven Bamboo Basket / Sugegasa (256..512, 512..1024) ---
+    // Q2: Dark Hair + Woven Bamboo Basket
     {
-      // Left: Glossy dark hair strands (L=0.19)
       mCtx.fillStyle = oklchCss(0.19, 0.018, 250);
       mCtx.fillRect(0, H, 256, H);
       bCtx.fillStyle = 'rgb(124,124,124)';
       bCtx.fillRect(0, H, 256, H);
-      rCtx.fillStyle = 'rgb(108,108,108)'; // hair sheen roughness ~0.42
+      rCtx.fillStyle = 'rgb(108,108,108)';
       rCtx.fillRect(0, H, 256, H);
 
       for (let s = 0; s < 95; s++) {
@@ -1459,7 +1873,6 @@
         bCtx.stroke();
       }
 
-      // Right: Plaited bamboo basket & sedge weave (oklch(0.62, 0.088, 78))
       mCtx.fillStyle = oklchCss(0.24, 0.045, 64);
       mCtx.fillRect(256, H, 256, H);
       bCtx.fillStyle = 'rgb(48,48,48)';
@@ -1488,9 +1901,8 @@
       }
     }
 
-    // --- Q3: Brocade Obi & Collar (512..1024, 512..768) + White Tabi & Wooden Geta (512..1024, 768..1024) ---
+    // Q3: Brocade Obi & Collar + White Tabi & Wooden Geta
     {
-      // Top-left (512..768, 512..768): Brocade Obi sash
       mCtx.fillStyle = oklchCss(0.36, 0.115, 28);
       mCtx.fillRect(H, H, 256, 256);
       bCtx.fillStyle = 'rgb(144,144,144)';
@@ -1516,19 +1928,16 @@
         }
       }
 
-      // Top-right (768..1024, 512..768): Layered white under-collar (重ね襟, L=0.76)
       mCtx.fillStyle = oklchCss(0.76, 0.018, 84);
       mCtx.fillRect(768, H, 256, 256);
       mCtx.fillStyle = oklchCss(0.45, 0.125, 27);
       mCtx.fillRect(768, H + 180, 256, 76);
 
-      // Bottom-left (512..768, 768..1024): White cotton Tabi socks (L=0.75)
       mCtx.fillStyle = oklchCss(0.75, 0.015, 84);
       mCtx.fillRect(H, 768, 256, 256);
       rCtx.fillStyle = 'rgb(220,220,220)';
       rCtx.fillRect(H, 768, 256, 256);
 
-      // Bottom-right (768..1024, 768..1024): Dark cedar Geta sandals
       mCtx.fillStyle = oklchCss(0.30, 0.058, 55);
       mCtx.fillRect(768, 768, 256, 256);
       rCtx.fillStyle = 'rgb(196,196,196)';
@@ -1551,9 +1960,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // 5. Stone & Irregular Cobblestone Atlas (1024x1024) for stageMasonryMesh:
-  //    Upper half (v:0.5..1.0 -> Canvas y:0..512): Irregular Polygonal Cobblestones
-  //    Lower half (v:0.0..0.5 -> Canvas y:512..1024): Chiseled Cut-Stone Curbs & Canal Walls
+  // 5. Stone & Irregular Cobblestone Atlas (1024x1024) for stageMasonryMesh
   // -------------------------------------------------------------------------
   function generateStoneCobbleAtlasSet(size) {
     const S = size || 1024;
@@ -1562,7 +1969,6 @@
     const { mCtx, bCtx, rCtx } = p;
     const rng = makeRng(918733);
 
-    // Upper half (y: 0..512): Irregular polygonal cobblestone pavement on dark mortar
     mCtx.fillStyle = oklchCss(0.24, 0.045, 68);
     mCtx.fillRect(0, 0, S, H);
     bCtx.fillStyle = 'rgb(45,45,45)';
@@ -1588,7 +1994,6 @@
         const chr = 0.024 + rng() * 0.032;
 
         drawIrregularCobble(mCtx, bCtx, rCtx, cx, cy, rx, ry, rot, nVerts, rng, lum, chr, hue);
-        // Horizontal wrap copy so world-space U tiling is seamless
         if (cx < 32) {
           drawIrregularCobble(mCtx, bCtx, rCtx, cx + S, cy, rx, ry, rot, nVerts, rng, lum, chr, hue);
         } else if (cx > S - 32) {
@@ -1597,7 +2002,6 @@
       }
     }
 
-    // Lower half (y: 512..1024): Chiseled ashlar cut-stone curbs & canal retaining masonry
     mCtx.fillStyle = oklchCss(0.19, 0.022, 74);
     mCtx.fillRect(0, H, S, H);
     bCtx.fillStyle = 'rgb(38,38,38)';
@@ -1638,7 +2042,6 @@
     overlayNoise(mCtx, S, 0.08, 'overlay');
     overlayNoise(bCtx, S, 0.12, 'overlay');
 
-    // Repeat horizontally, clamp vertically via UV bands
     const set = finalizeTextureSet(p, 1, 1, 2.25, false);
     [set.map, set.normalMap, set.bumpMap, set.roughnessMap].forEach((t) => {
       t.wrapS = THREE.RepeatWrapping;
@@ -1648,7 +2051,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // 6. Wood Texture Generator (512x512): Cedar+Stone Fence/Bridge & Lacquered Statue
+  // 6. Wood Texture Generator (512x512): Cedar+Stone Fence/Bridge/Props & Lacquered Statue
   // -------------------------------------------------------------------------
   function generateWoodTextureSet(size, variant) {
     const p = makeCanvasPair(size || 512);
@@ -1657,7 +2060,6 @@
     const rng = makeRng(variant === 'lacquerStatue' ? 3319 : 5507);
 
     if (variant === 'lacquerStatue') {
-      // Rich carved vermilion-and-ebony auspicious wood statue with warm gold accents (L <= 0.76)
       const g = mCtx.createLinearGradient(0, 0, 0, S);
       g.addColorStop(0, oklchCss(0.49, 0.175, 29));
       g.addColorStop(0.55, oklchCss(0.43, 0.170, 27));
@@ -1667,7 +2069,7 @@
 
       bCtx.fillStyle = 'rgb(128,128,128)';
       bCtx.fillRect(0, 0, S, S);
-      rCtx.fillStyle = 'rgb(68,68,68)'; // glossy lacquer roughness ~0.27
+      rCtx.fillStyle = 'rgb(68,68,68)';
       rCtx.fillRect(0, 0, S, S);
 
       for (let i = 0; i < 64; i++) {
@@ -1684,13 +2086,11 @@
         bCtx.stroke();
       }
 
-      // Warm ivory-gold face medallion (strictly L <= 0.76, text-free)
       mCtx.fillStyle = oklchCss(0.75, 0.055, 80);
       mCtx.beginPath();
       mCtx.ellipse(S * 0.5, S * 0.30, S * 0.24, S * 0.14, 0, 0, Math.PI * 2);
       mCtx.fill();
 
-      // Happy curved eyes
       mCtx.strokeStyle = oklchCss(0.20, 0.03, 45);
       mCtx.lineWidth = 9;
       mCtx.lineCap = 'round';
@@ -1700,7 +2100,6 @@
         mCtx.stroke();
       });
 
-      // Gold gilded belly waves
       mCtx.strokeStyle = oklchCss(0.72, 0.135, 82);
       mCtx.lineWidth = 7;
       for (let r = 0; r < 3; r++) {
@@ -1717,8 +2116,6 @@
         rCtx.stroke();
       }
     } else {
-      // Upper 72% (v: 0.28..1.0 -> y: 0..368): Weathered cedar/hinoki timber for fences & bridge
-      // Lower 28% (v: 0.0..0.28 -> y: 368..512): Chiseled stone brace blocks (控え石)
       const splitY = Math.round(S * 0.72);
       mCtx.fillStyle = oklchCss(0.45, 0.078, 58);
       mCtx.fillRect(0, 0, S, splitY);
@@ -1760,7 +2157,6 @@
         }
       }
 
-      // Brace stone block region (y: splitY..S)
       mCtx.fillStyle = oklchCss(0.43, 0.024, 78);
       mCtx.fillRect(0, splitY, S, S - splitY);
       bCtx.fillStyle = 'rgb(164,164,164)';
@@ -1794,7 +2190,6 @@
     const S = p.size;
 
     if (variant === 'mizuhiki') {
-      // Crimson (L=0.49), gold (L=0.71), and crisp white mizuhiki cord accent (L=0.83 <= 0.84)
       mCtx.fillStyle = oklchCss(0.49, 0.185, 27);
       mCtx.fillRect(0, 0, S, S);
       bCtx.fillStyle = 'rgb(128,128,128)';
@@ -1825,7 +2220,6 @@
         bCtx.stroke();
       }
     } else {
-      // Quilted cotton futon: madder crimson (L=0.47), indigo border (L=0.31), warm unbleached cotton (L=0.75 <= 0.77)
       mCtx.fillStyle = oklchCss(0.47, 0.155, 25);
       mCtx.fillRect(0, 0, S, S);
 
@@ -1838,7 +2232,7 @@
 
       bCtx.fillStyle = 'rgb(174,174,174)';
       bCtx.fillRect(0, 0, S, S);
-      rCtx.fillStyle = 'rgb(234,234,234)'; // matte cotton roughness ~0.92
+      rCtx.fillStyle = 'rgb(234,234,234)';
       rCtx.fillRect(0, 0, S, S);
 
       const step = 48;
@@ -1877,7 +2271,14 @@
   }
 
   // -------------------------------------------------------------------------
-  // 8. Botanical Texture Generator (512x512): Takenoko Bamboo Shoot, Watermelon, Grass Blade
+  // 8. Botanical Texture Generator (512x512):
+  //    - Takenoko Bamboo Shoot
+  //    - Watermelon
+  //    - 4-Quadrant Meadow Flora Atlas ('grassBlade'):
+  //        Q0 (Canvas 0..H, 0..H -> u:0..0.5, v:0.5..1.0): Veined grass blade (root L=0.19 -> tip L=0.54)
+  //        Q1 (Canvas H..S, 0..H -> u:0.5..1.0, v:0.5..1.0): Clover & broadleaf rosette leaf with veins
+  //        Q2 (Canvas 0..H, H..S -> u:0..0.5, v:0.0..0.5): White clover cream blossom + yamabuki gold center
+  //        Q3 (Canvas H..S, H..S -> u:0.5..1.0, v:0.0..0.5): Left half Renge pink-violet, Right half Dandelion yellow
   // -------------------------------------------------------------------------
   function generateBotanicalTextureSet(size, variant) {
     const p = makeCanvasPair(size || 512);
@@ -1886,12 +2287,11 @@
     const rng = makeRng(variant === 'watermelon' ? 7723 : variant === 'bambooShoot' ? 1907 : 6143);
 
     if (variant === 'watermelon') {
-      // Glossy watermelon green rind (L=0.53) + dark jagged meridian stripes (L=0.26)
       mCtx.fillStyle = oklchCss(0.53, 0.148, 142);
       mCtx.fillRect(0, 0, S, S);
       bCtx.fillStyle = 'rgb(142,142,142)';
       bCtx.fillRect(0, 0, S, S);
-      rCtx.fillStyle = 'rgb(64,64,64)'; // glossy rind roughness ~0.25
+      rCtx.fillStyle = 'rgb(64,64,64)';
       rCtx.fillRect(0, 0, S, S);
 
       const stripes = 10;
@@ -1918,10 +2318,6 @@
         rCtx.fill();
       }
     } else if (variant === 'bambooShoot') {
-      // UV v=0 is bottom (Canvas y=S), v=1 is tip (Canvas y=0):
-      // - Bottom 12% (v:0..0.12 -> y:0.88S..S): Freshly dug creamy-white cut base + crimson root dots
-      // - Body 12%..78% (v:0.12..0.78 -> y:0.22S..0.88S): Dark umber downy streaks & overlapping husk sheaths (L=0.26..0.56, h=58)
-      // - Tip 78%..100% (v:0.78..1.0 -> y:0..0.22S): Vivid fresh green apical shoot leaves oklch(0.54, 0.135, 132)
       const yTipEnd = Math.round(S * 0.22);
       const yBaseStart = Math.round(S * 0.88);
 
@@ -1941,13 +2337,11 @@
       rCtx.fillStyle = 'rgb(186,186,186)';
       rCtx.fillRect(0, 0, S, S);
 
-      // Diagonally overlapping bamboo husk sheath ridges on body (12%..78%)
       const sheathBands = 7;
       for (let r = 0; r < sheathBands; r++) {
         const yCenter = yTipEnd + ((yBaseStart - yTipEnd) * (r + 0.4)) / sheathBands;
         const bandH = (yBaseStart - yTipEnd) / sheathBands;
 
-        // Sheath overlap gradient
         const sg = mCtx.createLinearGradient(0, yCenter - bandH * 0.4, 0, yCenter + bandH * 0.5);
         sg.addColorStop(0, oklchCss(0.26, 0.065, 55, 0.72));
         sg.addColorStop(0.35, oklchCss(0.48, 0.095, 60, 0.48));
@@ -1964,7 +2358,6 @@
         mCtx.closePath();
         mCtx.fill();
 
-        // Crisp dark sheath lip edge + high Sobel ridge
         mCtx.strokeStyle = oklchCss(0.24, 0.058, 54, 0.85);
         mCtx.lineWidth = 4.5;
         mCtx.beginPath();
@@ -1980,7 +2373,6 @@
         bCtx.stroke();
       }
 
-      // Dark umber downy hair streaks (濃い焦茶の産毛筋) along body 12%..78%
       for (let i = 0; i < 360; i++) {
         const hx = rng() * S;
         const hy = yTipEnd + 6 + rng() * (yBaseStart - yTipEnd - 14);
@@ -1997,7 +2389,6 @@
         bCtx.stroke();
       }
 
-      // Vivid green apical leaf veins on top 22% (v: 0.78..1.0)
       rCtx.fillStyle = 'rgb(138,138,138)';
       rCtx.fillRect(0, 0, S, yTipEnd);
       for (let x = 0; x < S; x += 9) {
@@ -2013,7 +2404,6 @@
         bCtx.stroke();
       }
 
-      // Crimson root dots (赤い根点) around the freshly dug white cut base (bottom 12%)
       for (let d = 0; d < 46; d++) {
         const rx = (d / 46) * S + (rng() - 0.5) * 7;
         const ry = yBaseStart + 8 + rng() * (S - yBaseStart - 16);
@@ -2029,31 +2419,154 @@
         bCtx.fill();
       }
     } else {
-      // Grass Tuft blade & wildflower texture
-      const gg = mCtx.createLinearGradient(0, S, 0, 0);
-      gg.addColorStop(0, oklchCss(0.24, 0.085, 138));
-      gg.addColorStop(0.5, oklchCss(0.42, 0.120, 134));
-      gg.addColorStop(1, oklchCss(0.54, 0.130, 128));
-      mCtx.fillStyle = gg;
-      mCtx.fillRect(0, 0, S, S);
-      bCtx.fillStyle = 'rgb(132,132,132)';
+      // 4-Quadrant Meadow Flora Atlas (512x512)
+      const H = S * 0.5;
+      bCtx.fillStyle = 'rgb(128,128,128)';
       bCtx.fillRect(0, 0, S, S);
-      rCtx.fillStyle = 'rgb(198,198,198)';
+      rCtx.fillStyle = 'rgb(188,188,188)';
       rCtx.fillRect(0, 0, S, S);
-      for (let x = 0; x < S; x += 12) {
-        bCtx.fillStyle = 'rgb(176,176,176)';
-        bCtx.fillRect(x, 0, 4, S);
+
+      // Q0 (0..H, 0..H -> u:0..0.5, v:0.5..1.0): Veined grass blade (root L=0.19 at y=H -> tip L=0.54 at y=0)
+      {
+        const gg = mCtx.createLinearGradient(0, H, 0, 0);
+        gg.addColorStop(0.0, oklchCss(0.19, 0.075, 144));
+        gg.addColorStop(0.38, oklchCss(0.35, 0.112, 136));
+        gg.addColorStop(0.75, oklchCss(0.47, 0.125, 130));
+        gg.addColorStop(1.0, oklchCss(0.54, 0.130, 125));
+        mCtx.fillStyle = gg;
+        mCtx.fillRect(0, 0, H, H);
+        rCtx.fillStyle = 'rgb(176,176,176)';
+        rCtx.fillRect(0, 0, H, H);
+
+        // Parallel blade ribs + central midrib
+        for (let x = 8; x < H; x += 14) {
+          const isMid = Math.abs(x - H * 0.5) < 10;
+          mCtx.strokeStyle = isMid ? oklchCss(0.58, 0.115, 124, 0.65) : oklchCss(0.28, 0.09, 140, 0.35);
+          mCtx.lineWidth = isMid ? 4 : 2;
+          mCtx.beginPath();
+          mCtx.moveTo(x, H);
+          mCtx.lineTo(x, 0);
+          mCtx.stroke();
+
+          bCtx.fillStyle = isMid ? 'rgb(212,212,212)' : 'rgb(168,168,168)';
+          bCtx.fillRect(x - 1, 0, isMid ? 5 : 3, H);
+        }
+      }
+
+      // Q1 (H..S, 0..H -> u:0.5..1.0, v:0.5..1.0): Clover & broadleaf rosette leaf with pale V-chevron & veins
+      {
+        const cg = mCtx.createRadialGradient(H * 1.5, H * 0.55, 10, H * 1.5, H * 0.5, H * 0.62);
+        cg.addColorStop(0.0, oklchCss(0.28, 0.095, 140));
+        cg.addColorStop(0.62, oklchCss(0.42, 0.122, 133));
+        cg.addColorStop(1.0, oklchCss(0.48, 0.125, 128));
+        mCtx.fillStyle = cg;
+        mCtx.fillRect(H, 0, H, H);
+        rCtx.fillStyle = 'rgb(166,166,166)';
+        rCtx.fillRect(H, 0, H, H);
+
+        // Characteristic white-clover pale crescent chevron mark
+        mCtx.strokeStyle = oklchCss(0.62, 0.075, 122, 0.52);
+        mCtx.lineWidth = 11;
+        mCtx.lineCap = 'round';
+        mCtx.beginPath();
+        mCtx.arc(H * 1.5, H * 0.58, H * 0.24, Math.PI * 1.15, Math.PI * 1.85);
+        mCtx.stroke();
+
+        // Branching leaf veins
+        mCtx.strokeStyle = oklchCss(0.24, 0.08, 142, 0.45);
+        mCtx.lineWidth = 3;
+        mCtx.beginPath();
+        mCtx.moveTo(H * 1.5, H - 8);
+        mCtx.lineTo(H * 1.5, 12);
+        mCtx.stroke();
+        bCtx.strokeStyle = 'rgb(196,196,196)';
+        bCtx.lineWidth = 4;
+        bCtx.stroke();
+
+        for (let k = 1; k <= 5; k++) {
+          const vy = H - k * (H / 6);
+          [-1, 1].forEach((s) => {
+            mCtx.beginPath();
+            mCtx.moveTo(H * 1.5, vy);
+            mCtx.lineTo(H * 1.5 + s * H * 0.36, vy - H * 0.10);
+            mCtx.stroke();
+            bCtx.beginPath();
+            bCtx.moveTo(H * 1.5, vy);
+            bCtx.lineTo(H * 1.5 + s * H * 0.36, vy - H * 0.10);
+            bCtx.stroke();
+          });
+        }
+      }
+
+      // Q2 (0..H, H..S -> u:0..0.5, v:0.0..0.5): White clover / spring cream blossom + yamabuki gold center
+      {
+        const cx = H * 0.5;
+        const cy = H * 1.5;
+        const fg = mCtx.createRadialGradient(cx, cy, 6, cx, cy, H * 0.52);
+        fg.addColorStop(0.0, oklchCss(0.70, 0.140, 82));
+        fg.addColorStop(0.24, oklchCss(0.73, 0.095, 84));
+        fg.addColorStop(0.46, oklchCss(0.75, 0.038, 88));
+        fg.addColorStop(1.0, oklchCss(0.77, 0.030, 88));
+        mCtx.fillStyle = fg;
+        mCtx.fillRect(0, H, H, H);
+        rCtx.fillStyle = 'rgb(172,172,172)';
+        rCtx.fillRect(0, H, H, H);
+
+        // Radial petal ridges
+        for (let a = 0; a < 16; a++) {
+          const ang = (a / 16) * Math.PI * 2;
+          mCtx.strokeStyle = oklchCss(0.66, 0.035, 85, 0.35);
+          mCtx.lineWidth = 3;
+          mCtx.beginPath();
+          mCtx.moveTo(cx + Math.cos(ang) * 24, cy + Math.sin(ang) * 24);
+          mCtx.lineTo(cx + Math.cos(ang) * (H * 0.48), cy + Math.sin(ang) * (H * 0.48));
+          mCtx.stroke();
+
+          bCtx.strokeStyle = 'rgb(206,206,206)';
+          bCtx.lineWidth = 5;
+          bCtx.stroke();
+        }
+      }
+
+      // Q3 (H..S, H..S -> u:0.5..1.0, v:0.0..0.5):
+      // Left sub-half (u:0.50..0.75): Renge-sou pink-violet petals oklch(0.64, 0.125, 348)
+      // Right sub-half (u:0.75..1.00): Dandelion warm yellow petals oklch(0.72, 0.145, 84)
+      {
+        const subW = H * 0.5;
+        // Left: Renge pink-violet
+        const rg = mCtx.createLinearGradient(0, S, 0, H);
+        rg.addColorStop(0.0, oklchCss(0.72, 0.045, 88));
+        rg.addColorStop(0.35, oklchCss(0.60, 0.130, 346));
+        rg.addColorStop(1.0, oklchCss(0.66, 0.122, 350));
+        mCtx.fillStyle = rg;
+        mCtx.fillRect(H, H, subW, H);
+
+        // Right: Dandelion golden yellow
+        const dg = mCtx.createLinearGradient(0, S, 0, H);
+        dg.addColorStop(0.0, oklchCss(0.62, 0.145, 76));
+        dg.addColorStop(0.45, oklchCss(0.70, 0.148, 83));
+        dg.addColorStop(1.0, oklchCss(0.74, 0.140, 86));
+        mCtx.fillStyle = dg;
+        mCtx.fillRect(H + subW, H, subW, H);
+
+        rCtx.fillStyle = 'rgb(168,168,168)';
+        rCtx.fillRect(H, H, H, H);
+
+        for (let x = H + 6; x < S; x += 10) {
+          bCtx.fillStyle = 'rgb(198,198,198)';
+          bCtx.fillRect(x, H + 4, 4, H - 8);
+        }
       }
     }
 
-    overlayNoise(mCtx, S, 0.09, 'overlay');
-    overlayNoise(bCtx, S, 0.14, 'overlay');
+    overlayNoise(mCtx, S, 0.08, 'overlay');
+    overlayNoise(bCtx, S, 0.12, 'overlay');
 
-    return finalizeTextureSet(p, 1, 1, 1.9, variant === 'bambooShoot');
+    return finalizeTextureSet(p, 1, 1, 1.9, variant === 'bambooShoot' || variant === 'grassBlade');
   }
 
   // -------------------------------------------------------------------------
-  // 9. Hammered Metal Texture Generator (512x512): Brass Finials & Colossal Gold Ornament
+  // 9. Hammered Metal Texture Generator (512x512)
   // -------------------------------------------------------------------------
   function generateMetalTextureSet(size, variant) {
     const p = makeCanvasPair(size || 512);
@@ -2062,7 +2575,6 @@
     const rng = makeRng(variant === 'festiveGold' ? 9923 : 4219);
     const isFestive = variant === 'festiveGold';
 
-    // Keep metallic base reflectance rich and strictly <= L=0.76
     const g = mCtx.createLinearGradient(0, 0, S, S);
     g.addColorStop(0, isFestive ? oklchCss(0.75, 0.145, 83) : oklchCss(0.69, 0.120, 80));
     g.addColorStop(0.5, isFestive ? oklchCss(0.68, 0.150, 76) : oklchCss(0.61, 0.110, 74));
@@ -2072,10 +2584,9 @@
 
     bCtx.fillStyle = 'rgb(136,136,136)';
     bCtx.fillRect(0, 0, S, S);
-    rCtx.fillStyle = 'rgb(54,54,54)'; // roughness ~0.21
+    rCtx.fillStyle = 'rgb(54,54,54)';
     rCtx.fillRect(0, 0, S, S);
 
-    // Hammered tsuchime dimples
     for (let i = 0; i < 280; i++) {
       const x = rng() * S;
       const y = rng() * S;
@@ -2116,7 +2627,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // 10. Canal Water Ripple Texture Generator (512x512, repeat 12x1 across 130m canal)
+  // 10. Canal Water Ripple Texture Generator (512x512)
   // -------------------------------------------------------------------------
   function generateWaterTextureSet(size) {
     const p = makeCanvasPair(size || 512);
@@ -2133,7 +2644,7 @@
 
     bCtx.fillStyle = 'rgb(128,128,128)';
     bCtx.fillRect(0, 0, S, S);
-    rCtx.fillStyle = 'rgb(26,26,26)'; // roughness = 0.10
+    rCtx.fillStyle = 'rgb(26,26,26)';
     rCtx.fillRect(0, 0, S, S);
 
     for (let row = 0; row < 28; row++) {
@@ -2169,7 +2680,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // 11. FBM Cloud Smoke Texture (512x512, soft billowy L=0.62..0.83, zero stripes!)
+  // 11. FBM Cloud Smoke Texture (512x512)
   // -------------------------------------------------------------------------
   function generateCloudPinwheelTextureSet(size) {
     const p = makeCanvasPair(size || 512);
@@ -2185,15 +2696,14 @@
     const mD = mImg.data;
     const bD = bImg.data;
 
-    // Precompute 64-step warm cloud shade ramp (L = 0.62..0.83)
     const rampR = new Uint8Array(64);
     const rampG = new Uint8Array(64);
     const rampB = new Uint8Array(64);
     for (let i = 0; i < 64; i++) {
       const t = i / 63;
-      const L = 0.62 + t * 0.21; // 0.62 .. 0.83
+      const L = 0.62 + t * 0.21;
       const C = 0.022 - t * 0.010;
-      const h = 216 * (1 - t) + 84 * t; // cool blue-grey cloud belly -> warm sunlit puff top
+      const h = 216 * (1 - t) + 84 * t;
       const rgb = oklchToRgb(L, C, h);
       rampR[i] = rgb.r;
       rampG[i] = rgb.g;
@@ -2202,7 +2712,7 @@
 
     for (let y = 0; y < S; y++) {
       const v = y / S;
-      const vBias = (1 - v) * 0.22; // slightly brighter on upper puff hemisphere
+      const vBias = (1 - v) * 0.22;
       for (let x = 0; x < S; x++) {
         const u = x / S;
         const fbm =
@@ -2244,8 +2754,6 @@
     const img = ctx.createImageData(S, S);
     const d = img.data;
 
-    // Unit plane covers [-1..1] x [-1..1]; inner building wall footprint at ~0.72,
-    // rounded corner radius 0.16, decaying smoothly over outer ~0.28 (~0.38m in world) to 0.0
     const halfBox = 0.56;
     const cornerR = 0.14;
     const fadeWidth = 0.28;
@@ -2303,7 +2811,6 @@
     return tex;
   }
 
-  // Non-glowing 12-segment dashed circular arc ring (transparent center, soft outer fade)
   function generateIndicatorRingTexture(size) {
     const S = size || 512;
     const cv = document.createElement('canvas');
@@ -2331,7 +2838,6 @@
             const rFade = 1 - rDist * rDist;
             const ang = (Math.atan2(py, px) + Math.PI * 2) % (Math.PI * 2);
             const segPhase = ((ang / (Math.PI * 2)) * segments) % 1;
-            // Dash occupies 0.14..0.86 of each 1/12th arc with soft rounded ends
             if (segPhase > 0.12 && segPhase < 0.88) {
               const edge = Math.min(segPhase - 0.12, 0.88 - segPhase) / 0.12;
               const aFade = Math.min(1, edge);
@@ -2365,6 +2871,7 @@
     heightCanvasToNormalTexture,
     finalizeTextureSet,
     generateGroundTextureSet,
+    generateHillsideCanopyTextureSet,
     generateArchitectureAtlasSet,
     generateTreeAtlasSet,
     generateVillagerAtlasSet,
