@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>つみき づくり</title>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none;
+    user-select:none; -webkit-user-select:none; touch-action:none }
+html,body { height:100%; margin:0; overflow:hidden; overscroll-behavior:none }
+body {
+  --bar:#8573d9; --rim:#6252ba; background:#edeaff;
+  display:grid; grid-template-rows:7.3% minmax(0,1fr);
+  font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans CJK JP",sans-serif;
+  font-weight:900;
+}
+header {
+  position:relative; z-index:1; display:grid; place-items:center; color:white;
+  background:linear-gradient(#ffffff18,transparent),var(--bar);
+  box-shadow:inset 0 -3px var(--rim),0 2px #ffffff90;
+}
+h1 { margin:0 0 .14em; font-size:min(3.8vh,4.5vw); line-height:1.15;
+     letter-spacing:.075em; text-shadow:0 .085em var(--rim); -webkit-text-stroke:.035em }
+#dots { position:absolute; left:3.2vw; display:flex; align-items:center; gap:1.5vh }
+#dots i { width:1.82vh; height:1.82vh; border-radius:50%; background:#ffffff64 }
+#dots .past { background:white }
+#dots .now { background:#ffe444; transform:scale(1.46); box-shadow:inset 0 .23vh #fff59c,0 .17vh var(--rim) }
+main { overflow:hidden }
+svg { display:block; width:100%; height:100%; overflow:visible; stroke-linejoin:round; stroke-linecap:round }
+text { text-anchor:middle; pointer-events:none; paint-order:stroke fill }
+.number { font-family:"Arial Rounded MT Bold","Avenir Next",Arial,sans-serif; font-weight:900; font-variant-numeric:tabular-nums }
+#scenery,#fx,.art { pointer-events:none }
+[data-action] { cursor:pointer; outline:none }
+[data-action]:focus-visible { filter:drop-shadow(0 0 6px #ff8b23) }
+.press,.shake,.jump,.pop,.glint,.burst,.float { transform-box:fill-box; transform-origin:center }
+[data-action]:active .press { transform:translateY(5px) }
+.shake { animation:shake .34s ease-in-out }
+.jump { animation:jump .62s ease-in-out }
+.pop { animation:pop .29s ease-out }
+.glint { animation:glint .72s ease-in-out both }
+.burst { animation:burst 1.45s cubic-bezier(.18,.69,.38,1) both }
+.float { animation:float 2.6s ease-in-out infinite }
+@keyframes shake {
+  20%,60% { transform:translateX(-8px) rotate(-2deg) }
+  40%,80% { transform:translateX(8px) rotate(2deg) }
+}
+@keyframes jump {
+  20% { transform:scale(1.025,.94) }
+  49% { transform:translateY(-17px) scale(1.045) }
+  82% { transform:translateY(1px) scale(.985) }
+}
+@keyframes pop { 0% { transform:scale(.6) } 70% { transform:scale(1.045) } }
+@keyframes glint { 0%,100% { transform:scale(0) } 48% { transform:scale(1.12) rotate(28deg) } }
+@keyframes float { 50% { transform:translateY(-8px) } }
+@keyframes burst {
+  0% { transform:scale(.01) }
+  68% { transform:translate(var(--x),var(--y)) rotate(140deg) }
+  100% { transform:translate(var(--x),calc(var(--y) + 100px)) rotate(220deg) scale(0) }
+}
+@media (prefers-reduced-motion:reduce) { * { animation-duration:1ms!important; animation-iteration-count:1!important } }
+</style>
+</head>
+<body>
+<header><div id="dots"></div><h1>つみき づくり</h1></header>
+<main>
+<svg id="scene" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" aria-label="つみき づくり">
+  <defs id="paints"></defs>
+  <g id="scenery"></g>
+  <g id="board"></g>
+  <g id="finish"></g>
+  <g id="fx"></g>
+</svg>
+</main>
+<script>
+'use strict';
+const id = 'build3d';
+const problems = [
+  {"heights":[[1,1],[1,0]],"preset":[[0,0],[0,0]]},
+  {"heights":[[1,2],[2,0]],"preset":[[0,0],[0,0]]},
+  {"heights":[[2,1,0],[1,1,2]],"preset":[[0,0,0],[0,0,0]]},
+  {"heights":[[0,2,1],[1,3,2],[2,1,0]],"preset":[[0,0,0],[0,0,0],[0,0,0]]},
+  {"heights":[[1,3,2],[2,1,0],[3,2,1]],"preset":[[1,1,2],[0,1,0],[2,0,0]]},
+  {"heights":[[4,2,3],[1,3,4],[3,4,2]],"preset":[[0,0,0],[0,0,0],[0,0,0]]}
+];
+
+function correct(p, columns) {
+  return p.heights.every((row,r) => row.every((h,c) => columns[r][c] === h));
+}
+
+const $ = s => document.querySelector(s);
+const scene = $('#scene'), board = $('#board'), fx = $('#fx');
+let level = 0, problem, locked = false, completed = false;
+window.__MOCK__ = { id, problems, current: () => level, done: () => completed };
+
+const repeat = (n,fn) => Array.from({length:n},(_,i) => fn(i)).join('');
+const paint = (fill,stroke,w) => `fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="${w}"` : ''}`;
+const path = (d,f='none',s,w=3) => `<path d="${d}" ${paint(f,s,w)}/>`;
+const rect = (x,y,w,h,r,f,s,t=3) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ${paint(f,s,t)}/>`;
+const oval = (x,y,a,b,f,s,t=3) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" ${paint(f,s,t)}/>`;
+const dot = (x,y,r,f,s,t) => oval(x,y,r,r,f,s,t);
+const at = (x,y,art,k=1) => `<g transform="translate(${x} ${y}) scale(${k})">${art}</g>`;
+const rotate = (deg,art) => `<g transform="rotate(${deg})">${art}</g>`;
+const group = (cls,art) => `<g class="${cls}">${art}</g>`;
+const grad = (name,a,b) => `<linearGradient id="${name}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const num = (x,y,value,size,f,s=f,w=1.8) =>
+  `<text class="number" x="${x}" y="${y+size*.345}" font-size="${size}" ${paint(f,s,w)}>${value}</text>`;
+const button = (action,value,label,art,extra='') =>
+  `<g role="button" tabindex="0" data-action="${action}" data-value="${value}" aria-label="${label}" ${extra}>${art}</g>`;
+const twinkle = (x,y,r,f='#fff') => at(x,y,path('M0 -16 Q2 -2 13 0 Q2 2 0 16 Q-2 2 -13 0 Q-2 -2 0 -16',f),r/16);
+const star = (x,y,r,f='#ffd849',s='#efa32d',w=4) => at(x,y,
+  path('M-6 -40 Q0 -53 6 -40 L16 -20 39 -16 Q53 -14 43 -4 L26 12 30 35 Q33 49 20 42 L0 31 -20 42 Q-33 49 -30 35 L-26 12 -43 -4 Q-53 -14 -39 -16 L-16 -20Z',f,s,w*46/r),r/46);
+
+function shake(el) {
+  el.classList.remove('shake');
+  el.getBoundingClientRect();
+  el.classList.add('shake');
+}
+function progress() {
+  $('#dots').innerHTML = repeat(problems.length,i =>
+    `<i class="${completed || i<level ? 'past' : i===level ? 'now' : ''}"></i>`);
+}
+function start(n) {
+  level = n;
+  problem = problems[n];
+  completed = locked = false;
+  progress();
+  $('#finish').innerHTML = fx.innerHTML = '';
+  render();
+}
+function win(el) {
+  if (locked) return;
+  locked = true;
+  el.classList.remove('shake','pop');
+  el.classList.add('jump');
+  fx.innerHTML = repeat(14,i => {
+    const angle = i*Math.PI/7;
+    return at(500+422*Math.cos(angle),355+303*Math.sin(angle),
+      group('glint',star(0,0,18+5*(i%3),'#ffdc39','white',3)));
+  });
+  setTimeout(() => level+1<problems.length ? start(level+1) : celebrate(),800);
+}
+function celebrate() {
+  completed = true;
+  progress();
+  board.setAttribute('inert','');
+  board.setAttribute('aria-hidden','true');
+  const colors = ['#ffde44','#ff809e','#67dbc9','#b79dff'];
+  fx.innerHTML = repeat(40,i => {
+    const a = Math.PI*i/20, k = .63+(i%6)*.084;
+    return at(500,308,`<g class="burst" style="--x:${510*k*Math.cos(a)}px;--y:${362*k*Math.sin(a)}px">${
+      star(0,0,13+5*(i%4),colors[i%4],'white',3)}</g>`);
+  });
+  const face = [-1,1].map(d => oval(33*d,1,8,14,'#372942')+dot(33*d-2,-5,3,'white')+
+    oval(55*d,19,14,8,'#ff9184')).join('')+path('M-11 16 Q0 31 11 16','none','#6b3e3d',5);
+  const prize = star(0,0,137,'#ffc331','white',10)+star(0,-4,124,'#ffdf45','#fff591',6)+
+    face+twinkle(-41,-44,14)+twinkle(15,-67,8);
+  const replay = rect(-185,-52,370,113,55,'var(--rim)','white',8)+
+    rect(-185,-56,370,104,52,'var(--bar)','white',6)+
+    path('M-104 -18 A22 22 0 1 0 -100 6 M-104 -34 V-16 H-122','none','white',7)+
+    '<text x="32" y="10" fill="white" stroke="white" font-size="38" letter-spacing="3">もういちど</text>';
+  $('#finish').innerHTML = rect(-1500,-1100,4000,3000,0,'#19385888')+
+    at(500,263,group('pop',group('float',
+      at(-169,31,rotate(-18,star(0,0,63,'#ffdb46','white',6)))+
+      at(169,31,rotate(18,star(0,0,63,'#ffdb46','white',6)))+prize)))+
+    at(500,488,button('replay',0,'もういちど',group('press',replay)));
+}
+
+function activate(event) {
+  const el = event.target.closest('[data-action]');
+  if (!el) return;
+  const { action, value } = el.dataset;
+  if (action === 'replay' && completed) {
+    board.removeAttribute('inert');
+    board.removeAttribute('aria-hidden');
+    start(0);
+  } else if (!locked) {
+    act(action,value,el);
+  }
+}
+scene.addEventListener('click',activate);
+scene.addEventListener('keydown',event => {
+  if (event.key==='Enter' || event.key===' ') {
+    event.preventDefault();
+    if (!event.repeat) activate(event);
+  }
+});
+
+let columns, erasing, limit, cellW, cellH, side;
+const plastic = [
+  ['#a3f4f0','#50d5d6','#2ab8c1','#138293'],
+  ['#fff493','#ffce4b','#f79e29','#c57521'],
+  ['#ffbac3','#ff7e99','#ea577e','#bc3b62'],
+  ['#d5c3ff','#ae93ff','#926be7','#6948ac']
+];
+$('#paints').innerHTML = grad('wood','#ffe1a7','#ffc57d')+grad('green','#81e6a8','#37c690')+
+  grad('slot','#e0f4f8','#f7ffff')+
+  `<pattern id="dotsBG" width="66" height="66" patternUnits="userSpaceOnUse">
+    ${dot(12,12,4,'#ffffffac')+dot(45,45,4,'#ffffffac')}
+   </pattern>`;
+function playroom() {
+  const shape = rect(-1400,-200,3800,1300,0,'url(#dotsBG)')+
+    path('M-900 621 Q132 435 535 565 T1990 500 V1030 H-900Z','#dbd5fc')+
+    path('M-800 756 Q354 559 840 674 T1870 644 V1020 H-800Z','#cfc7f7');
+  return shape+
+    [[33,570,-23],[914,676,17],[79,697,11],[1010,548,-12]].map(([x,y,a])=>at(x,y,rotate(a,
+      rect(-11,-27,22,54,11,'#fff7')))).join('')+
+    at(86,627,rotate(-18,star(0,0,35,'#fff1a9','#fff8da',5)))+twinkle(128,548,18)+
+    at(946,575,rotate(14,star(0,0,31,'#fff1a9','#fff8da',5)))+twinkle(976,657,19);
+}
+$('#scenery').innerHTML = playroom();
+
+// A block has a square front, a slanting top, and a darker right side.
+function cube(layer) {
+  const [top,front,right,edge] = plastic[layer];
+  return path('M-65 -100 L-35 -126 H65 L35 -100Z',top,edge,4)+
+    path('M35 -100 L65 -126 V-26 L35 0Z',right,edge,4)+
+    rect(-65,-100,100,100,4,front,edge,4)+
+    path('M-55 -50 V-90 H23','none','#ffffff78',6)+
+    path('M-52 -10 H24 V-23','none','#0000000e',6)+
+    path('M-42 -110 L-34 -117 H9','none','#ffffff91',5);
+}
+function stack(h,pop=false) {
+  const baseY = (limit+.26)*side/2;
+  const base = h===0 ? '' : oval(0,0,side*.75,side*.105,'#3a617326');
+  const blocks = repeat(h,i=>at(0,-i*side,
+    group(pop && i===h-1?'pop block':'block',cube(i)),side/100));
+  return at(0,baseY,base+blocks);
+}
+function square(row,col,h,work) {
+  const x = (col+.5-columns[0].length/2)*cellW;
+  const y = (row+.5-columns.length/2)*cellH;
+  const w = cellW-10, t = cellH-10;
+  const socket = rect(-w/2,-t/2,w,t,16,work?'url(#slot)':'#fff7e1',work?'#8ec3d2':'#dfaa70',3.5)+
+    path(`M${-w/2+15} ${-t/2+6} H${w/2-15}`,'none',work?'#c5e5ee':'#fae4be',5);
+  if (!work) return at(x,y,`<g data-sample="${row},${col}">${socket+stack(h)}</g>`);
+  const art = rect(-cellW/2,-cellH/2,cellW,cellH,0,'transparent')+socket+
+    `<g class="column">${stack(h)}</g>`;
+  return at(x,y,button('cell',`${row},${col}`,cellName(row,col,h),art));
+}
+function cellName(r,c,h) {
+  return `${r+1}だんめ ${c+1}れつめ、${h}こ`;
+}
+function tray(work) {
+  const wood = rect(-216,-222,432,468,35,'#75529738')+
+    rect(-216,-229,432,466,35,'#cf844c','#995937',5)+
+    rect(-216,-236,432,464,35,'url(#wood)','#ae6738',5)+
+    rect(-209,-229,418,449,30,'none','#fff0ba',5);
+  const arrangement = work ? columns : problem.heights;
+  const cells = arrangement.map((row,r)=>row.map((h,c)=>square(r,c,h,work)).join('')).join('');
+  return at(work?754:246,266,wood+at(0,-4,cells));
+}
+function tool(action,label,art,active) {
+  const check = action==='check';
+  const rim = check?'#178664':active?'#6751bf':'#9b91cc';
+  const fill = check?'url(#green)':active?'#fff2a4':'#fffcff';
+  const w = check ? 210 : 174;
+  const raised = rect(-w/2,-58,w,138,34,'#71689042')+
+    rect(-w/2,-64,w,134,34,rim,rim,5)+
+    rect(-w/2,-68,w,128,34,fill,rim,active?7:5)+
+    rect(-w/2+9,-59,w-18,110,25,'none',active?'#fffdf0':'#ffffff91',4);
+  return button(action,0,label,group('press',raised+art),check?'':`aria-pressed="${active}"`);
+}
+function toolbar() {
+  const plus = at(-18,30,cube(0),.56)+
+    path('M26 -7 H61 M43 -25 V10','none','#239794',11);
+  const rubber = at(0,-3,rotate(-36,
+    rect(-54,-29,108,58,11,'#ff91b0','#a94771',5)+
+    path('M-43 -17 H36','none','#ffd8e1',6)+
+    path('M-12 -29 H24 V29 H-12Z','#e4f6ff','#596b9e',4)+
+    path('M24 -29 H43 Q54 -29 54 -18 V19 Q54 29 43 29 H24Z','#8995eb','#595c9e',4)));
+  const circle = dot(0,-5,36,'none','#16976d',17)+dot(0,-8,36,'none','white',14);
+  return at(253,602,tool('add','つむ',plus,!erasing))+
+    at(452,602,tool('erase','1つ けす',rubber,erasing))+
+    at(735,602,tool('check','きめる',circle,false));
+}
+function render() {
+  columns = problem.preset.map(row=>row.slice());
+  limit = Math.max(...problem.heights.flat());
+  erasing = false;
+  cellW = 398/columns[0].length;
+  cellH = 430/columns.length;
+  side = Math.min((cellW-32)/1.3,(cellH-27)/(limit+.26));
+  const arrow = path('M-27 -11 H-5 V-27 L27 0 -5 27 V11 H-27Z','#a990fa','#7460c0',4);
+  board.innerHTML = tray(false)+at(500,259,arrow)+tray(true)+`<g id="tools">${toolbar()}</g>`;
+}
+function act(action,value,el) {
+  if (action==='check') {
+    if (correct(problem,columns)) win(el);
+    else shake(el);
+  } else if (action==='add' || action==='erase') {
+    erasing = action==='erase' && !erasing;
+    const focused = document.activeElement===el;
+    $('#tools').innerHTML = toolbar();
+    if (focused) $(`[data-action="${action}"]`).focus();
+  } else if (action==='cell') {
+    const [r,c] = value.split(',').map(Number);
+    const h = columns[r][c]+(erasing?-1:1);
+    if (h<0 || h>limit) return shake(el);
+    columns[r][c] = h;
+    el.setAttribute('aria-label',cellName(r,c,h));
+    el.querySelector('.column').innerHTML = stack(h,!erasing);
+  }
+}
+
+start(0);
+</script>
+</body>
+</html>
