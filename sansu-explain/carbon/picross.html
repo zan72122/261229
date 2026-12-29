@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title></title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #C9D8D2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    cursor: pointer;
+  }
+  #stage-wrap {
+    position: relative;
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 18px;
+    background-color: #DCEAE5;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+</head>
+<body>
+<div id="stage-wrap">
+  <canvas id="scene"></canvas>
+</div>
+<script>
+(function () {
+  'use strict';
+
+  const W = 1920;
+  const H = 1080;
+  const DURATION = 15.0;
+
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  let rafId = null;
+  let startTimeMs = 0;
+  let isPlaying = false;
+
+  function currentElapsed() {
+    if (!isPlaying) return 0;
+    return (performance.now() - startTimeMs) * 0.001;
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    renderScene(isPlaying ? currentElapsed() : 0);
+  }
+
+  // Palette (pure flat solid colors, zero outlines, zero gradients)
+  const PAL = {
+    wall: '#DCEAE5',
+    floor: '#EAD5BF',
+    rug: '#DEC3A8',
+    winFrame: '#F4F9F7',
+    winSky: '#BEE0F5',
+    winSun: '#FFE699',
+    winCloud: '#FFFFFF',
+    pot: '#D68769',
+    potRim: '#E39A7D',
+    stem: '#8C6249',
+    leafDark: '#7AB88B',
+    leafLight: '#93CC9F',
+
+    // Royal 3-tier afternoon-tea pastry shelf
+    cabBody: '#B87D50',
+    cabTop: '#C88D60',
+    cabRecess: '#99623B',
+    plaque: '#3D3461',
+    plaqueLit: '#4D427A',
+    medal: '#FFD24C',
+    medalLit: '#FFE680',
+    pipRest: '#C93A54',
+    pipLit: '#FF244C',
+
+    tileEmpty: '#E4D2C1',
+    tileEmptyPulse: '#D1BCAA',
+    groupBand: '#FFD24C',
+    cakePlate: '#FFFDF9',
+    cakePlateLit: '#FFF6DC',
+    cakeSponge: '#F58296',
+    cakeSpongeLit: '#FF96A8',
+    cakeCream: '#FFF9F2',
+    cakeBerry: '#E53956',
+    cakeBerryLit: '#FF244C',
+    cakeLeaf: '#5FBF80',
+    pearlOuter: '#FFE680',
+    pearlInner: '#FF244C',
+
+    // Little Princess
+    pShadow: '#CEB297',
+    pShoe: '#6D5CA8',
+    pDress: '#8A79C4',
+    pDressPanel: '#B8ACE3',
+    pSleeve: '#B8ACE3',
+    pSkin: '#FFC9A6',
+    pHair: '#5E3D33',
+    pCrown: '#FFD24C',
+    pCrownTip: '#FFE37A',
+    pFace: '#3B2621'
+  };
+
+  // Three shelves, each with 6 square slots and 4 strawberry cakes total:
+  // Row 0: [0, 1, 1, 1, 1, 0] -> 1 contiguous run of 4 -> [4]
+  // Row 1: [1, 1, 1, 0, 0, 1] -> run of 3, gap, run of 1 -> [3, 1]
+  // Row 2: [0, 1, 0, 1, 1, 1] -> run of 1, gap, run of 3 -> [1, 3]
+  const ROWS = [
+    {
+      y: 280,
+      cells: [0, 1, 1, 1, 1, 0],
+      groups: [{ start: 1, end: 4, len: 4 }],
+      clues: [4]
+    },
+    {
+      y: 540,
+      cells: [1, 1, 1, 0, 0, 1],
+      groups: [
+        { start: 0, end: 2, len: 3 },
+        { start: 5, end: 5, len: 1 }
+      ],
+      clues: [3, 1]
+    },
+    {
+      y: 800,
+      cells: [0, 1, 0, 1, 1, 1],
+      groups: [
+        { start: 1, end: 1, len: 1 },
+        { start: 3, end: 5, len: 3 }
+      ],
+      clues: [1, 3]
+    }
+  ];
+
+  // Layout geometry for shelf
+  const CAB_X = 632;
+  const CAB_Y = 106;
+  const CAB_W = 1192;
+  const CAB_H = 864;
+
+  const PLAQUE_X = 672;
+  const PLAQUE_W = 258;
+  const PLAQUE_H = 130;
+
+  const TILE_START_X = 968;
+  const TILE_SIZE = 112;
+  const TILE_GAP = 18;
+  const TILE_PITCH = TILE_SIZE + TILE_GAP;
+
+  function tileCenterX(col) {
+    return TILE_START_X + col * TILE_PITCH + TILE_SIZE * 0.5;
+  }
+
+  function medalCentersX(count) {
+    if (count === 1) {
+      return [PLAQUE_X + PLAQUE_W * 0.5];
+    }
+    return [PLAQUE_X + 73, PLAQUE_X + PLAQUE_W - 73];
+  }
+
+  function pipOffsetsX(len) {
+    const pitch = 19.2;
+    const out = [];
+    const half = (len - 1) * 0.5;
+    for (let i = 0; i < len; i++) {
+      out.push((i - half) * pitch);
+    }
+    return out;
+  }
+
+  // Timeline event schedule
+  const CAKE_EVENTS = [
+    // Row 0: [0, 1, 1, 1, 1, 0] -> group 0 (len 4)
+    { row: 0, col: 1, groupIdx: 0, pipIdx: 0, tPop: 2.62, freq: 587.33 },
+    { row: 0, col: 2, groupIdx: 0, pipIdx: 1, tPop: 2.97, freq: 659.25 },
+    { row: 0, col: 3, groupIdx: 0, pipIdx: 2, tPop: 3.32, freq: 739.99 },
+    { row: 0, col: 4, groupIdx: 0, pipIdx: 3, tPop: 3.67, freq: 880.00 },
+
+    // Row 1: [1, 1, 1, 0, 0, 1] -> group 0 (len 3), gap, group 1 (len 1)
+    { row: 1, col: 0, groupIdx: 0, pipIdx: 0, tPop: 5.62, freq: 587.33 },
+    { row: 1, col: 1, groupIdx: 0, pipIdx: 1, tPop: 5.95, freq: 659.25 },
+    { row: 1, col: 2, groupIdx: 0, pipIdx: 2, tPop: 6.28, freq: 739.99 },
+    { row: 1, col: 5, groupIdx: 1, pipIdx: 0, tPop: 7.42, freq: 987.77 },
+
+    // Row 2: [0, 1, 0, 1, 1, 1] -> group 0 (len 1), gap, group 1 (len 3)
+    { row: 2, col: 1, groupIdx: 0, pipIdx: 0, tPop: 9.52, freq: 987.77 },
+    { row: 2, col: 3, groupIdx: 1, pipIdx: 0, tPop: 10.28, freq: 587.33 },
+    { row: 2, col: 4, groupIdx: 1, pipIdx: 1, tPop: 10.61, freq: 659.25 },
+    { row: 2, col: 5, groupIdx: 1, pipIdx: 2, tPop: 10.94, freq: 739.99 }
+  ];
+
+  const EMPTY_EVENTS = [
+    { row: 0, col: 0, tTap: 2.34 },
+    { row: 0, col: 5, tTap: 4.02 },
+    { row: 1, col: 3, tTap: 6.72 },
+    { row: 1, col: 4, tTap: 7.02 },
+    { row: 2, col: 0, tTap: 9.24 },
+    { row: 2, col: 2, tTap: 9.94 }
+  ];
+
+  const ECHO_PULSES = [
+    { row: 0, groupIdx: 0, tStart: 4.25, dur: 0.75, freq: 880.00 },
+    { row: 1, groupIdx: 0, tStart: 7.95, dur: 0.42, freq: 739.99 },
+    { row: 1, groupIdx: 1, tStart: 8.42, dur: 0.42, freq: 987.77 },
+    { row: 2, groupIdx: 0, tStart: 11.36, dur: 0.40, freq: 987.77 },
+    { row: 2, groupIdx: 1, tStart: 11.80, dur: 0.42, freq: 739.99 },
+    { row: 0, groupIdx: 0, tStart: 12.42, dur: 0.65, freq: 587.33 },
+    { row: 1, groupIdx: 0, tStart: 12.66, dur: 0.65, freq: 739.99 },
+    { row: 1, groupIdx: 1, tStart: 12.66, dur: 0.65, freq: 0 },
+    { row: 2, groupIdx: 0, tStart: 12.90, dur: 0.65, freq: 880.00 },
+    { row: 2, groupIdx: 1, tStart: 12.90, dur: 0.65, freq: 1174.66 }
+  ];
+
+  // Opaque RGB color interpolation
+  function hexToRgb(hex) {
+    const v = parseInt(hex.slice(1), 16);
+    return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+  }
+
+  const rgbCache = {};
+  function getRgb(hex) {
+    if (!rgbCache[hex]) rgbCache[hex] = hexToRgb(hex);
+    return rgbCache[hex];
+  }
+
+  function lerpColor(hexA, hexB, t) {
+    if (t <= 0) return hexA;
+    if (t >= 1) return hexB;
+    const a = getRgb(hexA);
+    const b = getRgb(hexB);
+    const r = Math.round(a[0] + (b[0] - a[0]) * t);
+    const g = Math.round(a[1] + (b[1] - a[1]) * t);
+    const bl = Math.round(a[2] + (b[2] - a[2]) * t);
+    return 'rgb(' + r + ',' + g + ',' + bl + ')';
+  }
+
+  function clamp01(v) {
+    return v < 0 ? 0 : v > 1 ? 1 : v;
+  }
+
+  function smoothstep(a, b, x) {
+    const t = clamp01((x - a) / (b - a));
+    return t * t * (3 - 2 * t);
+  }
+
+  function bump(t, center, halfWidth) {
+    const d = Math.abs(t - center) / halfWidth;
+    if (d >= 1) return 0;
+    const u = 1 - d;
+    return u * u * (3 - 2 * u);
+  }
+
+  function pulseAfter(t, t0, dur) {
+    if (t < t0 || t > t0 + dur) return 0;
+    const u = (t - t0) / dur;
+    return Math.sin(u * Math.PI);
+  }
+
+  // Flat shape helpers (zero outlines)
+  function fillCircle(cx, cy, r, color) {
+    if (r <= 0.1) return;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function fillEllipse(cx, cy, rx, ry, color, rot) {
+    if (rx <= 0.1 || ry <= 0.1) return;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, rot || 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function fillRoundRect(x, y, w, h, r, color) {
+    if (w <= 0.2 || h <= 0.2) return;
+    const rr = Math.min(r, w * 0.5, h * 0.5);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawRoom() {
+    ctx.fillStyle = PAL.wall;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = PAL.floor;
+    ctx.fillRect(0, 862, W, H - 862);
+
+    // Cozy rounded rug
+    fillRoundRect(204, 892, 1632, 128, 64, PAL.rug);
+
+    // Soft arched morning window on far left
+    const wx = 64;
+    const wy = 165;
+    const ww = 164;
+    const wh = 350;
+    fillRoundRect(wx - 14, wy - 14, ww + 28, wh + 28, (ww + 28) * 0.5, PAL.winFrame);
+
+    ctx.save();
+    ctx.beginPath();
+    const wr = ww * 0.5;
+    ctx.moveTo(wx, wy + wr);
+    ctx.arc(wx + wr, wy + wr, wr, Math.PI, 0, false);
+    ctx.lineTo(wx + ww, wy + wh - 24);
+    ctx.arcTo(wx + ww, wy + wh, wx + ww - 24, wy + wh, 24);
+    ctx.lineTo(wx + 24, wy + wh);
+    ctx.arcTo(wx, wy + wh, wx, wy + wh - 24, 24);
+    ctx.closePath();
+    ctx.fillStyle = PAL.winSky;
+    ctx.fill();
+    ctx.clip();
+
+    fillCircle(wx + 122, wy + 86, 36, PAL.winSun);
+    fillCircle(wx + 52, wy + 235, 38, PAL.winCloud);
+    fillCircle(wx + 94, wy + 244, 30, PAL.winCloud);
+    fillCircle(wx + 20, wy + 248, 26, PAL.winCloud);
+    ctx.restore();
+
+    // Round potted topiary plant
+    const px = 138;
+    const py = 868;
+    fillRoundRect(px - 10, py - 150, 20, 74, 10, PAL.stem);
+    fillCircle(px, py - 200, 62, PAL.leafDark);
+    fillCircle(px - 22, py - 216, 40, PAL.leafLight);
+    fillCircle(px + 20, py - 184, 34, PAL.leafLight);
+    fillRoundRect(px - 42, py - 86, 84, 86, 22, PAL.pot);
+    fillRoundRect(px - 50, py - 94, 100, 24, 12, PAL.potRim);
+  }
+
+  function getGroupBandState(rowIdx, groupIdx, t) {
+    const row = ROWS[rowIdx];
+    const grp = row.groups[groupIdx];
+    const grpEvents = CAKE_EVENTS.filter(
+      (e) => e.row === rowIdx && e.groupIdx === groupIdx
+    );
+    const firstT = grpEvents[0].tPop;
+    if (t < firstT - 0.05) {
+      return { active: 0, rightCol: grp.start, pulse: 0 };
+    }
+
+    const endFade = 1 - smoothstep(13.85, 14.82, t);
+    if (endFade <= 0.001) {
+      return { active: 0, rightCol: grp.start, pulse: 0 };
+    }
+
+    const appear = smoothstep(firstT - 0.05, firstT + 0.16, t);
+
+    let rightCol = grp.start;
+    if (grpEvents.length > 1) {
+      const lastT = grpEvents[grpEvents.length - 1].tPop;
+      const span = Math.max(0.01, lastT - firstT);
+      const prog = clamp01((t - firstT) / span);
+      rightCol = grp.start + (grp.end - grp.start) * prog;
+    }
+
+    let rowFocus = 1.0;
+    if (rowIdx === 0 && t > 5.35) {
+      rowFocus = 1.0 - 0.50 * smoothstep(5.35, 5.75, t) + 0.50 * smoothstep(12.25, 12.65, t);
+    } else if (rowIdx === 1 && t > 9.05) {
+      rowFocus = 1.0 - 0.50 * smoothstep(9.05, 9.45, t) + 0.50 * smoothstep(12.45, 12.85, t);
+    }
+
+    let echo = 0;
+    for (let i = 0; i < ECHO_PULSES.length; i++) {
+      const ep = ECHO_PULSES[i];
+      if (ep.row === rowIdx && ep.groupIdx === groupIdx) {
+        echo = Math.max(echo, pulseAfter(t, ep.tStart, ep.dur));
+      }
+    }
+
+    return {
+      active: clamp01(appear * rowFocus * endFade),
+      rightCol: rightCol,
+      pulse: echo * endFade
+    };
+  }
+
+  function drawStrawberryCake(cx, cy, scale, highlight) {
+    const s = scale;
+    // Rounded-square white cake coaster
+    const plateSize = 102 * s;
+    fillRoundRect(
+      cx - plateSize * 0.5,
+      cy - plateSize * 0.5,
+      plateSize,
+      plateSize,
+      22 * s,
+      lerpColor(PAL.cakePlate, PAL.cakePlateLit, highlight)
+    );
+
+    // Plump pink sponge tart base
+    fillCircle(
+      cx,
+      cy + 4 * s,
+      40 * s,
+      lerpColor(PAL.cakeSponge, PAL.cakeSpongeLit, highlight)
+    );
+
+    // Fluffy three-puff whipped cream cloud so it looks like yummy cream, not a ring
+    fillCircle(cx - 12 * s, cy + 2 * s, 18 * s, PAL.cakeCream);
+    fillCircle(cx + 12 * s, cy + 2 * s, 18 * s, PAL.cakeCream);
+    fillCircle(cx, cy - 4 * s, 21 * s, PAL.cakeCream);
+
+    // Two round mint-green berry leaves peeking out at top
+    fillEllipse(cx - 10 * s, cy - 19 * s, 9 * s, 5.5 * s, PAL.cakeLeaf, -0.45);
+    fillEllipse(cx + 10 * s, cy - 19 * s, 9 * s, 5.5 * s, PAL.cakeLeaf, 0.45);
+
+    // Big juicy round strawberry on top (same berry-red hue as medallion pips)
+    fillCircle(
+      cx,
+      cy - 4 * s,
+      16.5 * s,
+      lerpColor(PAL.cakeBerry, PAL.cakeBerryLit, highlight)
+    );
+  }
+
+  function drawCabinetAndShelves(t) {
+    fillRoundRect(CAB_X - 16, CAB_Y - 18, CAB_W + 32, 46, 23, PAL.cabTop);
+    fillRoundRect(CAB_X, CAB_Y, CAB_W, CAB_H, 44, PAL.cabBody);
+    fillRoundRect(CAB_X + 74, CAB_Y + CAB_H - 12, 92, 38, 19, PAL.cabBody);
+    fillRoundRect(CAB_X + CAB_W - 166, CAB_Y + CAB_H - 12, 92, 38, 19, PAL.cabBody);
+
+    for (let r = 0; r < ROWS.length; r++) {
+      const row = ROWS[r];
+      const ry = row.y;
+
+      // Deep wooden shelf recess
+      fillRoundRect(CAB_X + 26, ry - 94, CAB_W - 52, 188, 34, PAL.cabRecess);
+
+      const wonderShimmer = bump(t, 1.15 + r * 0.28, 0.34);
+
+      // Left Royal Indigo Plaque
+      let plaqueGlow = wonderShimmer * 0.65;
+      for (let g = 0; g < row.groups.length; g++) {
+        const gs = getGroupBandState(r, g, t);
+        plaqueGlow = Math.max(plaqueGlow, gs.pulse * 0.7);
+      }
+      fillRoundRect(
+        PLAQUE_X,
+        ry - PLAQUE_H * 0.5,
+        PLAQUE_W,
+        PLAQUE_H,
+        PLAQUE_H * 0.5,
+        lerpColor(PAL.plaque, PAL.plaqueLit, clamp01(plaqueGlow))
+      );
+
+      // Contiguous golden group bands behind connected filled tiles
+      for (let g = 0; g < row.groups.length; g++) {
+        const grp = row.groups[g];
+        const gs = getGroupBandState(r, g, t);
+        if (gs.active > 0.01) {
+          const pad = 10 + gs.pulse * 4;
+          const xLeft = TILE_START_X + grp.start * TILE_PITCH - pad;
+          const xRight = TILE_START_X + gs.rightCol * TILE_PITCH + TILE_SIZE + pad;
+          const bandH = TILE_SIZE + pad * 2;
+          const bandColor = lerpColor(
+            PAL.cabRecess,
+            lerpColor(PAL.groupBand, PAL.medalLit, gs.pulse * 0.6),
+            gs.active
+          );
+          fillRoundRect(xLeft, ry - bandH * 0.5, xRight - xLeft, bandH, 30, bandColor);
+        }
+      }
+
+      // 6 square compartments and strawberry cakes
+      for (let c = 0; c < 6; c++) {
+        const cx = tileCenterX(c);
+        const hasCake = row.cells[c] === 1;
+
+        if (!hasCake) {
+          let emptyTap = 0;
+          for (let i = 0; i < EMPTY_EVENTS.length; i++) {
+            const ee = EMPTY_EVENTS[i];
+            if (ee.row === r && ee.col === c) {
+              emptyTap = pulseAfter(t, ee.tTap, 0.34);
+            }
+          }
+          const sz = TILE_SIZE * (1 - emptyTap * 0.04);
+          fillRoundRect(
+            cx - sz * 0.5,
+            ry - sz * 0.5,
+            sz,
+            sz,
+            22,
+            lerpColor(PAL.tileEmpty, PAL.tileEmptyPulse, emptyTap)
+          );
+        } else {
+          fillRoundRect(
+            cx - TILE_SIZE * 0.5,
+            ry - TILE_SIZE * 0.5,
+            TILE_SIZE,
+            TILE_SIZE,
+            22,
+            PAL.tileEmpty
+          );
+
+          let popAmt = 0;
+          let groupPulse = 0;
+          for (let i = 0; i < CAKE_EVENTS.length; i++) {
+            const ce = CAKE_EVENTS[i];
+            if (ce.row === r && ce.col === c) {
+              popAmt = pulseAfter(t, ce.tPop, 0.32);
+              groupPulse = getGroupBandState(r, ce.groupIdx, t).pulse;
+              break;
+            }
+          }
+          const scale = 1 + popAmt * 0.13 + groupPulse * 0.05;
+          const lift = popAmt * 8 + groupPulse * 3;
+          const hl = clamp01(popAmt + groupPulse * 0.7);
+          drawStrawberryCake(cx, ry - lift, scale, hl);
+        }
+      }
+
+      // Round Golden Medallions & Berry Pips on Left Plaque
+      const mCenters = medalCentersX(row.clues.length);
+      for (let m = 0; m < row.clues.length; m++) {
+        const clueLen = row.clues[m];
+        const mx = mCenters[m];
+        const gs = getGroupBandState(r, m, t);
+
+        let arriveBounce = 0;
+        const pipGlows = new Array(clueLen).fill(0);
+        const pipPops = new Array(clueLen).fill(0);
+
+        for (let i = 0; i < CAKE_EVENTS.length; i++) {
+          const ce = CAKE_EVENTS[i];
+          if (ce.row === r && ce.groupIdx === m) {
+            const tArrive = ce.tPop + 0.22;
+            const pBounce = pulseAfter(t, tArrive, 0.28);
+            arriveBounce = Math.max(arriveBounce, pBounce);
+            pipPops[ce.pipIdx] = pBounce;
+            const litHold =
+              smoothstep(tArrive - 0.03, tArrive + 0.08, t) *
+              (1 - smoothstep(13.85, 14.82, t));
+            pipGlows[ce.pipIdx] = clamp01(Math.max(pBounce, litHold * 0.75 + gs.pulse * 0.5));
+          }
+        }
+
+        const mScale = 1 + wonderShimmer * 0.06 + arriveBounce * 0.07 + gs.pulse * 0.09;
+        const mColor = lerpColor(
+          PAL.medal,
+          PAL.medalLit,
+          clamp01(wonderShimmer * 0.7 + arriveBounce * 0.7 + gs.pulse * 0.85)
+        );
+        fillCircle(mx, ry, 47 * mScale, mColor);
+
+        // Crisp separated horizontal berry pips inside medallion
+        const pOffs = pipOffsetsX(clueLen);
+        for (let p = 0; p < clueLen; p++) {
+          const pg = pipGlows[p];
+          const pr = (6.3 + pipPops[p] * 1.4) * mScale;
+          const px = mx + pOffs[p] * mScale;
+          fillCircle(px, ry, pr, lerpColor(PAL.pipRest, PAL.pipLit, pg));
+        }
+      }
+    }
+  }
+
+  function drawFlyingPearls(t) {
+    const flightDur = 0.24;
+    for (let i = 0; i < CAKE_EVENTS.length; i++) {
+      const ce = CAKE_EVENTS[i];
+      if (t < ce.tPop || t > ce.tPop + flightDur) continue;
+
+      const u = (t - ce.tPop) / flightDur;
+      const ease = u * u * (3 - 2 * u);
+
+      const row = ROWS[ce.row];
+      const startX = tileCenterX(ce.col);
+      const startY = row.y - 12;
+
+      const mCenters = medalCentersX(row.clues.length);
+      const pOffs = pipOffsetsX(row.clues[ce.groupIdx]);
+      const endX = mCenters[ce.groupIdx] + pOffs[ce.pipIdx];
+      const endY = row.y;
+
+      const x = startX + (endX - startX) * ease;
+      const arcHeight = 52 + (ce.col * 8);
+      const y = startY + (endY - startY) * ease - Math.sin(u * Math.PI) * arcHeight;
+
+      const env = Math.sin(u * Math.PI);
+      const radiusScale = 0.45 + 0.65 * env;
+      fillCircle(x, y, 14 * radiusScale, PAL.pearlOuter);
+      fillCircle(x, y, 8.2 * radiusScale, PAL.pearlInner);
+    }
+  }
+
+  function getPrincessPose(t) {
+    const stepIn = smoothstep(0.80, 2.05, t);
+    const stepBack = smoothstep(13.85, 14.90, t);
+    const walkAmt = clamp01(stepIn - stepBack);
+
+    const baseX = 354 + 74 * walkAmt;
+    const baseY = 905;
+
+    let walkBob = 0;
+    if (t > 0.80 && t < 2.05) {
+      walkBob = Math.abs(Math.sin(((t - 0.80) / 1.25) * Math.PI * 3)) * 10;
+    } else if (t > 13.85 && t < 14.90) {
+      walkBob = Math.abs(Math.sin(((t - 13.85) / 1.05) * Math.PI * 2)) * 8;
+    }
+
+    const crouch =
+      smoothstep(9.10, 9.55, t) * (1 - smoothstep(11.95, 12.35, t)) * 16;
+
+    const hop1 = pulseAfter(t, 12.46, 0.46);
+    const hop2 = pulseAfter(t, 13.02, 0.46);
+    const hopLift = (hop1 + hop2) * 34;
+
+    const breath = Math.sin((t / DURATION) * Math.PI * 10) * 2.5 *
+      smoothstep(0.0, 0.35, t) * (1 - smoothstep(14.65, 14.98, t));
+
+    const curiousTilt =
+      smoothstep(1.05, 1.45, t) * (1 - smoothstep(2.00, 2.40, t)) * -0.17;
+    const gapTilt1 = bump(t, 6.90, 0.35) * -0.08;
+    const happyTilt = (hop1 - hop2) * 0.06;
+    const headTilt = curiousTilt + gapTilt1 + happyTilt;
+
+    let gazeX = 3.5 * smoothstep(0.25, 0.85, t) * (1 - smoothstep(14.1, 14.85, t));
+    let gazeY = 0;
+
+    if (t >= 1.0 && t < 2.25) {
+      gazeX = 5.5;
+      gazeY = Math.sin(((t - 1.0) / 1.25) * Math.PI * 2) * -4.5;
+    } else if (t >= 2.25 && t < 5.4) {
+      gazeX = 6.5;
+      gazeY = -5.5;
+    } else if (t >= 5.4 && t < 9.1) {
+      gazeX = 6.8;
+      gazeY = -0.5;
+    } else if (t >= 9.1 && t < 12.25) {
+      gazeX = 6.5;
+      gazeY = 5.0;
+    } else if (t >= 12.25 && t < 13.85) {
+      gazeX = 4.5;
+      gazeY = -1.5;
+    }
+
+    const blinks = [0.42, 2.18, 5.38, 6.92, 9.08, 12.28, 14.35];
+    let blinkAmt = 0;
+    for (let i = 0; i < blinks.length; i++) {
+      blinkAmt = Math.max(blinkAmt, bump(t, blinks[i], 0.09));
+    }
+
+    const curiousMood =
+      smoothstep(1.05, 1.40, t) * (1 - smoothstep(2.15, 2.55, t));
+    const ahaMood =
+      smoothstep(11.20, 12.30, t) * (1 - smoothstep(13.85, 14.75, t));
+
+    let leftHand = { dx: -96, dy: 76 };
+    let rightHand = { dx: 96, dy: 76 };
+
+    const wCur = smoothstep(1.02, 1.40, t) * (1 - smoothstep(2.05, 2.42, t));
+    const wRow0 = smoothstep(2.35, 2.70, t) * (1 - smoothstep(5.05, 5.42, t));
+    const wRow1 = smoothstep(5.45, 5.80, t) * (1 - smoothstep(8.75, 9.10, t));
+    const wRow2 = smoothstep(9.15, 9.50, t) * (1 - smoothstep(11.90, 12.25, t));
+    const wJoy = smoothstep(12.25, 12.52, t) * (1 - smoothstep(13.75, 14.35, t));
+
+    rightHand.dx += wCur * (-44) + wRow0 * 26 + wRow1 * 30 + wRow2 * 24 + wJoy * 14;
+    rightHand.dy += wCur * (-92) + wRow0 * (-84) + wRow1 * (-42) + wRow2 * (-4) + wJoy * (-124);
+
+    leftHand.dx += wJoy * (-12);
+    leftHand.dy += wJoy * (-120) + (wRow0 + wRow1 + wRow2) * (-6);
+
+    return {
+      x: baseX,
+      groundY: baseY,
+      bodyY: baseY - walkBob - hopLift + crouch + breath,
+      hopLift: hopLift + walkBob,
+      headTilt: headTilt,
+      gazeX: gazeX,
+      gazeY: gazeY,
+      blinkAmt: blinkAmt,
+      curiousMood: curiousMood,
+      ahaMood: ahaMood,
+      leftHand: leftHand,
+      rightHand: rightHand
+    };
+  }
+
+  function drawArm(sx, sy, hx, hy) {
+    const steps = 10;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const bend = Math.sin(u * Math.PI) * 8;
+      const px = sx + (hx - sx) * u + (hx >= sx ? bend : -bend);
+      const py = sy + (hy - sy) * u;
+      fillCircle(px, py, 15.5, PAL.pSkin);
+    }
+    fillCircle(hx, hy, 20, PAL.pSkin);
+  }
+
+  function drawPrincess(t) {
+    const p = getPrincessPose(t);
+    const x = p.x;
+    const by = p.bodyY;
+
+    const shadowScale = 1 - clamp01(p.hopLift / 120) * 0.22;
+    fillEllipse(x, p.groundY + 12, 124 * shadowScale, 22 * shadowScale, PAL.pShadow);
+
+    const footSpread = 38;
+    fillEllipse(x - footSpread, p.groundY - p.hopLift * 0.85, 24, 15, PAL.pShoe);
+    fillEllipse(x + footSpread, p.groundY - p.hopLift * 0.85, 24, 15, PAL.pShoe);
+
+    const shoulderY = by - 216;
+    const skirtBottom = by - 4;
+    const skirtTop = by - 234;
+    const headX = x;
+    const headY = skirtTop - 92;
+
+    // Back hair & side puffs drawn behind neck & shoulders for seamless chin-to-neck join
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.rotate(p.headTilt);
+    fillCircle(0, -10, 92, PAL.pHair);
+    fillCircle(-78, 14, 40, PAL.pHair);
+    fillCircle(78, 14, 40, PAL.pHair);
+    ctx.restore();
+
+    // Left arm
+    drawArm(
+      x - 56,
+      shoulderY + 8,
+      x + p.leftHand.dx,
+      shoulderY + p.leftHand.dy
+    );
+
+    // Main bell dome skirt
+    ctx.fillStyle = PAL.pDress;
+    ctx.beginPath();
+    ctx.moveTo(x - 58, skirtTop + 26);
+    ctx.quadraticCurveTo(x - 126, skirtBottom - 36, x - 114, skirtBottom - 16);
+    ctx.quadraticCurveTo(x - 110, skirtBottom + 6, x, skirtBottom + 6);
+    ctx.quadraticCurveTo(x + 110, skirtBottom + 6, x + 114, skirtBottom - 16);
+    ctx.quadraticCurveTo(x + 126, skirtBottom - 36, x + 58, skirtTop + 26);
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft rounded center apron panel
+    ctx.fillStyle = PAL.pDressPanel;
+    ctx.beginPath();
+    ctx.moveTo(x - 30, skirtTop + 28);
+    ctx.quadraticCurveTo(x - 62, skirtBottom - 26, x - 54, skirtBottom - 10);
+    ctx.quadraticCurveTo(x, skirtBottom + 2, x + 54, skirtBottom - 10);
+    ctx.quadraticCurveTo(x + 62, skirtBottom - 26, x + 30, skirtTop + 28);
+    ctx.closePath();
+    ctx.fill();
+
+    // Rounded bodice & collar
+    fillCircle(x, skirtTop + 34, 54, PAL.pDress);
+    fillEllipse(x, skirtTop + 14, 42, 18, PAL.pDressPanel);
+
+    // Neck (cleanly connects collar to chin over back hair)
+    fillRoundRect(x - 16, skirtTop - 26, 32, 40, 15, PAL.pSkin);
+
+    // Puffy round sleeves
+    fillCircle(x - 58, shoulderY + 6, 31, PAL.pSleeve);
+    fillCircle(x + 58, shoulderY + 6, 31, PAL.pSleeve);
+
+    // Right arm
+    drawArm(
+      x + 56,
+      shoulderY + 8,
+      x + p.rightHand.dx,
+      shoulderY + p.rightHand.dy
+    );
+
+    // Crown, face & front bangs
+    ctx.save();
+    ctx.translate(headX, headY);
+    ctx.rotate(p.headTilt);
+
+    // Royal flat golden crown
+    ctx.fillStyle = PAL.pCrown;
+    ctx.beginPath();
+    ctx.moveTo(-40, -78);
+    ctx.lineTo(-46, -124);
+    ctx.quadraticCurveTo(-46, -132, -38, -126);
+    ctx.lineTo(-18, -104);
+    ctx.lineTo(-5, -136);
+    ctx.quadraticCurveTo(0, -144, 5, -136);
+    ctx.lineTo(18, -104);
+    ctx.lineTo(38, -126);
+    ctx.quadraticCurveTo(46, -132, 46, -124);
+    ctx.lineTo(40, -78);
+    ctx.closePath();
+    ctx.fill();
+    fillRoundRect(-42, -92, 84, 22, 11, PAL.pCrown);
+    fillCircle(-44, -128, 8.5, PAL.pCrownTip);
+    fillCircle(0, -140, 10, PAL.pCrownTip);
+    fillCircle(44, -128, 8.5, PAL.pCrownTip);
+
+    // Big round face
+    fillCircle(0, 4, 76, PAL.pSkin);
+
+    // Soft rounded bangs
+    fillEllipse(-34, -56, 48, 28, PAL.pHair, -0.22);
+    fillEllipse(30, -56, 52, 28, PAL.pHair, 0.20);
+    fillCircle(0, -66, 32, PAL.pHair);
+
+    // Face: ONLY dot eyes and a small arc mouth
+    const eyeSpacing = 27;
+    const eyeY = 2 + p.gazeY;
+    const eyeXOff = p.gazeX;
+    const eyeRx = 6.8;
+    const eyeRy = Math.max(1.3, 6.8 * (1 - p.blinkAmt * 0.85));
+
+    fillEllipse(-eyeSpacing + eyeXOff, eyeY, eyeRx, eyeRy, PAL.pFace);
+    fillEllipse(eyeSpacing + eyeXOff, eyeY, eyeRx, eyeRy, PAL.pFace);
+
+    const mouthX = eyeXOff * 0.55;
+    const mouthY = 24 + p.gazeY * 0.35;
+    const mouthR = 10.5 + p.ahaMood * 4.0 - p.curiousMood * 3.0;
+    const arcSpan = 0.58 + p.ahaMood * 0.24 - p.curiousMood * 0.22;
+
+    ctx.strokeStyle = PAL.pFace;
+    ctx.lineWidth = 4.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(
+      mouthX,
+      mouthY - mouthR * 0.45,
+      mouthR,
+      Math.PI * (0.5 - arcSpan * 0.5),
+      Math.PI * (0.5 + arcSpan * 0.5),
+      false
+    );
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function renderScene(t) {
+    const clampedT = Math.max(0, Math.min(DURATION, t));
+    drawRoom();
+    drawCabinetAndShelves(clampedT);
+    drawFlyingPearls(clampedT);
+    drawPrincess(clampedT);
+  }
+
+  // Procedural WebAudio celesta chimes (unlocked on user tap, zero external files)
+  let audioCtx = null;
+  let scheduledNodes = [];
+
+  function stopScheduledAudio() {
+    for (let i = 0; i < scheduledNodes.length; i++) {
+      try {
+        scheduledNodes[i].stop();
+      } catch (_) {}
+    }
+    scheduledNodes = [];
+  }
+
+  function scheduleChime(atOffset, freq, dur, gainPeak, type) {
+    if (!audioCtx || audioCtx.state !== 'running' || freq <= 0) return;
+    const now = audioCtx.currentTime;
+    const t0 = now + Math.max(0, atOffset);
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(gainPeak, t0 + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.03);
+    scheduledNodes.push(osc);
+  }
+
+  function scheduleSoundtrack() {
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    stopScheduledAudio();
+
+    scheduleChime(0.08, 587.33, 0.55, 0.045, 'sine');
+    scheduleChime(0.22, 739.99, 0.55, 0.045, 'sine');
+    scheduleChime(0.36, 880.00, 0.70, 0.050, 'sine');
+
+    scheduleChime(1.15, 987.77, 0.42, 0.038, 'sine');
+    scheduleChime(1.48, 739.99, 0.50, 0.038, 'sine');
+
+    for (let i = 0; i < CAKE_EVENTS.length; i++) {
+      const ce = CAKE_EVENTS[i];
+      scheduleChime(ce.tPop, ce.freq, 0.42, 0.055, 'sine');
+      scheduleChime(ce.tPop + 0.22, ce.freq * 2, 0.26, 0.022, 'triangle');
+    }
+
+    for (let i = 0; i < EMPTY_EVENTS.length; i++) {
+      scheduleChime(EMPTY_EVENTS[i].tTap, 246.94, 0.12, 0.020, 'triangle');
+    }
+
+    for (let i = 0; i < ECHO_PULSES.length; i++) {
+      const ep = ECHO_PULSES[i];
+      if (ep.freq > 0) {
+        scheduleChime(ep.tStart, ep.freq, 0.55, 0.042, 'sine');
+      }
+    }
+
+    scheduleChime(12.48, 1174.66, 0.65, 0.050, 'sine');
+    scheduleChime(13.04, 1479.98, 0.75, 0.045, 'sine');
+    scheduleChime(14.15, 739.99, 0.55, 0.035, 'sine');
+    scheduleChime(14.48, 587.33, 0.75, 0.040, 'sine');
+  }
+
+  function unlockAndScheduleAudio() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) {
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().then(function () {
+          if (isPlaying) scheduleSoundtrack();
+        }).catch(function () {});
+      } else {
+        scheduleSoundtrack();
+      }
+    } catch (_) {}
+  }
+
+  function tick(nowMs) {
+    const elapsed = (nowMs - startTimeMs) * 0.001;
+    if (elapsed >= DURATION) {
+      isPlaying = false;
+      rafId = null;
+      stopScheduledAudio();
+      renderScene(0);
+      return;
+    }
+    renderScene(elapsed);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function startFromBeginning(withUserGesture) {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    stopScheduledAudio();
+    startTimeMs = performance.now();
+    isPlaying = true;
+    if (withUserGesture) {
+      unlockAndScheduleAudio();
+    }
+    renderScene(0);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('resize', resize);
+
+  document.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    startFromBeginning(true);
+  }, { passive: false });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      startFromBeginning(true);
+    }
+  });
+
+  window.onload = function () {
+    resize();
+    startFromBeginning(false);
+  };
+})();
+</script>
+</body>
+</html>
