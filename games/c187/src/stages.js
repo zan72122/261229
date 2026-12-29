@@ -1,13 +1,16 @@
 // src/stages.js
-// Exact 4-stage progression matching core specification counts with upgraded 3/4 patisserie framing,
-// strict cake-to-plate contact grounding, piped crown rosettes & bottom shell borders, organic strawberry jitter,
-// and continuous distance-attenuated Radiosity bleed (0.76m berry / 0.62m pastry radius):
+// Exact 4-stage progression matching core specification counts with v3 Stylized PBR visual overhaul:
+// - Center dishes seated cleanly on the 0.008m woven center placemat runner with crisp visible plateAO decals
+// - Continuous unfolded cake side UVs synchronized 1:1 with Radiosity (worldHalfExtent = r * 1.55)
+// - 6 distinct organic Strawberry variants & 6 ripeness/clearcoat grades with hand-placed jitter & cream dimple collars
 // Stage 1: Shortcake (10 toppings: 6 strawberries, 2 chocolates, 2 cookies) - cream & sponge bridge
 // Stage 2: Wood-fired Pizza (16 toppings: 5 salami, 4 tomatoes, 3 basil, 2 mushrooms, 2 shrimp) - mozzarella bridge
 // Stage 3: Giant Fruit Parfait (24 toppings: 5 melon, 6 cherries, 5 bananas, 4 macarons, 4 ice cream scoops) - custard & syrup 3D bridge
 // Stage 4: Patisserie Shop Finale (44 toppings >= 40 across 7 desserts on 3 tables + 2-tier showcase) - aerial long-span cream & sponge bridges
 (function (global) {
   'use strict';
+
+  const RUNNER_THICKNESS = 0.008;
 
   function detJitter(seed) {
     const x = Math.sin(seed * 91.7 + 173.3) * 43758.5453;
@@ -65,28 +68,28 @@
     }
   ];
 
-  // Builds piped whipped-cream top crown rosettes, bottom shell border puffs, and sponge-layer strawberry chips
+  // Builds 10-flute piped whipped-cream top crown rosettes, bottom shell border puffs, and sponge-layer strawberry chips
   function decoratePatisserieCake(parentWrap, registry, cakeBottomY, cakeR, cakeH, crownCount, shellCount, includeSideSlices) {
     global.Geometries.ensureGeoCache();
     const GC = global.Geometries.GeoCache;
     const creamMat = registry.get('mat_whipped_cream');
     const dummy = new THREE.Object3D();
 
-    // 1. Top outer rim crown of star-nozzle whipped cream rosettes
+    // 1. Top outer rim crown of star-nozzle whipped cream rosettes seated on the raised nappe crown lip
     if (crownCount > 0) {
       const rosettes = new THREE.InstancedMesh(GC.creamRosette, creamMat, crownCount);
       const rScale = Math.max(0.58, Math.min(1.0, cakeR / 1.35));
-      const crownR = cakeR * 0.852; // 1.15m when cakeR = 1.35m
+      const crownR = cakeR * 0.852;
       for (let i = 0; i < crownCount; i++) {
         const a = (i / crownCount) * Math.PI * 2;
         dummy.position.set(
           Math.cos(a) * crownR,
-          cakeBottomY + cakeH - 0.008,
+          cakeBottomY + cakeH + 0.001,
           Math.sin(a) * crownR
         );
         dummy.rotation.set(0, -a, 0);
-        const sJit = 1.0 + detJitter(i * 7 + 3) * 0.07;
-        dummy.scale.set(rScale * sJit, rScale * (0.94 + detJitter(i * 11) * 0.08), rScale * sJit);
+        const sJit = 1.0 + detJitter(i * 7 + 3) * 0.08;
+        dummy.scale.set(rScale * sJit, rScale * (0.95 + detJitter(i * 11) * 0.09), rScale * sJit);
         dummy.updateMatrix();
         rosettes.setMatrixAt(i, dummy.matrix);
       }
@@ -100,7 +103,7 @@
     if (shellCount > 0) {
       const shells = new THREE.InstancedMesh(GC.creamShell, creamMat, shellCount);
       const sScale = Math.max(0.58, Math.min(1.0, cakeR / 1.35));
-      const borderR = cakeR * 1.002; // 1.353m when cakeR = 1.35m
+      const borderR = cakeR * 1.002;
       for (let j = 0; j < shellCount; j++) {
         const a = (j / shellCount) * Math.PI * 2;
         dummy.position.set(
@@ -122,20 +125,20 @@
     // 3. Patisserie layered sponge band + 12 peeking red strawberry cross-section chips
     if (includeSideSlices) {
       const bandY = cakeBottomY + cakeH * 0.48;
-      const spongeBandGeo = new THREE.CylinderGeometry(cakeR * 1.005, cakeR * 1.005, cakeH * 0.17, 64, 1, true);
+      const spongeBandGeo = new THREE.CylinderGeometry(cakeR * 1.004, cakeR * 1.004, cakeH * 0.165, 64, 1, true);
       const spongeBand = new THREE.Mesh(spongeBandGeo, registry.get('mat_sponge_cake'));
       spongeBand.position.y = bandY;
       spongeBand.receiveShadow = true;
       parentWrap.add(spongeBand);
 
       const chipCount = 12;
-      const chips = new THREE.InstancedMesh(GC.strawberrySliceChip, registry.get('mat_strawberry_1'), chipCount);
+      const chips = new THREE.InstancedMesh(GC.strawberrySliceChip, registry.get('mat_strawberry_3'), chipCount);
       for (let c = 0; c < chipCount; c++) {
         const a = (c / chipCount) * Math.PI * 2 + 0.14;
         dummy.position.set(
-          Math.cos(a) * (cakeR * 0.994),
+          Math.cos(a) * (cakeR * 0.996),
           bandY + detJitter(c * 13) * 0.006,
-          Math.sin(a) * (cakeR * 0.994)
+          Math.sin(a) * (cakeR * 0.996)
         );
         dummy.rotation.set(0, -a + Math.PI * 0.5, 0);
         dummy.scale.set(1.0, 1.0, 1.0);
@@ -155,6 +158,7 @@
     const radiositySurfaces = [];
     const toppings = [];
     const archiveDishes = [];
+    const centerDishY = tableTopY + RUNNER_THICKNESS; // Flush on top of the 8mm center woven placemat runner!
 
     function addTopping(kind, worldX, worldY, worldZ, rotY, hostRadSurface, localRx, localRz) {
       const idx = toppings.length;
@@ -163,9 +167,6 @@
       if (rotY) built.group.rotation.y = rotY;
       stageGroup.add(built.group);
 
-      // Bake wide continuous distance-attenuated Radiosity bounce halo extending cleanly outside the topping footprint!
-      // Strawberries/berries/juicy toppings use 0.76m radius (0.52m smooth rose-coral falloff visible outside 0.24m body);
-      // chocolates, wafers, and compact toppings use 0.62m radius.
       if (hostRadSurface) {
         const isWideBleed = (
           kind === 'strawberry' || kind === 'cherry' || kind === 'tomato' ||
@@ -190,7 +191,7 @@
         hostRadiosity: hostRadSurface,
         localRadX: localRx,
         localRadZ: localRz,
-        state: 'ON_DISH',      // 'ON_DISH' | 'LINKED_ON_DISH' | 'LIFTING' | 'STACKED_ON_SAUCER'
+        state: 'ON_DISH',
         bounceY: 0,
         bounceVel: 0,
         shimmerPhase: 0
@@ -200,12 +201,12 @@
     if (stageIndex === 0) {
       // STAGE 1: Shortcake on Bone-China Porcelain Plate (10 toppings: 6 strawberries, 2 chocolates, 2 cookies)
       const dishWrap = new THREE.Group();
-      dishWrap.position.set(0, tableTopY, 0);
+      dishWrap.position.set(0, centerDishY, 0);
       stageGroup.add(dishWrap);
 
       const plateRad = global.Radiosity.createRadiositySurface(
         registry, 'mat_rad_s1_plate', 'porcelain', 1024, 1.85,
-        { roughness: 0.15, metalness: 0.0, clearcoat: 0.88, clearcoatRoughness: 0.08, envMapIntensity: 0.85 }
+        { roughness: 1.0, metalness: 0.0, clearcoat: 0.92, clearcoatRoughness: 0.07, envMapIntensity: 0.90 }
       );
       radiositySurfaces.push(plateRad);
 
@@ -215,43 +216,43 @@
       dishWrap.add(plateMesh);
       dishColliders.push({ mesh: plateMesh, radSurface: plateRad, originX: 0, originZ: 0 });
 
-      // Plate-to-table contact AO strictly at y = 0.003m (well below plate well top y = 0.028m!)
-      const plateAO = registry.createContactDisc(2.02);
-      plateAO.position.y = 0.003;
+      // Plate-to-runner contact AO strictly 2mm above runner top (100% visible, never buried under runner!)
+      const plateAO = registry.createContactDisc(2.04);
+      plateAO.position.y = 0.0020;
       dishWrap.add(plateAO);
 
-      // Dedicated Cake-to-Plate Contact AO Decal (radius 1.54m at y = 0.029m right on the plate well!)
-      const cakeToPlateAO = registry.createContactDisc(1.54);
+      // Dedicated Cake-to-Plate Contact AO Decal right on plate well (y = 0.029m)
+      const cakeToPlateAO = registry.createContactDisc(1.56);
       cakeToPlateAO.position.y = 0.029;
       dishWrap.add(cakeToPlateAO);
 
-      // Whipped-cream shortcake cylinder grounded flush on plate well (y = 0.026m, zero 6cm hover!)
+      // Whipped-cream shortcake with unfolded continuous side UVs (worldHalfExtent = 1.35 * 1.55)
+      const cakeR = 1.35;
+      const cakeH = 0.58;
+      const cakeBottomY = 0.026;
       const cakeRad = global.Radiosity.createRadiositySurface(
-        registry, 'mat_rad_s1_cream', 'whippedCream', 1024, 1.35,
-        { color: 0xfffcf4, roughness: 0.60, metalness: 0.0, normalScaleScalar: 0.68, envMapIntensity: 0.42 }
+        registry, 'mat_rad_s1_cream', 'whippedCream', 1024, cakeR * 1.55,
+        { color: 0xfffcf4, roughness: 1.0, metalness: 0.0, normalScaleScalar: 0.92, envMapIntensity: 0.56 }
       );
       radiositySurfaces.push(cakeRad);
 
-      const cakeH = 0.58;
-      const cakeBottomY = 0.026;
-      const cakeMesh = new THREE.Mesh(global.Geometries.createRoundCakeGeometry(1.35, cakeH), cakeRad.material);
+      const cakeMesh = new THREE.Mesh(global.Geometries.createRoundCakeGeometry(cakeR, cakeH), cakeRad.material);
       cakeMesh.position.y = cakeBottomY;
       cakeMesh.castShadow = true;
       cakeMesh.receiveShadow = true;
       dishWrap.add(cakeMesh);
       dishColliders.push({ mesh: cakeMesh, radSurface: cakeRad, originX: 0, originZ: 0 });
 
-      // 18 top crown whipped rosettes + 24 bottom shell border puffs + sponge band with 12 strawberry slice chips!
-      decoratePatisserieCake(dishWrap, registry, cakeBottomY, 1.35, cakeH, 18, 24, true);
+      decoratePatisserieCake(dishWrap, registry, cakeBottomY, cakeR, cakeH, 18, 24, true);
 
-      const cakeTopY = tableTopY + cakeBottomY + cakeH; // tableTopY + 0.606
-      // 6 Strawberries in an organic hand-placed outer crown (+/-0.035m radial jitter, +/-0.065 rad angular jitter)
+      const cakeTopY = centerDishY + cakeBottomY + cakeH;
+      // 6 Strawberries with organic hand-placed radial/angular jitter (each receives unique shape 0..5 & ripeness 0..5!)
       for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2 + 0.25 + detJitter(i * 19 + 5) * 0.065;
-        const rad = 0.87 + detJitter(i * 23 + 9) * 0.035;
+        const a = (i / 6) * Math.PI * 2 + 0.25 + detJitter(i * 19 + 5) * 0.075;
+        const rad = 0.86 + detJitter(i * 23 + 9) * 0.045;
         const rx = Math.cos(a) * rad;
         const rz = Math.sin(a) * rad;
-        addTopping('strawberry', rx, cakeTopY, rz, -a + detJitter(i * 31) * 0.22, cakeRad, rx, rz);
+        addTopping('strawberry', rx, cakeTopY, rz, -a + detJitter(i * 31) * 0.28, cakeRad, rx, rz);
       }
       // 2 Tempered Chocolate Plaques nestled on cream rosette pillows
       addTopping('chocolate', -0.35, cakeTopY, -0.22, 0.42, cakeRad, -0.35, -0.22);
@@ -260,7 +261,6 @@
       addTopping('cookie',  0.33, cakeTopY, -0.32,  0.24, cakeRad,  0.33, -0.32);
       addTopping('cookie', -0.33, cakeTopY,  0.32, -0.32, cakeRad, -0.33,  0.32);
 
-      // Soft indirect berry & cream bounce onto plate inner border as well
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2 + 0.25;
         plateRad.bakeBleedAtLocal(Math.cos(a) * 1.32, Math.sin(a) * 1.32, 'strawberry', 0.42, 0.35, true);
@@ -271,25 +271,23 @@
       archiveDishes.push(dishWrap);
 
     } else if (stageIndex === 1) {
-      // STAGE 2: Wood-fired Pizza on Wooden Paddle (16 toppings: 5 salami, 4 tomatoes, 3 basil, 2 mushrooms, 2 shrimp)
+      // STAGE 2: Wood-fired Pizza on Wooden Paddle (16 toppings)
       const dishWrap = new THREE.Group();
-      dishWrap.position.set(0, tableTopY, 0);
+      dishWrap.position.set(0, centerDishY, 0);
       stageGroup.add(dishWrap);
 
       const paddle = global.Geometries.createPizzaPaddleMesh(registry, 1.92);
       paddle.position.y = 0.015;
       dishWrap.add(paddle);
 
-      const paddleAO = registry.createContactDisc(2.10);
-      paddleAO.position.y = 0.003;
+      const paddleAO = registry.createContactDisc(2.12);
+      paddleAO.position.y = 0.0020;
       dishWrap.add(paddleAO);
 
-      // Pizza-to-paddle contact AO
       const pizzaAO = registry.createContactDisc(1.76);
       pizzaAO.position.y = 0.118;
       dishWrap.add(pizzaAO);
 
-      // Toasted Crust Rim + Tomato Sauce Ring + Radiosity-baked Mozzarella Base
       const crustRimGeo = new THREE.TorusGeometry(1.56, 0.16, 28, 56);
       crustRimGeo.rotateX(Math.PI / 2);
       const crustRim = new THREE.Mesh(crustRimGeo, registry.get('mat_pizza_crust'));
@@ -304,13 +302,14 @@
       sauceRim.receiveShadow = true;
       dishWrap.add(sauceRim);
 
+      const pizzaR = 1.44;
       const cheeseRad = global.Radiosity.createRadiositySurface(
-        registry, 'mat_rad_s2_mozzarella', 'whippedCream', 1024, 1.56,
-        { color: 0xfff5dc, roughness: 0.36, metalness: 0.0, normalScaleScalar: 0.58, envMapIntensity: 0.50 }
+        registry, 'mat_rad_s2_mozzarella', 'whippedCream', 1024, pizzaR * 1.55,
+        { color: 0xfff5dc, roughness: 0.72, metalness: 0.0, normalScaleScalar: 0.58, envMapIntensity: 0.56 }
       );
       radiositySurfaces.push(cheeseRad);
 
-      const pizzaBaseGeo = global.Geometries.createRoundCakeGeometry(1.44, 0.14);
+      const pizzaBaseGeo = global.Geometries.createRoundCakeGeometry(pizzaR, 0.14);
       const pizzaBase = new THREE.Mesh(pizzaBaseGeo, cheeseRad.material);
       pizzaBase.position.y = 0.118;
       pizzaBase.castShadow = true;
@@ -319,9 +318,8 @@
       dishColliders.push({ mesh: pizzaBase, radSurface: cheeseRad, originX: 0, originZ: 0 });
       dishColliders.push({ mesh: paddle, radSurface: cheeseRad, originX: 0, originZ: 0 });
 
-      const topY = tableTopY + 0.258;
+      const topY = centerDishY + 0.258;
       const layout = [
-        // Outer ring (10 items)
         { k: 'salami', r: 1.06, a: 0.0 },
         { k: 'tomato', r: 1.06, a: 0.63 },
         { k: 'salami', r: 1.06, a: 1.26 },
@@ -332,7 +330,6 @@
         { k: 'mushroom', r: 1.03, a: 4.40 },
         { k: 'salami', r: 1.06, a: 5.03 },
         { k: 'tomato', r: 1.06, a: 5.65 },
-        // Inner ring (6 items) -> Total = 16!
         { k: 'shrimp',   r: 0.50, a: 0.30 },
         { k: 'basil',    r: 0.52, a: 1.35 },
         { k: 'tomato',   r: 0.48, a: 2.40 },
@@ -352,14 +349,14 @@
       archiveDishes.push(dishWrap);
 
     } else if (stageIndex === 2) {
-      // STAGE 3: Giant Fruit Parfait Glass (24 toppings across 3D vertical tiers; Friend offset left so zero face overlap!)
+      // STAGE 3: Giant Fruit Parfait Glass (24 toppings across 3D vertical tiers)
       const dishWrap = new THREE.Group();
-      dishWrap.position.set(0, tableTopY, 0);
+      dishWrap.position.set(0, centerDishY, 0);
       stageGroup.add(dishWrap);
 
       const saucerRad = global.Radiosity.createRadiositySurface(
         registry, 'mat_rad_s3_saucer', 'porcelain', 512, 1.35,
-        { roughness: 0.15, metalness: 0.0, clearcoat: 0.88, clearcoatRoughness: 0.08, envMapIntensity: 0.85 }
+        { roughness: 1.0, metalness: 0.0, clearcoat: 0.92, clearcoatRoughness: 0.07, envMapIntensity: 0.90 }
       );
       radiositySurfaces.push(saucerRad);
 
@@ -369,18 +366,17 @@
       dishWrap.add(underPlate);
       dishColliders.push({ mesh: underPlate, radSurface: saucerRad, originX: 0, originZ: 0 });
 
-      const plateAO = registry.createContactDisc(1.50);
-      plateAO.position.y = 0.003;
+      const plateAO = registry.createContactDisc(1.52);
+      plateAO.position.y = 0.0020;
       dishWrap.add(plateAO);
 
-      // Parfait glass foot-to-saucer contact AO
       const glassFootAO = registry.createContactDisc(0.76);
       glassFootAO.position.y = 0.024;
       dishWrap.add(glassFootAO);
 
       const creamRad = global.Radiosity.createRadiositySurface(
         registry, 'mat_rad_s3_cream', 'whippedCream', 512, 1.05,
-        { color: 0xfffcf4, roughness: 0.58, metalness: 0.0, normalScaleScalar: 0.68, envMapIntensity: 0.42 }
+        { color: 0xfffcf4, roughness: 1.0, metalness: 0.0, normalScaleScalar: 0.88, envMapIntensity: 0.56 }
       );
       radiositySurfaces.push(creamRad);
 
@@ -408,44 +404,40 @@
       dishWrap.add(creamDomeUpper);
       dishColliders.push({ mesh: creamDomeUpper, radSurface: creamRad, originX: 0, originZ: 0 });
 
-      // Translucent clearcoat fluted parfait glass resting flush on saucer well (y = 0.022m)
       const glassMesh = new THREE.Mesh(global.Geometries.createParfaitGlassGeometry(), registry.get('mat_parfait_glass'));
       glassMesh.position.y = 0.022;
       glassMesh.renderOrder = 3;
       dishWrap.add(glassMesh);
 
-      // Tier 1: Rim Crown (5 Melon Wedges + 5 Banana Slices = 10)
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2 + 0.15;
         const rx = Math.cos(a) * 0.82;
         const rz = Math.sin(a) * 0.82;
-        addTopping('melon', rx, tableTopY + 2.12, rz, -a + Math.PI / 2, creamRad, rx, rz);
+        addTopping('melon', rx, centerDishY + 2.12, rz, -a + Math.PI / 2, creamRad, rx, rz);
 
         const a2 = a + Math.PI / 5;
         const bx = Math.cos(a2) * 0.78;
         const bz = Math.sin(a2) * 0.78;
-        addTopping('banana', bx, tableTopY + 2.06, bz, -a2, creamRad, bx, bz);
+        addTopping('banana', bx, centerDishY + 2.06, bz, -a2, creamRad, bx, bz);
       }
-      // Tier 2: Mid Tier (4 Ice Cream Scoops + 4 Macarons = 8)
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2 + 0.4;
         const ix = Math.cos(a) * 0.50;
         const iz = Math.sin(a) * 0.50;
-        addTopping('icecream', ix, tableTopY + 2.34, iz, a, creamRad, ix, iz);
+        addTopping('icecream', ix, centerDishY + 2.34, iz, a, creamRad, ix, iz);
 
         const a2 = a + Math.PI / 4;
         const mx = Math.cos(a2) * 0.58;
         const mz = Math.sin(a2) * 0.58;
-        addTopping('macaron', mx, tableTopY + 2.30, mz, a2, creamRad, mx, mz);
+        addTopping('macaron', mx, centerDishY + 2.30, mz, a2, creamRad, mx, mz);
       }
-      // Tier 3: Upper Spire & Summit Crown (6 Glossy Cherries = 6) -> 10 + 8 + 6 = 24!
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2;
         const cx = Math.cos(a) * 0.30;
         const cz = Math.sin(a) * 0.30;
-        addTopping('cherry', cx, tableTopY + 2.66, cz, a, creamRad, cx, cz);
+        addTopping('cherry', cx, centerDishY + 2.66, cz, a, creamRad, cx, cz);
       }
-      addTopping('cherry', 0.0, tableTopY + 2.86, 0.0, 0.0, creamRad, 0.0, 0.0);
+      addTopping('cherry', 0.0, centerDishY + 2.86, 0.0, 0.0, creamRad, 0.0, 0.0);
 
       saucerRad.commitUpload();
       creamRad.commitUpload();
@@ -460,7 +452,7 @@
       function buildBistroTable(tx, tz) {
         const tGrp = new THREE.Group();
         tGrp.position.set(tx, 0, tz);
-        const top = new THREE.Mesh(sideTableGeo, registry.get('mat_oak_table'));
+        const top = new THREE.Mesh(sideTableGeo, registry.get('mat_wainscot_wood'));
         top.position.y = tableTopY - 0.12;
         top.castShadow = true;
         top.receiveShadow = true;
@@ -471,7 +463,7 @@
         cloth.receiveShadow = true;
         tGrp.add(cloth);
 
-        const leg = new THREE.Mesh(legGeo, registry.get('mat_oak_table'));
+        const leg = new THREE.Mesh(legGeo, registry.get('mat_wainscot_wood'));
         leg.position.y = tableTopY * 0.5 - 0.06;
         leg.castShadow = true;
         tGrp.add(leg);
@@ -480,31 +472,33 @@
         foot.position.y = 0.04;
         tGrp.add(foot);
 
-        const ao = registry.createContactDisc(1.08);
+        const ao = registry.createContactDisc(1.16);
         ao.position.y = 0.003;
         tGrp.add(ao);
         stageGroup.add(tGrp);
         dishColliders.push({ mesh: cloth, radSurface: null, originX: tx, originZ: tz });
       }
 
-      // Left & Right Bistro Tables framed cleanly within the patisserie interior (x = +/-8.8m walls)
       buildBistroTable(-4.95, -0.45);
       buildBistroTable( 5.25, -0.55);
 
-      // Open Patisserie Display Counter Showcase in back (z = -3.25, clear walkway in front of z = -5.45m window wall & Friend at z = -4.35)
       const showcaseGrp = new THREE.Group();
       showcaseGrp.position.set(0.15, 0, -3.25);
       const counterBody = new THREE.Mesh(
-        global.Geometries.createBeveledBlock(6.2, tableTopY + 0.35, 1.42, 0.08, 8),
-        registry.get('mat_oak_table')
+        global.Geometries.createBeveledBlock(6.2, tableTopY + 0.35, 1.42, 0.08, 8, { scaleU: 1 / 2.6, scaleV: 1 / 1.3 }),
+        registry.get('mat_wainscot_wood')
       );
       counterBody.position.y = (tableTopY + 0.35) * 0.5;
       counterBody.castShadow = true;
       counterBody.receiveShadow = true;
       showcaseGrp.add(counterBody);
 
+      const showcaseAO = registry.createRectContactPlane(6.5, 1.75, 0.88);
+      showcaseAO.position.y = 0.003;
+      showcaseGrp.add(showcaseAO);
+
       const marbleTop = new THREE.Mesh(
-        global.Geometries.createBeveledBlock(6.3, 0.08, 1.48, 0.03, 6),
+        global.Geometries.createBeveledBlock(6.3, 0.08, 1.48, 0.03, 6, { scaleU: 1 / 2.5, scaleV: 1 / 1.5 }),
         registry.get('mat_porcelain_plate')
       );
       marbleTop.position.y = tableTopY + 0.38;
@@ -528,7 +522,6 @@
       dishColliders.push({ mesh: marbleTop, radSurface: null, originX: 0.15, originZ: -3.25 });
       dishColliders.push({ mesh: upperShelf, radSurface: null, originX: 0.15, originZ: -3.25 });
 
-      // Spawn 7 patisserie desserts across the 3 tables & 2-tier showcase (total = 44 toppings!)
       function addShopCake(idSuffix, cx, cy, cz, cakeR, cakeH, baseKind, toppingSpecs) {
         const wrap = new THREE.Group();
         wrap.position.set(cx, cy, cz);
@@ -537,12 +530,12 @@
         const isCream = (baseKind !== 'sponge');
         const radSurf = global.Radiosity.createRadiositySurface(
           registry, 'mat_rad_s4_' + idSuffix, isCream ? 'whippedCream' : 'spongePastry',
-          512, cakeR * 1.35,
+          512, cakeR * 1.55,
           {
-            color: isCream ? 0xfffcf4 : undefined,
-            roughness: isCream ? 0.60 : 0.86,
+            color: isCream ? 0xfffcf4 : 0xffffff,
+            roughness: 1.0,
             metalness: 0.0,
-            normalScaleScalar: isCream ? 0.68 : 0.82
+            normalScaleScalar: isCream ? 0.92 : 0.85
           }
         );
         radiositySurfaces.push(radSurf);
@@ -553,14 +546,12 @@
         plate.receiveShadow = true;
         wrap.add(plate);
 
-        // Plate-to-table AO
-        const plateAO = registry.createContactDisc(cakeR * 1.40);
-        plateAO.position.y = 0.003;
+        const plateAO = registry.createContactDisc(cakeR * 1.42);
+        plateAO.position.y = 0.0025;
         wrap.add(plateAO);
 
-        // Cake-to-plate AO right on plate well (plateH * 0.155 ~= 0.017m)
         const cakeBottomY = 0.016;
-        const cakeAO = registry.createContactDisc(cakeR * 1.14);
+        const cakeAO = registry.createContactDisc(cakeR * 1.15);
         cakeAO.position.y = 0.018;
         wrap.add(cakeAO);
 
@@ -600,26 +591,19 @@
         return arr;
       };
 
-      // 1. Main Table Center Grand Shortcake (8 toppings)
       const centerSpecs = ringSpecs(6, 0.70, ['strawberry', 'macaron', 'strawberry']).concat([
         { k: 'chocolate', dx: -0.22, dz: 0.0, rot: 0.3 },
         { k: 'cherry',    dx:  0.22, dz: 0.0, rot: -0.3 }
       ]);
-      addShopCake('center', -0.08, tableTopY, 0.10, 1.02, 0.48, 'cream', centerSpecs);
+      addShopCake('center', -0.20, centerDishY, 0.06, 1.02, 0.48, 'cream', centerSpecs);
 
-      // 2. Left Bistro Table Dessert A: Berry Tart (6 toppings)
       addShopCake('leftA', -5.30, tableTopY, 0.12, 0.68, 0.32, 'sponge', ringSpecs(6, 0.44, ['strawberry', 'cookie']));
-      // 3. Left Bistro Table Dessert B: Melon & Macaron Gateau (6 toppings)
       addShopCake('leftB', -4.52, tableTopY, -1.00, 0.66, 0.36, 'cream', ringSpecs(6, 0.42, ['melon', 'macaron']));
 
-      // 4. Right Bistro Table Dessert A: Chocolate & Cherry Torte (6 toppings)
       addShopCake('rightA', 4.88, tableTopY, 0.05, 0.68, 0.36, 'cream', ringSpecs(6, 0.44, ['chocolate', 'cherry']));
-      // 5. Right Bistro Table Dessert B: Ice Cream & Banana Cake (6 toppings)
       addShopCake('rightB', 5.62, tableTopY, -1.08, 0.66, 0.34, 'sponge', ringSpecs(6, 0.42, ['icecream', 'banana']));
 
-      // 6. Showcase Lower Marble Counter Cake (6 toppings)
       addShopCake('showLow', -1.45, tableTopY + 0.42, -3.22, 0.80, 0.38, 'cream', ringSpecs(6, 0.50, ['strawberry', 'chocolate', 'cookie']));
-      // 7. Showcase Upper Glass Shelf Grand Cake (6 toppings) -> 8 + 6*6 = 44 toppings!
       addShopCake('showHigh', 1.75, tableTopY + 1.11, -3.26, 0.80, 0.38, 'cream', ringSpecs(6, 0.50, ['cherry', 'macaron', 'melon']));
     }
 
