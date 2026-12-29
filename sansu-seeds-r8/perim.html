@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>まわりの ながさ</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; min-height:100dvh; display:grid; place-items:center;
+    font-family:"Hiragino Maru Gothic ProN",ui-rounded,"Hiragino Sans","Noto Sans CJK JP",sans-serif;
+    -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; padding:10px; }
+  main { width:min(1060px,97vw); }
+  #bar { display:flex; align-items:center; gap:10px; padding:4px 8px 8px; }
+  #dots { display:flex; gap:7px; }
+  #dots i { width:15px; height:15px; border-radius:50%; background:#ffffff88; display:block; }
+  #dots i.done { background:#fff; }
+  #dots i.now { background:#ffd93b; transform:scale(1.3); box-shadow:0 0 0 3px #ffffff99; }
+  h1 { flex:1; text-align:center; margin:0; font-size:clamp(20px,3.6vw,30px); letter-spacing:.08em; }
+  #stage { width:100%; height:auto; display:block; }
+  .tap { cursor:pointer; }
+  .shake { animation:shk .4s; transform-box:fill-box; transform-origin:center; }
+  @keyframes shk { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  .pulse { animation:pls 1s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+  @keyframes pls { 0%,100%{transform:scale(1)} 50%{transform:scale(1.12)} }
+  .spinAnim { transition:transform 1.1s ease; transform-box:fill-box; transform-origin:center; }
+  text { pointer-events:none; }
+
+  body { background:linear-gradient(#d8f3c9,#eefbe7); }
+  h1 { color:#1e6b34; }
+</style>
+</head>
+<body>
+<main>
+  <div id="bar"><div id="dots"></div><h1>まわりの ながさ</h1><div style="width:120px"></div></div>
+  <svg id="stage" viewBox="0 0 1000 720"></svg>
+</main>
+<script>
+'use strict';
+const BG = '#e3f4d7';
+const PROBLEMS = [{"mode":"compare","shapes":[{"cells":[[0,0],[1,0],[0,1],[1,1]]},{"cells":[[0,0],[1,0],[2,0],[3,0]]}],"answer":1,"perims":[8,10]},{"mode":"count","cells":[[0,0],[1,0],[2,0],[1,1]],"choices":[8,10,12],"answer":10},{"mode":"compare","shapes":[{"cells":[[0,0],[1,0],[2,0],[0,1],[1,1],[2,1]]},{"cells":[[0,0],[1,0],[0,1],[1,1],[0,2]]}],"answer":"same","perims":[10,10]},{"mode":"build","target":8,"tiles":4,"grid":4,"solutionCells":[[0,0],[1,0],[0,1],[1,1]]},{"mode":"build","target":12,"tiles":5,"grid":4,"solutionCells":[[0,0],[0,1],[1,1],[2,1],[2,0]]},{"mode":"compare","shapes":[{"cells":[[0,0],[1,0],[2,0],[0,1],[2,1],[0,2],[1,2],[2,2]]},{"cells":[[0,0],[1,0],[2,0],[3,0],[4,0]]},{"cells":[[0,0],[1,0],[0,1],[1,1]]}],"answer":0,"perims":[16,12,8]}];
+window.__MOCK__ = { id:'perim', problems: PROBLEMS };
+
+const svg = document.getElementById('stage');
+const NS = 'http://www.w3.org/2000/svg';
+function el(name, attrs, parent){ const e=document.createElementNS(NS,name); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function txt(x,y,s,size,parent,anchor,fill){ const t=el('text',{x,y,'font-size':size,'text-anchor':anchor||'middle',fill:fill||'#333'},parent); t.textContent=s; return t; }
+let idx = 0, P = null, busy = false;
+const dotsEl = document.getElementById('dots');
+function drawDots(){ dotsEl.innerHTML=''; PROBLEMS.forEach((_,i)=>{ const d=document.createElement('i'); if(i<idx)d.className='done'; if(i===idx)d.className='now'; dotsEl.appendChild(d); }); }
+function shake(node){ node.classList.remove('shake'); void node.getBBox; requestAnimationFrame(()=>node.classList.add('shake')); }
+function success(){ if(busy) return; busy=true; setTimeout(()=>{ idx++; if(idx>=PROBLEMS.length){ celebrate(); } else { render(); } }, 950); }
+function celebrate(){ drawDots(); svg.innerHTML=''; el('rect',{x:0,y:0,width:1000,height:720,fill:BG},svg);
+  const stars=[[300,220],[500,150],[700,220],[400,330],[600,330]];
+  stars.forEach(([x,y],i)=>{ const t=txt(x,y,'⭐',64,svg); t.style.animation='pls 1s ease-in-out infinite'; });
+  const g=el('g',{'data-act':'again',class:'tap'},svg);
+  el('rect',{x:370,y:430,width:260,height:84,rx:42,fill:'#ff9f2e',stroke:'#e07f00','stroke-width':4},g);
+  const t=txt(500,486,'もういちど',40,g); t.setAttribute('fill','#fff'); t.setAttribute('font-weight','900');
+  g.addEventListener('click',()=>{ idx=0; render(); });
+}
+function dotsRow(x,y,n,parent,color,r){ r=r||11; for(let i=0;i<n;i++){ el('circle',{cx:x+i*(r*2+5),cy:y,r:r,fill:color||'#ffb300',stroke:'#e07f00','stroke-width':2},parent); } }
+
+
+function perimOf(cells){ const set=new Set(cells.map(c=>c[0]+','+c[1])); let p=0; for(const [x,y] of cells){ for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ if(!set.has((x+dx)+','+(y+dy))) p++; } } return p; }
+function drawShape(parent,cells,cx,cy,box){
+  const xs=cells.map(c=>c[0]), ys=cells.map(c=>c[1]);
+  const w=Math.max(...xs)-Math.min(...xs)+1, h=Math.max(...ys)-Math.min(...ys)+1;
+  const cs=Math.min(box/w, box/h); const ox=cx-w*cs/2-Math.min(...xs)*cs, oy=cy-h*cs/2-Math.min(...ys)*cs;
+  const set=new Set(cells.map(c=>c[0]+','+c[1]));
+  for(const [x,y] of cells){ el('rect',{x:ox+x*cs+2,y:oy+y*cs+2,width:cs-4,height:cs-4,rx:10,fill:'#8fd07a',stroke:'#4e9b3a','stroke-width':3},parent); }
+  for(const [x,y] of cells){ const X=ox+x*cs, Y=oy+y*cs;
+    if(!set.has(x+','+(y-1))) el('line',{x1:X,y1:Y,x2:X+cs,y2:Y,stroke:'#a5672a','stroke-width':9,'stroke-linecap':'round'},parent);
+    if(!set.has(x+','+(y+1))) el('line',{x1:X,y1:Y+cs,x2:X+cs,y2:Y+cs,stroke:'#a5672a','stroke-width':9,'stroke-linecap':'round'},parent);
+    if(!set.has((x-1)+','+y)) el('line',{x1:X,y1:Y,x2:X,y2:Y+cs,stroke:'#a5672a','stroke-width':9,'stroke-linecap':'round'},parent);
+    if(!set.has((x+1)+','+y)) el('line',{x1:X+cs,y1:Y,x2:X+cs,y2:Y+cs,stroke:'#a5672a','stroke-width':9,'stroke-linecap':'round'},parent);
+  }
+  return cs;
+}
+function choiceCard(x,y,w,h,label,dotsN,onTap,dataAttrs){
+  const g=el('g',{class:'tap'},svg); for(const k in (dataAttrs||{})) g.setAttribute(k,dataAttrs[k]);
+  el('rect',{x,y,width:w,height:h,rx:26,fill:'#ffffff',stroke:'#ffb300','stroke-width':5},g);
+  if(dotsN!=null){ dotsRow(x+w/2-(dotsN*27-5)/2, y+h/2-16, dotsN, g); txt(x+w/2, y+h/2+42, label, 40, g).setAttribute('font-weight','900'); }
+  else { const t=txt(x+w/2, y+h/2+14, label, 44, g); t.setAttribute('font-weight','900'); }
+  g.addEventListener('click',()=>onTap(g));
+  return g;
+}
+function render(){
+  P=PROBLEMS[idx]; busy=false; drawDots(); svg.innerHTML='';
+  el('rect',{x:0,y:0,width:1000,height:720,fill:BG},svg);
+  if(P.mode==='compare'){
+    const n=P.shapes.length; const centers = n===2 ? [270,730] : [185,500,815];
+    P.shapes.forEach((s,i)=>{
+      const g=el('g',{class:'tap','data-shape':i},svg);
+      el('rect',{x:centers[i]-215,y:110,width:430,height:400,rx:30,fill:'#ffffffa8'},g);
+      drawShape(g,s.cells,centers[i],310,300);
+      g.addEventListener('click',()=>{ if(busy)return; if(P.answer===i){ g.classList.add('pulse'); success(); } else shake(g); });
+    });
+    if(P.answer==='same'){
+      choiceCard(380,545,240,90,'おなじ',null,(g)=>{ if(busy)return; g.classList.add('pulse'); success(); },{'data-same':'1'});
+    }
+  } else if(P.mode==='count'){
+    drawShape(svg,P.cells,330,330,400);
+    P.choices.forEach((v,i)=>{ choiceCard(620,130+i*160,300,120,String(v),v,(g)=>{ if(busy)return; if(v===P.answer){ g.classList.add('pulse'); success(); } else shake(g); },{'data-choice':v}); });
+  } else if(P.mode==='build'){
+    txt(500,74,'',10,svg);
+    dotsRow(500-(P.target*27-5)/2, 66, P.target, svg, '#ffb300');
+    txt(500,120,'さく '+P.target,34,svg).setAttribute('font-weight','900');
+    const G=P.grid, cs=104, ox=500-G*cs/2, oy=170;
+    const placed=new Set();
+    const gGrid=el('g',{},svg);
+    for(let y=0;y<G;y++) for(let x=0;x<G;x++){
+      const r=el('rect',{x:ox+x*cs+3,y:oy+y*cs+3,width:cs-6,height:cs-6,rx:12,fill:'#ffffff',stroke:'#b9d99a','stroke-width':3,class:'tap','data-cell':x+','+y},gGrid);
+      r.addEventListener('click',()=>{ if(busy)return; const k=x+','+y; if(placed.has(k)){ placed.delete(k); r.setAttribute('fill','#ffffff'); } else { if(placed.size>=P.tiles){ shake(r); return; } placed.add(k); r.setAttribute('fill','#8fd07a'); }
+        const cells=[...placed].map(s=>s.split(',').map(Number));
+        if(cells.length===P.tiles && perimOf(cells)===P.target){ success(); } });
+    }
+    const info=txt(500,660,'',30,svg); info.setAttribute('id','tileinfo');
+  }
+}
+
+render();
+</script>
+</body>
+</html>
