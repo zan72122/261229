@@ -3,7 +3,8 @@
 // - High-lightness indirect bounce palette BLEED_TINT_MAP (soft rose-coral, warm cocoa, pistachio/golden GI halos)
 // - 256x256 smooth power-law falloff stamps alpha(r) = 0.44 * (1 - r)^2.2 across 37 stops (zero stepped plateaus)
 // - Dedicated bleedLayerCanvas composited cleanly once onto baseColorCanvas at clamped globalAlpha = 0.58 (<=40% max tint, zero dark multiply blotches)
-// - Built-in 0.10m spatial throttling for continuous pointer trails.
+// - Supports MeshPhysicalMaterial for Bone-China Porcelain (clearcoat 0.92), Whipped Cream (milk-fat subsurface + velvet rim),
+//   and Gorilla-Glass Cafe Tablet Screen (clearcoat 1.0 + subtle LCD backlight emissiveMap) with roughness = 1.0 direct physical maps.
 (function (global) {
   'use strict';
 
@@ -86,7 +87,7 @@
   }
 
   // Creates a persistent radiosity-capable surface with clean clamped bleedLayerCanvas composition
-  // Uses MeshPhysicalMaterial with clearcoat automatically for porcelain surfaces!
+  // Uses direct physical roughness = 1.0 + tailored MeshPhysicalMaterial shaders for porcelain, whippedCream, and tabletScreen.
   function createRadiositySurface(registry, matId, baseSetKey, size, worldHalfExtent, matOpts) {
     const baseSet = registry.sets[baseSetKey];
     const canvas = document.createElement('canvas');
@@ -106,34 +107,76 @@
 
     const opts = Object.assign({}, matOpts || {});
     const isPorcelain = (baseSetKey === 'porcelain');
-    const defaultNScale = isPorcelain ? 0.45 : 0.68;
+    const isTabletScreen = (baseSetKey === 'tabletScreen');
+    const isWhippedCream = (baseSetKey === 'whippedCream');
+    const isMozzarella = (matId.indexOf('mozzarella') !== -1);
+
+    const defaultNScale = isTabletScreen ? 0.12 : (isPorcelain ? 0.45 : (isWhippedCream ? 0.92 : 0.82));
     const nScaleVal = opts.normalScaleScalar !== undefined ? opts.normalScaleScalar : defaultNScale;
     delete opts.normalScaleScalar;
     delete opts.bumpScale;
 
+    // Enforce physical roughnessMap direct values (roughness = 1.0 unless mozzarella wetness override)
+    if (opts.roughness === undefined) {
+      opts.roughness = 1.0;
+    }
+
+    const PhysCtor = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
     let material;
-    if (isPorcelain && THREE.MeshPhysicalMaterial) {
-      material = new THREE.MeshPhysicalMaterial(Object.assign({
+
+    if (isTabletScreen) {
+      material = new PhysCtor(Object.assign({
         map: mapTex,
         normalMap: baseSet.normalMap,
         normalScale: new THREE.Vector2(nScaleVal, nScaleVal),
         roughnessMap: baseSet.roughnessMap,
-        roughness: 0.15,
-        metalness: 0.0,
-        clearcoat: 0.88,
-        clearcoatRoughness: 0.08,
-        reflectivity: 0.9,
-        envMapIntensity: 0.85
+        roughness: 1.0,
+        metalness: 0.02,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        reflectivity: 0.95,
+        envMapIntensity: 1.25,
+        emissive: new THREE.Color(0xfff6e8),
+        emissiveMap: mapTex,
+        emissiveIntensity: 0.24
       }, opts));
+    } else if (isPorcelain) {
+      material = new PhysCtor(Object.assign({
+        map: mapTex,
+        normalMap: baseSet.normalMap,
+        normalScale: new THREE.Vector2(nScaleVal, nScaleVal),
+        roughnessMap: baseSet.roughnessMap,
+        roughness: 1.0,
+        metalness: 0.0,
+        clearcoat: 0.92,
+        clearcoatRoughness: 0.07,
+        reflectivity: 0.92,
+        envMapIntensity: 0.90
+      }, opts));
+    } else if (isWhippedCream) {
+      material = new PhysCtor(Object.assign({
+        map: mapTex,
+        normalMap: baseSet.normalMap,
+        normalScale: new THREE.Vector2(nScaleVal, nScaleVal),
+        roughnessMap: baseSet.roughnessMap,
+        roughness: isMozzarella ? 0.72 : 1.0,
+        metalness: 0.0,
+        clearcoat: isMozzarella ? 0.30 : 0.22,
+        clearcoatRoughness: isMozzarella ? 0.18 : 0.28,
+        envMapIntensity: 0.56
+      }, opts));
+      if (!isMozzarella && global.Textures && typeof global.Textures.applyWhippedCreamSubsurfaceShader === 'function') {
+        global.Textures.applyWhippedCreamSubsurfaceShader(material);
+      }
     } else {
       material = new THREE.MeshStandardMaterial(Object.assign({
         map: mapTex,
         normalMap: baseSet.normalMap,
         normalScale: new THREE.Vector2(nScaleVal, nScaleVal),
         roughnessMap: baseSet.roughnessMap,
-        roughness: 0.60,
+        roughness: 1.0,
         metalness: 0.0,
-        envMapIntensity: 0.42
+        envMapIntensity: 0.32
       }, opts));
     }
     material.name = matId;
