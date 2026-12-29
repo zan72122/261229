@@ -1,11 +1,15 @@
 /**
- * True-3D Three.js World, PS4-Grade Miniature Diorama Renderer & Interactive Raycaster
- * - PerspectiveCamera with dynamic zoom FOV (37°..44°), drag parallax (±0.035 / ±0.022 rad), 360° orbit & 3 HUD-safe presets
- * - Tight 2048x2048 PCFSoftShadowMap frustum (normalBias 0.014), balanced 3-point lighting & multi-tier rounded-rect/radial AO
- * - ACESFilmicToneMapping (exposure 0.96), 3-stop OKLCH sky dome (48x32), 9 drifting 3D cloud clusters & 2-layer horizon mountains
- * - Sculpted natural rock cliff + 12 boulders + dressed-stone retaining wall + 8 buttresses + 14-step stone staircase
- * - Architectural corbel balconies & terrace pedestals (0 floating sockets), castle portal/windows/cornices,
- *   grounded house plinths, recessed mullioned windows with sills & shutters, and 40 non-clone 3-type organic trees
+ * True-3D Three.js World, Evening Golden-Hour PBR Diorama Renderer & Interactive Raycaster (v3)
+ * - Low-angle WSW Golden-Hour Key Light (-16.8, 7.6, 8.6; elevation ~21.9°, 0xffc584, intensity 1.82 -> 0.58)
+ *   carving warm sunlit faces, deep cool twilight core shadows, and long diagonal cast shadows (2048 PCFSoft)
+ * - Restrained Cool Twilight Hemisphere Fill (0x89a4de / 0x120f1c, intensity 0.21 -> 0.10) + crisp rim edge
+ * - 3-Layer Overlapping Scenery: Mid Pasture Hills + 4 Angular Escarpment Buttresses -> 6 Multi-Peak Cliff
+ *   Massifs -> Far Atmospheric Mountain Ridge + 54 Mixed Broadleaf/Conifer Ridge Copses
+ * - Foreground Framing Layer (z=+7.2..+14.0, outer left/right edges): mossy dry-stone boundary walls, waymarker,
+ *   shrubs & 216 distance-graded 3D grass/wildflower tufts (dense near camera, tapering into mid-ground meadow)
+ * - 44 Non-Clone 5-Species Mixed Forest (Oak, Cypress, Umbrella Pine, Twin Birch, Ragged Fir) + 28 Understory
+ *   forest-floor shrubs & forest ambient shadow decals + 10 castle cliff-ledge hanging shrubs
+ * - 5 Per-Tower Weathered Castle Roof Lineages + hip-roll ribs + main-spire dormers + 3 Town House variants
  */
 (function (global) {
   'use strict';
@@ -13,6 +17,17 @@
   var CASTLE_POS = new THREE.Vector3(-4.15, 1.85, -1.85);
   var TOWN_POS = new THREE.Vector3(3.35, 0.0, 1.15);
   var TOWN_GATE_EXIT = new THREE.Vector3(9.6, 0.0, 5.4);
+
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
 
   function clamp(v, lo, hi) {
     return v < lo ? lo : (v > hi ? hi : v);
@@ -34,16 +49,16 @@
     renderer.setSize(width, height);
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.96;
+    renderer.toneMappingExposure = 0.95;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     containerEl.appendChild(renderer.domElement);
 
     var scene = new THREE.Scene();
     var fogColor = new THREE.Color(P.skyHorizonWarm);
-    scene.fog = new THREE.Fog(fogColor, 32, 88);
+    scene.fog = new THREE.Fog(fogColor, 28, 86);
 
-    // Studio Reflection Environment (PMREMGenerator) for clearcoat tiles, gold, crystal & water
+    // High-Contrast Evening Studio Reflection Environment (PMREMGenerator)
     var pmremGenerator = new THREE.PMREMGenerator(renderer);
     if (pmremGenerator.compileCubemapShader) {
       pmremGenerator.compileCubemapShader();
@@ -71,11 +86,11 @@
     };
 
     var CAMERA_PRESETS = [
-      // 0: Balanced Scenic Diorama (HUD-safe across 1194x834 iPad & 16:9: crown y>=79px, houses/gate y<=h-118px)
+      // 0: Balanced Scenic Diorama (HUD-safe across 1194x834 iPad & 16:9)
       { tx: 0.45, ty: 2.58, tz: 0.10, az: 0.20, el: 0.39, dist: 23.6 },
       // 1: Through-the-Castle-Window Angle (Looking past/through the open loggia arch down into the town)
       { tx: -0.35, ty: 3.05, tz: -0.10, az: -0.74, el: 0.25, dist: 21.6 },
-      // 2: Town Plaza & Castle Panorama Inspection Angle (HUD-safe closer focus on town roofs, canal & plaza)
+      // 2: Town Plaza & Castle Panorama Inspection Angle
       { tx: 1.15, ty: 2.98, tz: 0.25, az: -0.32, el: 0.34, dist: 20.6 }
     ];
 
@@ -99,21 +114,29 @@
     }
     syncCameraImmediate();
 
-    // Procedural Sobel-PBR Texture Bank & Material System
+    // Procedural Sobel-PBR Texture Bank, World-Space Shaders & Material System
     var maxAniso = (renderer.capabilities && renderer.capabilities.getMaxAnisotropy)
       ? renderer.capabilities.getMaxAnisotropy()
       : 8;
     var texSystem = global.GameTextures.createTextureBank(maxAniso);
     var M = texSystem.materials;
 
-    // Contact Shadow Decal Materials (Radial for round structures + Rounded-Rect SDF for rectangular buildings)
+    // Strengthened Contact Shadow Decal Materials (core opacity 0.80..0.82, deep twilight ink rgb(9,7,18))
     var contactShadowMat = new THREE.MeshBasicMaterial({
       map: texSystem.bank.contactShadow,
       transparent: true,
       depthWrite: false,
-      opacity: 0.88
+      opacity: 0.96
     });
     contactShadowMat.name = 'contactShadowDecalMat';
+
+    var forestFloorShadowMat = new THREE.MeshBasicMaterial({
+      map: texSystem.bank.contactShadow,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.62
+    });
+    forestFloorShadowMat.name = 'forestFloorShadowDecalMat';
 
     var rectShadowMat = new THREE.MeshBasicMaterial({
       map: texSystem.bank.roundedRectShadow,
@@ -126,24 +149,23 @@
     function makeContactShadow(rx, rz, yOffset) {
       var plane = new THREE.Mesh(new THREE.PlaneGeometry(rx * 2, rz * 2), contactShadowMat);
       plane.rotation.x = -Math.PI * 0.5;
-      plane.position.y = typeof yOffset === 'number' ? yOffset : 0.042;
+      plane.position.y = typeof yOffset === 'number' ? yOffset : 0.044;
       plane.renderOrder = 1;
       return plane;
     }
 
     function makeRectContactShadow(footprintW, footprintD, yOffset) {
-      // Footprint * 1.18 soft AO penumbra using SDF rounded-rect decal (core opacity 0.68)
       var plane = new THREE.Mesh(
-        new THREE.PlaneGeometry(footprintW * 1.42, footprintD * 1.42),
+        new THREE.PlaneGeometry(footprintW * 1.46, footprintD * 1.46),
         rectShadowMat
       );
       plane.rotation.x = -Math.PI * 0.5;
-      plane.position.y = typeof yOffset === 'number' ? yOffset : 0.042;
+      plane.position.y = typeof yOffset === 'number' ? yOffset : 0.044;
       plane.renderOrder = 1;
       return plane;
     }
 
-    // 3-Stop OKLCH Atmospheric Sky Dome (48x32 segments, radius 118m)
+    // 3-Stop OKLCH Evening Twilight Sky Dome (48x32 segments, radius 118m)
     var skyGeom = new THREE.SphereGeometry(118, 48, 32);
     var skyPos = skyGeom.attributes.position;
     var skyCols = new Float32Array(skyPos.count * 3);
@@ -158,31 +180,34 @@
     var skyDome = new THREE.Mesh(skyGeom, skyDomeMat);
     scene.add(skyDome);
 
-    // 9 Drifting 3D Volumetric Cloud Clusters (radius 38..52m, height 10..22m, drift 0.008 rad/s)
+    // 9 Drifting 3D Sculpted Organic Cloud Clusters (welded normals + sunlit crown / cool shadow underside)
     var cloudRingGroup = new THREE.Group();
     scene.add(cloudRingGroup);
-    var cloudPuffGeom = new THREE.SphereGeometry(1.0, 20, 16);
+    var cloudLobeGeoms = [
+      G.createOrganicCloudLobeGeometry(13),
+      G.createOrganicCloudLobeGeometry(29),
+      G.createOrganicCloudLobeGeometry(47)
+    ];
     var CLOUD_PUFF_OFFSETS = [
-      { x: 0.0, y: 0.0, z: 0.0, sx: 2.6, sy: 1.15, sz: 1.7 },
-      { x: -1.9, y: -0.18, z: 0.25, sx: 1.9, sy: 0.92, sz: 1.4 },
-      { x: 2.0, y: -0.14, z: -0.2, sx: 2.0, sy: 0.96, sz: 1.45 },
-      { x: -0.85, y: 0.58, z: -0.15, sx: 1.65, sy: 1.05, sz: 1.3 },
-      { x: 0.95, y: 0.48, z: 0.18, sx: 1.55, sy: 0.98, sz: 1.25 },
-      { x: 0.1, y: -0.25, z: 0.95, sx: 1.75, sy: 0.80, sz: 1.2 }
+      { x: 0.0, y: 0.0, z: 0.0, sx: 2.7, sy: 1.05, sz: 1.65 },
+      { x: -2.0, y: -0.18, z: 0.25, sx: 1.95, sy: 0.86, sz: 1.38 },
+      { x: 2.05, y: -0.15, z: -0.2, sx: 2.05, sy: 0.90, sz: 1.42 },
+      { x: -0.88, y: 0.54, z: -0.15, sx: 1.65, sy: 0.98, sz: 1.28 },
+      { x: 0.96, y: 0.44, z: 0.18, sx: 1.55, sy: 0.92, sz: 1.22 }
     ];
     for (var clIdx = 0; clIdx < 9; clIdx++) {
       var clAng = (clIdx / 9) * Math.PI * 2 + 0.28;
-      var clRad = 39.5 + (clIdx % 3) * 5.2;
-      var clY = 11.8 + ((clIdx * 5) % 4) * 2.6;
+      var clRad = 41.0 + (clIdx % 3) * 5.4;
+      var clY = 12.2 + ((clIdx * 5) % 4) * 2.5;
       var cluster = new THREE.Group();
       cluster.position.set(Math.cos(clAng) * clRad, clY, Math.sin(clAng) * clRad);
       cluster.rotation.y = -clAng + Math.PI * 0.5;
-      var cScale = 0.88 + (clIdx % 3) * 0.22;
+      var cScale = 0.86 + (clIdx % 3) * 0.22;
       cluster.scale.setScalar(cScale);
 
       for (var pf = 0; pf < CLOUD_PUFF_OFFSETS.length; pf++) {
         var po = CLOUD_PUFF_OFFSETS[pf];
-        var puff = new THREE.Mesh(cloudPuffGeom, M.skyCloudClusterMat);
+        var puff = new THREE.Mesh(cloudLobeGeoms[(clIdx + pf) % 3], M.skyCloudClusterMat);
         puff.position.set(po.x, po.y, po.z);
         puff.scale.set(po.sx, po.sy, po.sz);
         cluster.add(puff);
@@ -199,136 +224,236 @@
       var horCold = new THREE.Color(P.skyHorizonCold);
 
       var dayFactor = clamp(townAliveRatio, 0, 1);
-      var skyMix = 0.12 + dayFactor * 0.88;
+      if (texSystem.sharedUniforms && texSystem.sharedUniforms.uDayFactor) {
+        texSystem.sharedUniforms.uDayFactor.value = 0.15 + dayFactor * 0.85;
+      }
+
+      var skyMix = 0.08 + dayFactor * 0.92;
       var zenith = zenDark.clone().lerp(zenBright, skyMix);
       var midSky = midDark.clone().lerp(midBright, skyMix);
       var horizon = horCold.clone().lerp(horWarm, dayFactor);
-      scene.fog.color.copy(horizon);
+
+      // Blend horizon amber with mauve mid-sky for natural atmospheric valley haze
+      var fogBlend = horizon.clone().lerp(midSky, 0.28);
+      scene.fog.color.copy(fogBlend);
 
       var colAttr = skyGeom.attributes.color;
       var tmp = new THREE.Color();
+      var sunDirNorm = new THREE.Vector3(-16.8, 7.6, 8.6).normalize();
+
       for (var i = 0; i < skyPos.count; i++) {
-        var yNorm = clamp((skyPos.getY(i) + 4.0) / 106.0, 0, 1);
-        if (yNorm < 0.34) {
-          var tLow = yNorm / 0.34;
-          tmp.copy(horizon).lerp(midSky, Math.pow(tLow, 0.82));
+        var vx = skyPos.getX(i);
+        var vy = skyPos.getY(i);
+        var vz = skyPos.getZ(i);
+        var yNorm = clamp((vy + 4.0) / 106.0, 0, 1);
+        if (yNorm < 0.30) {
+          var tLow = yNorm / 0.30;
+          tmp.copy(horizon).lerp(midSky, Math.pow(tLow, 0.80));
         } else {
-          var tHigh = (yNorm - 0.34) / 0.66;
-          tmp.copy(midSky).lerp(zenith, Math.pow(tHigh, 0.78));
+          var tHigh = (yNorm - 0.30) / 0.70;
+          tmp.copy(midSky).lerp(zenith, Math.pow(tHigh, 0.74));
         }
+
+        // Warm golden sunset glow band in WSW sky quadrant (-X, +Z) near horizon
+        var vLen = Math.hypot(vx, vy, vz) || 1.0;
+        var sunDot = Math.max(0, (vx * sunDirNorm.x + vy * sunDirNorm.y + vz * sunDirNorm.z) / vLen);
+        var sunGlow = Math.pow(sunDot, 5.0) * (1.0 - yNorm * 0.7) * dayFactor * 0.28;
+        tmp.r = Math.min(1.0, tmp.r + sunGlow * 1.15);
+        tmp.g = Math.min(1.0, tmp.g + sunGlow * 0.68);
+        tmp.b = Math.min(1.0, tmp.b + sunGlow * 0.18);
+
         colAttr.setXYZ(i, tmp.r, tmp.g, tmp.b);
       }
       colAttr.needsUpdate = true;
 
-      // Sync distant hills, mountain silhouettes & drifting clouds with twilight/night progression
-      M.farPastureHillMat.color.copy(new THREE.Color(P.farHillNightHex)).lerp(new THREE.Color(P.farHillSageHex), 0.18 + dayFactor * 0.82);
-      M.farMountainRangeMat.color.copy(new THREE.Color(P.farMountainNightHex)).lerp(new THREE.Color(P.farMountainDayHex), 0.15 + dayFactor * 0.85);
+      // Sync 3 distant landscape layers & clouds with evening-to-night progression
+      M.farPastureHillMat.color.copy(new THREE.Color(P.farHillNightHex)).lerp(new THREE.Color(P.farHillSageHex), 0.14 + dayFactor * 0.86);
+      M.farCliffMassifMat.color.copy(new THREE.Color(P.farCliffNightHex)).lerp(new THREE.Color(P.farCliffDayHex), 0.14 + dayFactor * 0.86);
+      M.farMountainRangeMat.color.copy(new THREE.Color(P.farMountainNightHex)).lerp(new THREE.Color(P.farMountainDayHex), 0.14 + dayFactor * 0.86);
       M.skyCloudClusterMat.color.copy(new THREE.Color(P.cloudNightHex)).lerp(new THREE.Color(P.cloudDayHex), 0.16 + dayFactor * 0.84);
     }
 
-    // 3-Point Diorama Lighting + Tight Stage-Fitted 2048 Shadow Map (eliminates shadow washout & Peter-Panning)
-    var hemiLight = new THREE.HemisphereLight(0xffeaf4, 0x262033, 0.40);
+    // =========================================================================
+    // DRAMATIC EVENING GOLDEN-HOUR LIGHTING & LONG DIAGONAL CAST SHADOWS
+    // =========================================================================
+    // Restrained cool twilight sky / deep dark earth hemisphere fill (keeps shadow faces truly dark!)
+    var hemiLight = new THREE.HemisphereLight(0x89a4de, 0x120f1c, 0.21);
     scene.add(hemiLight);
 
-    var dirLight = new THREE.DirectionalLight(0xfff0dd, 1.22);
-    dirLight.position.set(10.5, 17.5, 12.0);
-    dirLight.target.position.set(-0.3, 1.0, -0.2);
+    // Low-angle WSW Amber Golden-Hour Key Light (elevation ~21.9°: left/front sunlit gold, right/back deep core shadow!)
+    var dirLight = new THREE.DirectionalLight(0xffc584, 1.82);
+    dirLight.position.set(-16.8, 7.6, 8.6);
+    dirLight.target.position.set(0.35, 1.1, 0.2);
     scene.add(dirLight.target);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.set(2048, 2048);
-    dirLight.shadow.camera.near = 3.0;
-    dirLight.shadow.camera.far = 42.0;
-    dirLight.shadow.camera.left = -13.5;
-    dirLight.shadow.camera.right = 13.5;
-    dirLight.shadow.camera.top = 12.5;
-    dirLight.shadow.camera.bottom = -11.5;
-    dirLight.shadow.bias = -0.00018;
+    dirLight.shadow.camera.near = 2.0;
+    dirLight.shadow.camera.far = 48.0;
+    dirLight.shadow.camera.left = -17.5;
+    dirLight.shadow.camera.right = 18.5;
+    dirLight.shadow.camera.top = 14.0;
+    dirLight.shadow.camera.bottom = -13.0;
+    dirLight.shadow.bias = -0.00016;
     dirLight.shadow.normalBias = 0.014;
     scene.add(dirLight);
 
-    // Cool Rim Backlight to sculpt spires, roof tiles & tree canopy silhouettes
-    var rimLight = new THREE.DirectionalLight(0xcfd8ff, 0.32);
-    rimLight.position.set(-13, 10, -14);
+    // Subtle cool twilight counter-rim light (sculpts dark shadow silhouettes without washing out shadow faces)
+    var rimLight = new THREE.DirectionalLight(0x9bb6ff, 0.17);
+    rimLight.position.set(14.5, 6.2, -15.5);
     rimLight.castShadow = false;
     scene.add(rimLight);
 
-    // Restrained warm town plaza bounce light (preserves crisp solar cast shadows!)
-    var townWarmLight = new THREE.PointLight(0xffb458, 0.68, 11.5, 2.0);
-    townWarmLight.position.set(TOWN_POS.x, 1.35, TOWN_POS.z);
+    // Focused warm hearth pool in town plaza center (short range 8.2m so long solar shadows stay crisp!)
+    var townWarmLight = new THREE.PointLight(0xff9d42, 0.42, 8.2, 2.2);
+    townWarmLight.position.set(TOWN_POS.x, 1.15, TOWN_POS.z);
     scene.add(townWarmLight);
 
-    // Gentle castle radiance accent light
-    var castleGlowLight = new THREE.PointLight(0xffdfef, 0.38, 15.0, 1.8);
+    // Castle radiance accent light (starts subtle 0.18, intensifies as castle hoarding grows)
+    var castleGlowLight = new THREE.PointLight(0xffdfef, 0.18, 14.5, 1.9);
     castleGlowLight.position.set(CASTLE_POS.x, CASTLE_POS.y + 3.6, CASTLE_POS.z + 1.1);
     scene.add(castleGlowLight);
 
     updateSkyColors(1.0);
 
     // =========================================================================
-    // STATIC TERRAIN, DISTANT HORIZON RINGS, COBBLE PLAZA, CLIFF & 3-TYPE FOREST
+    // ROLLING MEADOW TERRAIN, 3-LAYER OVERLAPPING CLIFF MASSIFS & FOREGROUND
     // =========================================================================
     var terrainGroup = new THREE.Group();
     scene.add(terrainGroup);
     var dummy = new THREE.Object3D();
 
-    // Playfield Meadow Base (pure grass & clover, repeat 8x8)
-    var mainGround = new THREE.Mesh(new THREE.CylinderGeometry(26.5, 27.5, 1.4, 64), M.groundTerrainMat);
-    mainGround.position.set(0.5, -0.7, 0);
+    // Rolling Playfield Meadow Terrain (flat y=0 under plaza/road/stairs, gentle -0.08..+0.36m pasture swells outside)
+    var mainGround = new THREE.Mesh(G.createMeadowTerrainGeometry(26.8, 30, 72), M.groundTerrainMat);
     mainGround.receiveShadow = true;
     terrainGroup.add(mainGround);
 
-    // Seamless Outer Meadow Skirt (r = 25.8m -> 92m, eliminates hard circular grass disc edge)
-    var outerSkirt = new THREE.Mesh(G.createOuterMeadowSkirtGeometry(25.8, 92.0, 14, 72), M.outerMeadowSkirtMat);
+    // Outer Skirt Cylinder Lip under Playfield Rim (prevents any sub-horizon gap)
+    var groundRimSkirt = new THREE.Mesh(new THREE.CylinderGeometry(26.7, 27.4, 1.2, 64), M.dressedFieldstoneMat);
+    groundRimSkirt.position.set(0.5, -0.66, 0);
+    terrainGroup.add(groundRimSkirt);
+
+    // Seamless Rolling Outer Meadow Skirt (r = 25.5m -> 92m, exact 4.2m world-planar UV matching mainGround!)
+    var outerSkirt = new THREE.Mesh(G.createOuterMeadowSkirtGeometry(25.5, 92.0, 18, 84), M.outerMeadowSkirtMat);
+    outerSkirt.receiveShadow = true;
     terrainGroup.add(outerSkirt);
 
-    // Layer 1: Mid-Ground Rolling Sage Pasture Hills (r = 33..49m, height 2.2..5.5m, front corridor open)
+    // LAYER 1A: Mid-Ground Rolling Pasture Hills (r = 28..43m, height 1.8..4.8m, open front corridor)
     var midHillsMesh = new THREE.Mesh(
-      G.createDistantRingTerrainGeometry(33.0, 49.0, 2.2, 5.5, 10, 96, 17, 0.12),
+      G.createDistantRingTerrainGeometry(28.5, 43.5, 1.8, 4.8, 12, 112, 17, 0.08),
       M.farPastureHillMat
     );
+    midHillsMesh.receiveShadow = true;
     terrainGroup.add(midHillsMesh);
 
-    // Distant Hilltop Copse Tree Silhouettes perched along mid-ground hills
-    var distantCopseGeom = G.createConiferTreeLathe(0.85, 2.15);
-    var COPSE_COORDS = [];
-    for (var dc = 0; dc < 30; dc++) {
-      var cAng = (dc / 30) * Math.PI * 2 + 0.18;
-      var cRad = 36.5 + (dc % 3) * 2.8;
-      var cx = Math.cos(cAng) * cRad + 0.5;
-      var cz = Math.sin(cAng) * cRad;
-      if (cz > 13.5 && Math.abs(cx) < 15.0) continue;
-      var ridgeWave = 0.50 + 0.24 * Math.sin(cAng * 4 + 17 * 1.3) + 0.16 * Math.cos(cAng * 7 - 17 * 2.1);
-      var hillY = 0.45 + (2.2 + 3.3 * clamp(ridgeWave, 0.05, 1.0)) * 0.52;
-      COPSE_COORDS.push({ x: cx, y: hillY, z: cz, s: 0.72 + (dc % 4) * 0.16 });
+    // LAYER 1B: 4 Asymmetric Angular Rock Escarpment Outcrops erupting out of the mid-ground hills (r = 30..41m)
+    var ESCARPMENT_DEFS = [
+      { ang: -2.28, rad: 33.5, w: 17.5, d: 9.5, h: 6.4, skew: -0.22, peaks: 3, seed: 101, rotOff: 0.14 },
+      { ang: -1.62, rad: 35.0, w: 19.0, d: 10.2, h: 6.9, skew: 0.18, peaks: 4, seed: 107, rotOff: -0.10 },
+      { ang: -0.92, rad: 34.0, w: 16.5, d: 9.0, h: 5.8, skew: -0.15, peaks: 3, seed: 113, rotOff: 0.18 },
+      { ang: -2.88, rad: 32.5, w: 15.0, d: 8.6, h: 5.4, skew: 0.24, peaks: 2, seed: 127, rotOff: -0.16 }
+    ];
+    for (var ei = 0; ei < ESCARPMENT_DEFS.length; ei++) {
+      var ed = ESCARPMENT_DEFS[ei];
+      var escGeom = G.createAngularCliffMassifGeometry({
+        width: ed.w, depth: ed.d, height: ed.h, skew: ed.skew, subPeaks: ed.peaks, seed: ed.seed, segX: 34, segZ: 18
+      });
+      var escMesh = new THREE.Mesh(escGeom, M.farCliffMassifMat);
+      var ex = Math.cos(ed.ang) * ed.rad + 0.5;
+      var ez = Math.sin(ed.ang) * ed.rad;
+      escMesh.position.set(ex, 0.35, ez);
+      escMesh.rotation.y = Math.atan2(-ex, -ez) + Math.PI + ed.rotOff;
+      escMesh.castShadow = true;
+      escMesh.receiveShadow = true;
+      terrainGroup.add(escMesh);
     }
-    var distantCopseIM = new THREE.InstancedMesh(distantCopseGeom, M.farPastureHillMat, COPSE_COORDS.length);
-    var copseCol = new THREE.Color(P.farHillTreeHex);
-    for (var dci = 0; dci < COPSE_COORDS.length; dci++) {
-      var cp = COPSE_COORDS[dci];
-      dummy.position.set(cp.x, cp.y, cp.z);
-      dummy.rotation.set(0, dci * 1.1, 0);
-      dummy.scale.setScalar(cp.s);
-      dummy.updateMatrix();
-      distantCopseIM.setMatrixAt(dci, dummy.matrix);
-      if (distantCopseIM.setColorAt) distantCopseIM.setColorAt(dci, copseCol);
-    }
-    if (distantCopseIM.instanceColor) distantCopseIM.instanceColor.needsUpdate = true;
-    terrainGroup.add(distantCopseIM);
 
-    // Layer 2: Far Atmospheric Mountain Silhouette Ring (r = 53..76m, height 6.0..13.5m)
+    // LAYER 2: 7 Overlapping Independent Angular Cliff Massifs (r = 43..62m, height 8.5..15.8m)
+    // Replaces the single continuous fish-scale ring wall with overlapping peaks, cols, sunlit SW faces & shadowed E faces!
+    var MASSIF_DEFS = [
+      { ang: -2.55, rad: 47.0, w: 28.0, d: 15.0, h: 14.2, skew: -0.20, peaks: 3, seed: 211, rotOff: 0.18 },
+      { ang: -1.96, rad: 52.5, w: 32.0, d: 16.5, h: 15.6, skew: 0.16, peaks: 4, seed: 223, rotOff: -0.12 },
+      { ang: -1.38, rad: 46.5, w: 26.5, d: 14.5, h: 13.4, skew: -0.14, peaks: 3, seed: 229, rotOff: 0.15 },
+      { ang: -0.82, rad: 53.0, w: 30.0, d: 15.5, h: 14.5, skew: 0.22, peaks: 3, seed: 239, rotOff: -0.16 },
+      { ang: -0.24, rad: 49.0, w: 25.0, d: 13.5, h: 10.8, skew: -0.18, peaks: 2, seed: 251, rotOff: 0.10 },
+      { ang: 3.10, rad: 50.5, w: 27.5, d: 14.8, h: 12.6, skew: 0.14, peaks: 3, seed: 263, rotOff: -0.14 },
+      { ang: 2.52, rad: 48.0, w: 23.0, d: 13.0, h: 9.6, skew: -0.24, peaks: 2, seed: 271, rotOff: 0.12 }
+    ];
+    for (var mfi = 0; mfi < MASSIF_DEFS.length; mfi++) {
+      var md = MASSIF_DEFS[mfi];
+      var masGeom = G.createAngularCliffMassifGeometry({
+        width: md.w, depth: md.d, height: md.h, skew: md.skew, subPeaks: md.peaks, seed: md.seed, segX: 42, segZ: 22
+      });
+      var masMesh = new THREE.Mesh(masGeom, M.farCliffMassifMat);
+      var mx = Math.cos(md.ang) * md.rad + 0.5;
+      var mz = Math.sin(md.ang) * md.rad;
+      masMesh.position.set(mx, 0.20, mz);
+      masMesh.rotation.y = Math.atan2(-mx, -mz) + Math.PI + md.rotOff;
+      masMesh.receiveShadow = true;
+      terrainGroup.add(masMesh);
+    }
+
+    // LAYER 3: Far Atmospheric Multi-Peak Horizon Mountain Range (r = 63..86m, height 10.5..21.0m)
     var farMountainsMesh = new THREE.Mesh(
-      G.createDistantRingTerrainGeometry(53.0, 76.0, 6.0, 13.5, 10, 112, 43, 0.20),
+      G.createDistantRingTerrainGeometry(63.0, 86.0, 10.5, 21.0, 14, 136, 43, 0.12),
       M.farMountainRangeMat
     );
     terrainGroup.add(farMountainsMesh);
 
-    // Raised 3D Cobblestone Town Plaza (radius 5.6m, thickness 0.07m, top y = 0.035m, 1 stone ~ 0.19m)
-    var townPlazaMesh = new THREE.Mesh(G.createCobblePlazaGeometry(5.6, 0.07), M.townCobblePlazaMat);
+    // Mixed Conifer & Broadleaf Ridge Copse Clusters (54 shrubs/trees perched along mid-hills & escarpment shoulders)
+    var distantConiferGeom = G.createRaggedFirCanopyGeometry(0.78, 2.05);
+    var distantScrubGeom = G.createUnderstoryShrubGeometry(7);
+    var COPSE_CONIFERS = [];
+    var COPSE_SCRUBS = [];
+    for (var dc = 0; dc < 56; dc++) {
+      var cAng = (dc / 56) * Math.PI * 2 + 0.11;
+      var cRad = 31.0 + (dc % 5) * 2.4;
+      var cx = Math.cos(cAng) * cRad + 0.5;
+      var cz = Math.sin(cAng) * cRad;
+      if (cz > 12.5 && Math.abs(cx) < 16.0) continue;
+      var hillY = 0.75 + ((dc * 7) % 5) * 0.42;
+      var entry = { x: cx, y: hillY, z: cz, s: 0.74 + (dc % 4) * 0.18, ry: dc * 1.3 };
+      if (dc % 2 === 0) COPSE_CONIFERS.push(entry);
+      else COPSE_SCRUBS.push(entry);
+    }
+
+    var copseColA = new THREE.Color(P.farHillTreeHex);
+    var copseColB = new THREE.Color(C.oklchHex(0.28, 0.058, 138));
+    if (COPSE_CONIFERS.length > 0) {
+      var copseConIM = new THREE.InstancedMesh(distantConiferGeom, M.treeFoliageConiferMat, COPSE_CONIFERS.length);
+      for (var cci = 0; cci < COPSE_CONIFERS.length; cci++) {
+        var cc = COPSE_CONIFERS[cci];
+        dummy.position.set(cc.x, cc.y - 0.55, cc.z);
+        dummy.rotation.set(0, cc.ry, 0);
+        dummy.scale.setScalar(cc.s);
+        dummy.updateMatrix();
+        copseConIM.setMatrixAt(cci, dummy.matrix);
+        if (copseConIM.setColorAt) copseConIM.setColorAt(cci, cci % 2 === 0 ? copseColA : copseColB);
+      }
+      if (copseConIM.instanceColor) copseConIM.instanceColor.needsUpdate = true;
+      terrainGroup.add(copseConIM);
+    }
+    if (COPSE_SCRUBS.length > 0) {
+      var copseScrubIM = new THREE.InstancedMesh(distantScrubGeom, M.treeFoliageOakMat, COPSE_SCRUBS.length);
+      for (var csi = 0; csi < COPSE_SCRUBS.length; csi++) {
+        var cs = COPSE_SCRUBS[csi];
+        dummy.position.set(cs.x, cs.y - 0.12, cs.z);
+        dummy.rotation.set(0, cs.ry, 0);
+        dummy.scale.set(cs.s * 2.1, cs.s * 1.6, cs.s * 2.1);
+        dummy.updateMatrix();
+        copseScrubIM.setMatrixAt(csi, dummy.matrix);
+        if (copseScrubIM.setColorAt) copseScrubIM.setColorAt(csi, copseColB);
+      }
+      if (copseScrubIM.instanceColor) copseScrubIM.instanceColor.needsUpdate = true;
+      terrainGroup.add(copseScrubIM);
+    }
+
+    // Raised 3D Cobblestone Town Plaza (radius 5.6m, thickness 0.076m, top y = 0.038m)
+    var townPlazaMesh = new THREE.Mesh(G.createCobblePlazaGeometry(5.6, 0.076), M.townCobblePlazaMat);
     townPlazaMesh.position.set(TOWN_POS.x, 0.0, TOWN_POS.z);
     townPlazaMesh.receiveShadow = true;
     terrainGroup.add(townPlazaMesh);
 
-    // Curved 3D Cobblestone Ribbon Road (width 1.75m, thickness 0.06m, 36 segments: Stair Foot -> Canal Bridge -> Plaza -> Outer Gate)
+    // Curved 3D Cobblestone Ribbon Road
     var ribbonRoadMesh = new THREE.Mesh(
       G.createRibbonRoadGeometry([
         [0.45, 0.95],
@@ -339,17 +464,17 @@
         [7.25, 3.72],
         [8.60, 4.70],
         [10.50, 6.05]
-      ], 1.75, 0.06, 36),
+      ], 1.75, 0.064, 36),
       M.townCobbleRoadMat
     );
     ribbonRoadMesh.receiveShadow = true;
     terrainGroup.add(ribbonRoadMesh);
 
     // =========================================================================
-    // CASTLE HILLTOP: NATURAL ROCK CLIFF + BOULDERS + MASONRY WALL + 14-STEP STAIRS
+    // CASTLE HILLTOP: ANGULAR BUTTRESSED CLIFF + BOULDERS + LEDGE SHRUBS + STAIRS
     // =========================================================================
     var cliffRockMesh = new THREE.Mesh(
-      G.createCliffRockGeometry(4.62, 5.75, 1.56, 48, 10),
+      G.createCliffRockGeometry(4.62, 5.82, 1.58, 64, 14),
       M.cliffRockStrataMat
     );
     cliffRockMesh.position.set(CASTLE_POS.x, 0.63, CASTLE_POS.z);
@@ -357,24 +482,23 @@
     cliffRockMesh.receiveShadow = true;
     terrainGroup.add(cliffRockMesh);
 
-    var cliffAO = makeContactShadow(6.2, 6.2, 0.038);
+    var cliffAO = makeContactShadow(6.4, 6.4, 0.040);
     cliffAO.position.x = CASTLE_POS.x;
     cliffAO.position.z = CASTLE_POS.z;
     terrainGroup.add(cliffAO);
 
-    // 12 Chamfered Foothill Boulders nestled around the cliff base (skipping stair approach angle ~0.55 rad)
     var boulderGeoms = [
       G.createChamferedBoulderGeometry(101),
       G.createChamferedBoulderGeometry(207),
       G.createChamferedBoulderGeometry(319)
     ];
-    var stairAzimuth = 0.55; // direction from CASTLE_POS toward TOWN_POS
+    var stairAzimuth = 0.55;
     for (var bi = 0; bi < 13; bi++) {
       var bAng = (bi / 13) * Math.PI * 2 + 0.12;
       var angDiff = Math.atan2(Math.sin(bAng - stairAzimuth), Math.cos(bAng - stairAzimuth));
-      if (Math.abs(angDiff) < 0.36) continue; // keep 12 boulders, leaving stair landing completely clear
+      if (Math.abs(angDiff) < 0.36) continue;
 
-      var bRad = 5.18 + (bi % 3) * 0.36;
+      var bRad = 5.20 + (bi % 3) * 0.38;
       var bx = CASTLE_POS.x + Math.cos(bAng) * bRad;
       var bz = CASTLE_POS.z + Math.sin(bAng) * bRad;
       var bScale = 0.42 + ((bi * 5) % 4) * 0.13;
@@ -387,11 +511,38 @@
       boulder.receiveShadow = true;
       terrainGroup.add(boulder);
 
-      var bShadow = makeContactShadow(bScale * 1.25, bScale * 1.15, 0.039);
+      var bShadow = makeContactShadow(bScale * 1.28, bScale * 1.18, 0.041);
       bShadow.position.x = bx;
       bShadow.position.z = bz;
       terrainGroup.add(bShadow);
     }
+
+    // 10 Cliff-Ledge & Buttress Crevice Hanging Shrubs (blending botanical green into the castle rock crags!)
+    var cliffShrubGeom = G.createUnderstoryShrubGeometry(19);
+    var cliffShrubsIM = new THREE.InstancedMesh(cliffShrubGeom, M.treeFoliageOakMat, 10);
+    cliffShrubsIM.castShadow = true;
+    cliffShrubsIM.receiveShadow = true;
+    var cliffShrubCol = new THREE.Color();
+    var csPlaced = 0;
+    for (var csi2 = 0; csi2 < 12 && csPlaced < 10; csi2++) {
+      var csAng = (csi2 / 12) * Math.PI * 2 + 0.32;
+      var csDiff = Math.atan2(Math.sin(csAng - stairAzimuth), Math.cos(csAng - stairAzimuth));
+      if (Math.abs(csDiff) < 0.40) continue;
+      var csTierY = 0.48 + (csPlaced % 3) * 0.36;
+      var csRad = 5.15 - (csTierY / 1.58) * 0.62;
+      dummy.position.set(CASTLE_POS.x + Math.cos(csAng) * csRad, csTierY, CASTLE_POS.z + Math.sin(csAng) * csRad);
+      dummy.rotation.set(0.22, -csAng, 0.12);
+      var csScale = 0.58 + (csPlaced % 3) * 0.16;
+      dummy.scale.set(csScale * 1.15, csScale * 0.85, csScale);
+      dummy.updateMatrix();
+      cliffShrubsIM.setMatrixAt(csPlaced, dummy.matrix);
+      cliffShrubCol.setHex(C.oklchHex(0.36 + (csPlaced % 3) * 0.04, 0.088, 132 + (csPlaced % 4) * 7));
+      if (cliffShrubsIM.setColorAt) cliffShrubsIM.setColorAt(csPlaced, cliffShrubCol);
+      csPlaced++;
+    }
+    cliffShrubsIM.count = csPlaced;
+    if (cliffShrubsIM.instanceColor) cliffShrubsIM.instanceColor.needsUpdate = true;
+    terrainGroup.add(cliffShrubsIM);
 
     // Upper Dressed-Stone Castle Retaining Wall (y = 1.12 .. 1.85)
     var retainingWall = new THREE.Mesh(
@@ -406,7 +557,6 @@
     // 8 Sloped Stone Buttresses clasping the cliff-to-wall perimeter
     var buttressGeom = G.createRoundedBoxGeometry(0.44, 0.92, 0.48, 0.04, 3, 'world', 1.8);
     for (var bti = 0; bti < 8; bti++) {
-      // Distribute 8 buttresses cleanly across the 308° arc outside the stair gateway
       var btAng = stairAzimuth + 0.46 + (bti / 7) * (Math.PI * 2 - 0.92);
       var btx = CASTLE_POS.x + Math.cos(btAng) * 4.44;
       var btz = CASTLE_POS.z + Math.sin(btAng) * 4.44;
@@ -419,16 +569,16 @@
       terrainGroup.add(buttress);
     }
 
-    // Hilltop Grassy Terrace Surface (top precisely at y = 1.85 = CASTLE_POS.y)
+    // Hilltop Grassy Terrace Surface (uses dedicated repeat(2,2) `terraceMeadowMat` -> 4.3m tile scale!)
     var terraceGrass = new THREE.Mesh(
       new THREE.CylinderGeometry(4.28, 4.32, 0.14, 48),
-      M.groundTerrainMat
+      M.terraceMeadowMat
     );
     terraceGrass.position.set(CASTLE_POS.x, 1.78, CASTLE_POS.z);
     terraceGrass.receiveShadow = true;
     terrainGroup.add(terraceGrass);
 
-    // Stone Forecourt Apron Paving on Hilltop Terrace linking Keep Porch, Loggia & Staircase Top
+    // Stone Forecourt Apron Paving on Hilltop Terrace
     var forecourtSlab = new THREE.Mesh(
       G.createRoundedBoxGeometry(3.45, 0.06, 3.15, 0.025, 3, 'world', 2.0),
       M.dressedFieldstoneMat
@@ -438,13 +588,13 @@
     forecourtSlab.receiveShadow = true;
     terrainGroup.add(forecourtSlab);
 
-    // Low Stone Parapet Rim around Hilltop Edge (r = 4.30m, height 0.22m, opening for staircase portal)
+    // Low Stone Parapet Rim around Hilltop Edge
     var parapetSegGeom = G.createRoundedBoxGeometry(0.98, 0.22, 0.28, 0.035, 3, 'world', 1.8);
     var parapetCount = 24;
     for (var pi = 0; pi < parapetCount; pi++) {
       var pAng = (pi / parapetCount) * Math.PI * 2;
       var pDiff = Math.atan2(Math.sin(pAng - stairAzimuth), Math.cos(pAng - stairAzimuth));
-      if (Math.abs(pDiff) < 0.24) continue; // clean gateway opening for the 14-step staircase
+      if (Math.abs(pDiff) < 0.24) continue;
       var px = CASTLE_POS.x + Math.cos(pAng) * 4.26;
       var pz = CASTLE_POS.z + Math.sin(pAng) * 4.26;
       var parapet = new THREE.Mesh(parapetSegGeom, M.dressedFieldstoneMat);
@@ -455,7 +605,7 @@
       terrainGroup.add(parapet);
     }
 
-    // Continuous 14-Step Grounded Stone Staircase + Left/Right Stringer Walls & Newel Posts
+    // Continuous 14-Step Grounded Stone Staircase + Stringer Side Walls & Newel Posts
     var stairDirX = Math.cos(stairAzimuth);
     var stairDirZ = Math.sin(stairAzimuth);
     var stairSideX = -stairDirZ;
@@ -468,7 +618,7 @@
     var stepBlockGeom = G.createRoundedBoxGeometry(1.26, 0.44, 0.38, 0.03, 3, 'world', 1.6);
     var stringerCheekGeom = G.createRoundedBoxGeometry(0.22, 0.62, 0.40, 0.03, 3, 'world', 1.6);
     var newelPostGeom = G.createRoundedBoxGeometry(0.32, 0.58, 0.32, 0.04, 3, 'world', 1.6);
-    var newelCapGeom = new THREE.SphereGeometry(0.14, 20, 16);
+    var newelCapGeom = new THREE.SphereGeometry(0.14, 24, 18);
 
     for (var stIdx = 0; stIdx < totalSteps; stIdx++) {
       var stFrac = (stIdx + 0.5) / totalSteps;
@@ -484,7 +634,6 @@
       stepMesh.receiveShadow = true;
       terrainGroup.add(stepMesh);
 
-      // Left & Right Stone Stringer Side Walls rising cleanly alongside every step
       [-0.72, 0.72].forEach(function (sideOff) {
         var cheek = new THREE.Mesh(stringerCheekGeom, M.dressedFieldstoneMat);
         cheek.position.set(
@@ -499,7 +648,6 @@
       });
     }
 
-    // 4 Carved Stone Newel Posts (2 framing upper terrace gateway + 2 framing lower plaza landing)
     [
       { r: stairStartR - 0.05, baseY: 1.85 },
       { r: stairStartR + stairSpan + 0.04, baseY: 0.03 }
@@ -521,13 +669,13 @@
       });
     });
 
-    var stairLandingAO = makeRectContactShadow(1.85, 1.35, 0.042);
+    var stairLandingAO = makeRectContactShadow(1.85, 1.35, 0.044);
     stairLandingAO.position.x = CASTLE_POS.x + stairDirX * (stairStartR + stairSpan * 0.86);
     stairLandingAO.position.z = CASTLE_POS.z + stairDirZ * (stairStartR + stairSpan * 0.86);
     stairLandingAO.rotation.z = -stairRotY;
     terrainGroup.add(stairLandingAO);
 
-    // Stone Town Outer Exit Gate on Right-Front Cobble Road (dressedFieldstone + rounded-rect AO)
+    // Stone Town Outer Exit Gate on Right-Front Cobble Road
     var gateGroup = new THREE.Group();
     gateGroup.position.set(8.6, 0, 4.7);
     gateGroup.rotation.y = -0.58;
@@ -546,89 +694,200 @@
     gateCap.position.y = 2.18;
     gateCap.castShadow = true;
     gateGroup.add(gateCap);
-    gateGroup.add(makeRectContactShadow(2.1, 0.64, 0.042));
+    gateGroup.add(makeRectContactShadow(2.1, 0.64, 0.044));
     terrainGroup.add(gateGroup);
 
     // =========================================================================
-    // 3-TYPE NON-CLONE ORGANIC FOREST TREES (40 Trees, Visible Trunks + Branches, Per-Instance OKLCH Colors)
+    // FOREGROUND FRAMING LAYER (z = +6.5..+13.2, x < -6.3 or x > +8.4; HUD & sightline safe!)
     // =========================================================================
+    var fgWallStoneGeom = G.createRoundedBoxGeometry(0.68, 0.34, 0.42, 0.08, 3, 'world', 1.5);
+    var fgWaymarkerGeom = G.createRoundedBoxGeometry(0.34, 0.82, 0.28, 0.06, 3, 'world', 1.4);
+
+    // Left-foreground mossy dry-stone pasture boundary wall & boulders (x = -9.6..-6.5, z = +7.8..+11.6)
+    var FG_WALL_SEGMENTS = [
+      { x: -6.45, z: 8.85, ry: 0.48, sx: 1.15, sy: 0.95 },
+      { x: -5.75, z: 8.35, ry: 0.42, sx: 1.05, sy: 1.06 },
+      { x: -5.08, z: 7.90, ry: 0.36, sx: 0.98, sy: 0.88 },
+      { x: -4.45, z: 7.50, ry: 0.30, sx: 0.84, sy: 0.74 },
+      // Right-foreground roadside dry-stone verge & milestone beyond outer gate
+      { x: 7.85, z: 6.85, ry: -0.56, sx: 1.08, sy: 0.92 },
+      { x: 8.48, z: 7.35, ry: -0.52, sx: 1.00, sy: 0.84 },
+      { x: 9.10, z: 7.85, ry: -0.48, sx: 0.88, sy: 0.75 }
+    ];
+    for (var fwi = 0; fwi < FG_WALL_SEGMENTS.length; fwi++) {
+      var fw = FG_WALL_SEGMENTS[fwi];
+      var wStone = new THREE.Mesh(fgWallStoneGeom, M.dressedFieldstoneMat);
+      wStone.position.set(fw.x, 0.16 * fw.sy, fw.z);
+      wStone.rotation.y = fw.ry;
+      wStone.scale.set(fw.sx, fw.sy, 1.0);
+      wStone.castShadow = true;
+      wStone.receiveShadow = true;
+      terrainGroup.add(wStone);
+
+      var fwAO = makeContactShadow(0.55 * fw.sx, 0.42, 0.045);
+      fwAO.position.x = fw.x;
+      fwAO.position.z = fw.z;
+      terrainGroup.add(fwAO);
+    }
+
+    // Carved Roadside Waymarker Stone near right foreground road bend
+    var waymarker = new THREE.Mesh(fgWaymarkerGeom, M.dressedFieldstoneMat);
+    waymarker.position.set(7.25, 0.38, 6.55);
+    waymarker.rotation.set(0.03, -0.45, -0.04);
+    waymarker.castShadow = true;
+    waymarker.receiveShadow = true;
+    terrainGroup.add(waymarker);
+
+    // Foreground framing boulders & low hedgerow bushes on outer left/right edges
+    var FG_BOULDERS = [
+      { x: -6.95, z: 9.35, s: 0.54, g: 0 },
+      { x: -5.35, z: 8.85, s: 0.38, g: 1 },
+      { x: 8.85, z: 6.75, s: 0.46, g: 2 }
+    ];
+    for (var fbi = 0; fbi < FG_BOULDERS.length; fbi++) {
+      var fb = FG_BOULDERS[fbi];
+      var fgRock = new THREE.Mesh(boulderGeoms[fb.g], M.cliffRockStrataMat);
+      fgRock.position.set(fb.x, fb.s * 0.30, fb.z);
+      fgRock.rotation.y = fbi * 1.9;
+      fgRock.scale.set(fb.s * 1.2, fb.s * 0.82, fb.s);
+      fgRock.castShadow = true;
+      fgRock.receiveShadow = true;
+      terrainGroup.add(fgRock);
+    }
+
+    // =========================================================================
+    // 5-SPECIES NON-CLONE MIXED FOREST (44 Trees) + 32 UNDERSTORY SHRUBS & FOREST FLOOR AO
+    // =========================================================================
+    // Species 0: Tiered Oak (foliageOakMat, oak trunk)
+    // Species 1: Columnar Cypress / Poplar (foliageConiferMat, oak trunk slim)
+    // Species 2: Stone Umbrella Pine (foliageConiferMat, curved umbrella pine trunk)
+    // Species 3: Twin-Stem Silver Birch (foliageBirchMat, pale birch bark V-trunk)
+    // Species 4: Ragged Alpine Fir (foliageConiferMat, oak trunk short)
+    var SPECIES_PATTERN = [0, 3, 1, 0, 4, 2, 3, 1, 4, 0, 2];
     var TREE_ENTRIES = [];
-    for (var ti = 0; ti < 44; ti++) {
-      var tang = (ti / 44) * Math.PI * 2 + 0.09;
-      var trad = 11.8 + (ti % 4) * 2.1 + ((ti * 3) % 2) * 0.8;
+    for (var ti = 0; ti < 48; ti++) {
+      var tang = (ti / 48) * Math.PI * 2 + 0.08;
+      var trad = 11.4 + (ti % 4) * 2.15 + ((ti * 3) % 3) * 0.65;
       var tx = Math.cos(tang) * trad + 0.5;
       var tz = Math.sin(tang) * (trad * 0.86);
-      // Keep front foreground camera opening & right-front gate road clear
-      if (tz > 7.8 && Math.abs(tx - 1.2) < 7.8) continue;
-      if (Math.hypot(tx - 8.8, tz - 4.8) < 2.2) continue;
+      // Keep central foreground camera opening & right-front gate road clear
+      if (tz > 7.6 && Math.abs(tx - 1.1) < 7.7) continue;
+      if (Math.hypot(tx - 8.9, tz - 4.9) < 2.35) continue;
 
+      var spType = SPECIES_PATTERN[ti % SPECIES_PATTERN.length];
       TREE_ENTRIES.push({
         x: tx,
         z: tz,
-        type: ti % 3, // 0: Asymmetric Broadleaf A, 1: Wide Spreading Broadleaf B, 2: 3-Tier Conifer
-        scale: 0.78 + ((ti * 7) % 5) * 0.12,
-        scaleX: 0.90 + ((ti * 3) % 4) * 0.08,
-        scaleZ: 0.90 + ((ti * 5) % 4) * 0.08,
-        rotY: ti * 1.37,
-        tiltX: (((ti * 11) % 7) - 3) * 0.021, // within ±0.07 rad
-        tiltZ: (((ti * 13) % 7) - 3) * 0.021,
+        species: spType,
+        scale: 0.78 + ((ti * 7) % 5) * 0.125,
+        scaleX: 0.88 + ((ti * 3) % 5) * 0.07,
+        scaleZ: 0.88 + ((ti * 5) % 5) * 0.07,
+        rotY: ti * 1.43,
+        tiltX: (((ti * 11) % 7) - 3) * 0.020,
+        tiltZ: (((ti * 13) % 7) - 3) * 0.020,
         seedIdx: ti
       });
     }
 
-    var trunkWithBranchesGeom = G.createTreeTrunkWithBranchesGeometry();
-    var canopyBroadAGeom = G.createTreeCanopyClusterGeometry('broadA');
-    var canopyBroadBGeom = G.createTreeCanopyClusterGeometry('broadB');
-    var canopyConiferGeom = G.createConiferTreeLathe(0.82, 2.02);
+    var trunkOakGeom = G.createTreeTrunkWithBranchesGeometry();
+    var trunkPineGeom = G.createUmbrellaPineTrunkGeometry();
+    var trunkBirchGeom = G.createTwinBirchTrunkGeometry();
 
-    var treesByType = [[], [], []];
+    var canopyOakGeom = G.createOakTieredCanopyGeometry();
+    var canopyCypressGeom = G.createCypressColumnarCanopyGeometry();
+    var canopyUmbrellaGeom = G.createUmbrellaPineCanopyGeometry();
+    var canopyBirchGeom = G.createTwinBirchCanopyGeometry();
+    var canopyFirGeom = G.createRaggedFirCanopyGeometry(0.84, 2.25);
+
+    var oakTrunkTrees = [];
+    var pineTrunkTrees = [];
+    var birchTrunkTrees = [];
+    var treesBySpecies = [[], [], [], [], []];
+
     for (var te = 0; te < TREE_ENTRIES.length; te++) {
-      treesByType[TREE_ENTRIES[te].type].push(TREE_ENTRIES[te]);
-    }
+      var tItem = TREE_ENTRIES[te];
+      treesBySpecies[tItem.species].push(tItem);
+      if (tItem.species === 2) pineTrunkTrees.push(tItem);
+      else if (tItem.species === 3) birchTrunkTrees.push(tItem);
+      else oakTrunkTrees.push(tItem);
 
-    var treeTrunksIM = new THREE.InstancedMesh(trunkWithBranchesGeom, M.townTimberWoodMat, TREE_ENTRIES.length);
-    treeTrunksIM.castShadow = true;
-    treeTrunksIM.receiveShadow = true;
-
-    for (var tAll = 0; tAll < TREE_ENTRIES.length; tAll++) {
-      var tr = TREE_ENTRIES[tAll];
-      dummy.position.set(tr.x, 0.0, tr.z);
-      dummy.rotation.set(tr.tiltX, tr.rotY, tr.tiltZ);
-      var trunkYScale = tr.type === 2 ? (tr.scale * 0.85) : tr.scale;
-      dummy.scale.set(tr.scale * tr.scaleX, trunkYScale, tr.scale * tr.scaleZ);
-      dummy.updateMatrix();
-      treeTrunksIM.setMatrixAt(tAll, dummy.matrix);
-
-      var tShadow = makeContactShadow(0.92 * tr.scale, 0.92 * tr.scale, 0.038);
-      tShadow.position.x = tr.x;
-      tShadow.position.z = tr.z;
+      // Individual tree contact AO + broad overlapping forest-floor ambient shadow pool!
+      var tShadow = makeContactShadow(0.96 * tItem.scale, 0.96 * tItem.scale, 0.042);
+      tShadow.position.x = tItem.x;
+      tShadow.position.z = tItem.z;
       terrainGroup.add(tShadow);
-    }
-    terrainGroup.add(treeTrunksIM);
 
-    var canopyGeoms = [canopyBroadAGeom, canopyBroadBGeom, canopyConiferGeom];
+      if (te % 2 === 0) {
+        var forestPool = new THREE.Mesh(
+          new THREE.PlaneGeometry(4.8 * tItem.scale, 4.2 * tItem.scale),
+          forestFloorShadowMat
+        );
+        forestPool.rotation.x = -Math.PI * 0.5;
+        forestPool.position.set(tItem.x, 0.036, tItem.z);
+        forestPool.renderOrder = 0;
+        terrainGroup.add(forestPool);
+      }
+    }
+
+    function populateTrunkIM(geom, mat, list, yMultFn, xzMultFn) {
+      if (list.length === 0) return;
+      var im = new THREE.InstancedMesh(geom, mat, list.length);
+      im.castShadow = true;
+      im.receiveShadow = true;
+      for (var i = 0; i < list.length; i++) {
+        var tr = list[i];
+        dummy.position.set(tr.x, 0.02, tr.z);
+        dummy.rotation.set(tr.tiltX, tr.rotY, tr.tiltZ);
+        var xzM = xzMultFn ? xzMultFn(tr) : 1.0;
+        var yM = yMultFn ? yMultFn(tr) : 1.0;
+        dummy.scale.set(tr.scale * tr.scaleX * xzM, tr.scale * yM, tr.scale * tr.scaleZ * xzM);
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+      }
+      terrainGroup.add(im);
+    }
+
+    populateTrunkIM(
+      trunkOakGeom,
+      M.townTimberWoodMat,
+      oakTrunkTrees,
+      function (tr) { return tr.species === 1 ? 0.78 : (tr.species === 4 ? 0.76 : 1.0); },
+      function (tr) { return tr.species === 1 ? 0.65 : 1.0; }
+    );
+    populateTrunkIM(trunkPineGeom, M.townTimberWoodMat, pineTrunkTrees, null, null);
+    populateTrunkIM(trunkBirchGeom, M.treeBirchBarkMat, birchTrunkTrees, null, null);
+
+    var speciesCanopyConfigs = [
+      { geom: canopyOakGeom, mat: M.treeFoliageOakMat, hueBase: 124, hueSpan: 24, lBase: 0.44, cBase: 0.104 },
+      { geom: canopyCypressGeom, mat: M.treeFoliageConiferMat, hueBase: 140, hueSpan: 16, lBase: 0.35, cBase: 0.086 },
+      { geom: canopyUmbrellaGeom, mat: M.treeFoliageConiferMat, hueBase: 134, hueSpan: 18, lBase: 0.40, cBase: 0.096 },
+      { geom: canopyBirchGeom, mat: M.treeFoliageBirchMat, hueBase: 98, hueSpan: 26, lBase: 0.50, cBase: 0.116 },
+      { geom: canopyFirGeom, mat: M.treeFoliageConiferMat, hueBase: 146, hueSpan: 16, lBase: 0.37, cBase: 0.088 }
+    ];
+
     var treeColTmp = new THREE.Color();
-    for (var cType = 0; cType < 3; cType++) {
-      var subset = treesByType[cType];
+    for (var spIdx = 0; spIdx < 5; spIdx++) {
+      var subset = treesBySpecies[spIdx];
       if (subset.length === 0) continue;
-      var canopyIM = new THREE.InstancedMesh(canopyGeoms[cType], M.treeFoliageMat, subset.length);
+      var scfg = speciesCanopyConfigs[spIdx];
+      var canopyIM = new THREE.InstancedMesh(scfg.geom, scfg.mat, subset.length);
       canopyIM.castShadow = true;
       canopyIM.receiveShadow = true;
 
       for (var si = 0; si < subset.length; si++) {
         var item = subset[si];
-        dummy.position.set(item.x, 0.0, item.z);
+        dummy.position.set(item.x, 0.02, item.z);
         dummy.rotation.set(item.tiltX, item.rotY, item.tiltZ);
         dummy.scale.set(item.scale * item.scaleX, item.scale, item.scale * item.scaleZ);
         dummy.updateMatrix();
         canopyIM.setMatrixAt(si, dummy.matrix);
 
-        // Per-tree OKLCH hue (H=124..152, with occasional spring-green H=108) & lightness (L=0.46..0.60)
-        var isSpringLeaf = (item.seedIdx % 8 === 3) && cType !== 2;
-        var hVal = isSpringLeaf ? 108 : (125 + ((item.seedIdx * 17) % 28));
-        var lVal = (cType === 2 ? 0.46 : 0.49) + ((item.seedIdx * 9) % 5) * 0.026;
-        var cVal = isSpringLeaf ? 0.118 : (0.095 + (item.seedIdx % 3) * 0.012);
-        treeColTmp.setHex(C.oklchHex(Math.min(0.60, lVal), cVal, hVal));
+        // Rich individual botanical hue/lightness diversity (spring gold-olive H=96..114, oak green H=126..142, deep pine H=146..160)
+        var autumnWarm = (item.seedIdx % 9 === 4) && (spIdx === 0 || spIdx === 3);
+        var hVal = autumnWarm ? (86 + (item.seedIdx % 14)) : (scfg.hueBase + ((item.seedIdx * 17) % scfg.hueSpan));
+        var lVal = scfg.lBase + ((item.seedIdx * 9) % 5) * 0.024;
+        var cVal = autumnWarm ? 0.122 : (scfg.cBase + ((item.seedIdx % 3) - 1) * 0.012);
+        treeColTmp.setHex(C.oklchHex(clamp(lVal, 0.32, 0.58), cVal, hVal));
         if (canopyIM.setColorAt) {
           canopyIM.setColorAt(si, treeColTmp);
         }
@@ -637,11 +896,162 @@
       terrainGroup.add(canopyIM);
     }
 
+    // 34 Understory Forest-Floor & Foreground Hedgerow Shrub Clusters (grounds tree trunks & frames foreground!)
+    var understoryCoords = [];
+    for (var ui = 0; ui < TREE_ENTRIES.length; ui++) {
+      if (ui % 3 !== 2 && understoryCoords.length < 28) {
+        var host = TREE_ENTRIES[ui];
+        var offAng = ui * 2.1;
+        var offR = 0.55 + (ui % 3) * 0.28;
+        understoryCoords.push({
+          x: host.x + Math.cos(offAng) * offR,
+          z: host.z + Math.sin(offAng) * offR,
+          s: 0.68 + (ui % 4) * 0.18,
+          ry: ui * 1.7,
+          hue: 118 + (ui * 13) % 34,
+          lit: 0.34 + (ui % 4) * 0.035
+        });
+      }
+    }
+    // Add 6 foreground outer-edge hedgerow bushes next to the left/right boundary stone walls
+    [
+      { x: -6.75, z: 9.15, s: 0.88, ry: 0.4, hue: 116, lit: 0.42 },
+      { x: -5.55, z: 8.20, s: 0.74, ry: 1.5, hue: 132, lit: 0.38 },
+      { x: -4.25, z: 7.35, s: 0.60, ry: 2.3, hue: 108, lit: 0.45 },
+      { x: 7.55, z: 7.10, s: 0.80, ry: 0.9, hue: 126, lit: 0.40 },
+      { x: 8.75, z: 7.55, s: 0.76, ry: 2.1, hue: 138, lit: 0.36 },
+      { x: 9.35, z: 8.25, s: 0.86, ry: 3.0, hue: 114, lit: 0.43 }
+    ].forEach(function (fgB) { understoryCoords.push(fgB); });
+
+    var understoryGeom = G.createUnderstoryShrubGeometry(31);
+    var understoryIM = new THREE.InstancedMesh(understoryGeom, M.treeFoliageOakMat, understoryCoords.length);
+    understoryIM.castShadow = true;
+    understoryIM.receiveShadow = true;
+    for (var usi = 0; usi < understoryCoords.length; usi++) {
+      var us = understoryCoords[usi];
+      dummy.position.set(us.x, 0.02, us.z);
+      dummy.rotation.set(0, us.ry, 0);
+      dummy.scale.set(us.s * 1.15, us.s * 0.92, us.s);
+      dummy.updateMatrix();
+      understoryIM.setMatrixAt(usi, dummy.matrix);
+      treeColTmp.setHex(C.oklchHex(us.lit, 0.094, us.hue));
+      if (understoryIM.setColorAt) understoryIM.setColorAt(usi, treeColTmp);
+    }
+    if (understoryIM.instanceColor) understoryIM.instanceColor.needsUpdate = true;
+    terrainGroup.add(understoryIM);
+
+    // =========================================================================
+    // DISTANCE-GRADED 3D GRASS & WILDFLOWER TUFTS (216 Instances)
+    // High physical blade density in foreground, road verges, cliff foot & plaza rim;
+    // progressively smaller & sparser into mid-ground so near vs far ground reads in true 3D!
+    // =========================================================================
+    var grassTuftGeom = G.createGrassTuftClusterGeometry();
+    var GRASS_COORDS = [];
+    var gRand = mulberry32(77331);
+
+    function isOnPaving(gx, gz) {
+      if (Math.hypot(gx - TOWN_POS.x, gz - TOWN_POS.z) < 5.45) return true;
+      if (Math.hypot(gx - CASTLE_POS.x, gz - CASTLE_POS.z) < 5.25) return true;
+      // Approximate ribbon road centerline clearance
+      var rPts = [[0.45, 0.95], [2.15, 1.30], [3.35, 1.15], [5.40, 2.40], [7.25, 3.72], [8.60, 4.70], [10.50, 6.05]];
+      for (var i = 0; i < rPts.length - 1; i++) {
+        var ax = rPts[i][0], az = rPts[i][1];
+        var bx = rPts[i + 1][0], bz = rPts[i + 1][1];
+        var vx = bx - ax, vz = bz - az;
+        var t = clamp(((gx - ax) * vx + (gz - az) * vz) / (vx * vx + vz * vz + 1e-5), 0, 1);
+        if (Math.hypot(gx - (ax + vx * t), gz - (az + vz * t)) < 1.02) return true;
+      }
+      return false;
+    }
+
+    // Band 1: Dense Foreground Meadow & Boundary Wall Tufts (105 tufts, z = +5.2..+14.2)
+    var attempts = 0;
+    while (GRASS_COORDS.length < 105 && attempts < 500) {
+      attempts++;
+      var fx = -11.5 + gRand() * 24.0;
+      var fz = 5.2 + gRand() * 9.0;
+      if (isOnPaving(fx, fz)) continue;
+      GRASS_COORDS.push({
+        x: fx,
+        z: fz,
+        s: 0.95 + gRand() * 0.52,
+        ry: gRand() * 6.28,
+        hue: 114 + gRand() * 26,
+        lit: 0.42 + gRand() * 0.12
+      });
+    }
+
+    // Band 2: Plaza Outer Verge, Road Shoulder & Cliff Foot Clusters (75 tufts)
+    attempts = 0;
+    while (GRASS_COORDS.length < 180 && attempts < 500) {
+      attempts++;
+      var mode = attempts % 3;
+      var mx2, mz2;
+      if (mode === 0) {
+        var pa = gRand() * Math.PI * 2;
+        var pr = 5.55 + gRand() * 1.35;
+        mx2 = TOWN_POS.x + Math.cos(pa) * pr;
+        mz2 = TOWN_POS.z + Math.sin(pa) * pr;
+      } else if (mode === 1) {
+        var ca = gRand() * Math.PI * 2;
+        var cr = 5.45 + gRand() * 1.65;
+        mx2 = CASTLE_POS.x + Math.cos(ca) * cr;
+        mz2 = CASTLE_POS.z + Math.sin(ca) * cr;
+      } else {
+        mx2 = -2.0 + gRand() * 13.0;
+        mz2 = -1.5 + gRand() * 8.0;
+      }
+      if (isOnPaving(mx2, mz2)) continue;
+      GRASS_COORDS.push({
+        x: mx2,
+        z: mz2,
+        s: 0.76 + gRand() * 0.36,
+        ry: gRand() * 6.28,
+        hue: 118 + gRand() * 24,
+        lit: 0.39 + gRand() * 0.11
+      });
+    }
+
+    // Band 3: Sparse Mid-Ground Transition Tufts (36 smaller tufts, z = -9.5..+4.5, tapering smoothly into pasture)
+    attempts = 0;
+    while (GRASS_COORDS.length < 216 && attempts < 300) {
+      attempts++;
+      var bx2 = -13.0 + gRand() * 26.0;
+      var bz2 = -9.5 + gRand() * 13.5;
+      if (isOnPaving(bx2, bz2)) continue;
+      GRASS_COORDS.push({
+        x: bx2,
+        z: bz2,
+        s: 0.52 + gRand() * 0.26,
+        ry: gRand() * 6.28,
+        hue: 124 + gRand() * 20,
+        lit: 0.37 + gRand() * 0.09
+      });
+    }
+
+    var grassTuftsIM = new THREE.InstancedMesh(grassTuftGeom, M.grassBladeTuftMat, GRASS_COORDS.length);
+    grassTuftsIM.receiveShadow = true;
+    var grassCol = new THREE.Color();
+    for (var gi = 0; gi < GRASS_COORDS.length; gi++) {
+      var gt = GRASS_COORDS[gi];
+      dummy.position.set(gt.x, 0.01, gt.z);
+      dummy.rotation.set(0, gt.ry, 0);
+      dummy.scale.set(gt.s, gt.s, gt.s);
+      dummy.updateMatrix();
+      grassTuftsIM.setMatrixAt(gi, dummy.matrix);
+      grassCol.setHex(C.oklchHex(gt.lit, 0.102, gt.hue));
+      if (grassTuftsIM.setColorAt) grassTuftsIM.setColorAt(gi, grassCol);
+    }
+    if (grassTuftsIM.instanceColor) grassTuftsIM.instanceColor.needsUpdate = true;
+    terrainGroup.add(grassTuftsIM);
+
     // Dynamic Stage Root Group
     var stageGroup = new THREE.Group();
     scene.add(stageGroup);
 
-    // Shared High-Segment Geometry Cache
+    var spireDormerParts = G.createSpireDormerHoodGeometry();
+
+    // Shared High-Segment Geometry Cache (v3 upgraded architectural & non-primitive meshes)
     var GEOM_CACHE = {
       castleKeepBox: G.createRoundedBoxGeometry(2.5, 2.5, 2.3, 0.12, 4, 'world', 2.4),
       castleKeepCornice: G.createRoundedBoxGeometry(2.70, 0.18, 2.50, 0.04, 3, 'world', 2.2),
@@ -651,8 +1061,10 @@
       castleTurretCornice: G.createCorniceRingLathe(0.58, 0.74, 0.22),
       castleUpperDrum: new THREE.CylinderGeometry(0.82, 0.90, 1.55, 32),
       castleDrumCornice: G.createCorniceRingLathe(0.82, 1.02, 0.24),
-      castleSpireMain: G.createSpireConeLathe(1.04, 2.05),
-      castleSpireSide: G.createSpireConeLathe(0.74, 1.55),
+      castleSpireMain: G.createSpireConeLathe(1.04, 2.05, 6),
+      castleSpireSide: G.createSpireConeLathe(0.74, 1.55, 4),
+      castleSpireDormerBody: spireDormerParts.body,
+      castleSpireDormerRoof: spireDormerParts.roof,
       castleColumn: G.createColumnLathe(0.13, 1.35),
 
       // Castle Portal & Recessed Gothic Windows
@@ -669,30 +1081,39 @@
       socketBrassMedallion: new THREE.CylinderGeometry(0.34, 0.35, 0.03, 28),
       socketHaloTorus: new THREE.TorusGeometry(0.35, 0.038, 16, 32),
 
-      // Cute Ornament Assemblies
+      // Cute Ornament Assemblies (Faceted Brilliant Gems & Multi-Petal Rosettes!)
       ornGemFrame: new THREE.TorusGeometry(0.34, 0.07, 18, 32),
-      ornGemCabochon: new THREE.SphereGeometry(0.28, 28, 22),
+      ornGemCabochon: G.createFacetedGemGeometry(0.29, 0.78),
       ornSpireBody: new THREE.CylinderGeometry(0.34, 0.40, 1.05, 28),
-      ornSpireCone: G.createSpireConeLathe(0.48, 1.18),
+      ornSpireCone: G.createSpireConeLathe(0.48, 1.18, 4),
       ornFountainBasin: G.createFountainBasinLathe(0.48, 0.68),
       ornFountainDome: G.createBellDomeLathe(0.30, 0.46),
       ornBannerPole: new THREE.CylinderGeometry(0.04, 0.05, 1.45, 24),
       ornBannerCanopy: G.createBellDomeLathe(0.36, 0.34),
       ornBannerCloth: new THREE.PlaneGeometry(0.95, 0.40, 14, 4),
       tiaraRing: new THREE.TorusGeometry(0.52, 0.075, 18, 36),
-      tiaraPoint: G.createSpireConeLathe(0.12, 0.56),
+      tiaraPoint: G.createSpireConeLathe(0.12, 0.56, 0),
 
       // Progressive Castle InstancedMesh Micro-Details
       pearlSphere: new THREE.SphereGeometry(0.075, 24, 18),
-      crystalStud: new THREE.SphereGeometry(0.085, 24, 18),
-      roseBlossom: new THREE.SphereGeometry(0.095, 24, 18),
-      sparkleMote: new THREE.SphereGeometry(0.058, 24, 16),
+      crystalStud: G.createFacetedGemGeometry(0.092, 0.90),
+      roseBlossom: G.createRosetteFlowerGeometry(0.096),
+      sparkleMote: new THREE.OctahedronGeometry(0.062, 0),
 
-      // Town Houses (Grounded Stone Plinth + Proper Bottom-Up UV Wall + Recessed Mullioned Windows + Deep Chimney)
+      // 3 Town House Architectural Variants (A: Porch Gable, B: Steep Attic Dormer, C: Side-Shed Artisan Workshop)
       housePlinth: G.createRoundedBoxGeometry(1.44, 0.20, 1.34, 0.03, 3, 'world', 1.8),
       houseDoorstep: G.createRoundedBoxGeometry(0.46, 0.14, 0.22, 0.025, 3, 'world', 1.4),
-      houseBody: G.createHouseWallBoxGeometry(1.36, 1.24, 1.26, 0.055),
-      houseRoof: G.createGableRoofGeometry(1.68, 0.88, 1.50),
+      houseBodyA: G.createHouseWallBoxGeometry(1.36, 1.24, 1.26, 0.055),
+      houseBodyB: G.createHouseWallBoxGeometry(1.28, 1.36, 1.22, 0.055),
+      houseBodyC: G.createHouseWallBoxGeometry(1.42, 1.18, 1.28, 0.055),
+      housePorchHoodA: G.createLeanToRoofGeometry(0.36, 0.18, 0.72),
+      houseSideShedBodyC: G.createHouseWallBoxGeometry(0.46, 0.76, 0.94, 0.04),
+      houseSideShedRoofC: G.createLeanToRoofGeometry(0.56, 0.26, 1.06),
+      houseRoofA: G.createGableRoofGeometry(1.68, 0.86, 1.50, 0),
+      houseRoofB: G.createGableRoofGeometry(1.60, 1.08, 1.46, 0),
+      houseRoofC: G.createGableRoofGeometry(1.76, 0.78, 1.52, -0.10),
+      houseDormerBodyB: G.createRoundedBoxGeometry(0.44, 0.38, 0.48, 0.03, 2, 'world', 1.2),
+      houseDormerRoofB: G.createGableRoofGeometry(0.56, 0.24, 0.56, 0),
       houseChimney: G.createRoundedBoxGeometry(0.24, 0.72, 0.24, 0.035, 3, 'world', 1.2),
       houseChimneyCap: G.createRoundedBoxGeometry(0.30, 0.06, 0.30, 0.02, 2, 'world', 1.2),
       windowFrame: G.createRoundedBoxGeometry(0.40, 0.44, 0.08, 0.025, 3, 'world', 1.2),
@@ -712,7 +1133,7 @@
       wellBasin: G.createFountainBasinLathe(0.92, 0.56),
       citizenBody: G.createCitizenCloakLathe(0.18, 0.46),
       citizenHead: new THREE.SphereGeometry(0.115, 24, 20),
-      smokePuff: new THREE.SphereGeometry(0.13, 24, 18),
+      smokePuff: G.createOrganicCloudLobeGeometry(71),
       skyLantern: G.createPotLathe(0.18, 0.32),
       cobbleCurb: G.createRoundedBoxGeometry(0.34, 0.11, 0.22, 0.035, 3, 'world', 1.2)
     };
@@ -762,12 +1183,10 @@
       sill.castShadow = true;
       wg.add(sill);
 
-      // Recessed stained-glass pane (-0.03m behind stone frame outer face +0.05m -> z = +0.018m)
       var glass = new THREE.Mesh(GEOM_CACHE.castleWindowGlass, M.castleStainedGlassMat);
       glass.position.z = 0.018;
       wg.add(glass);
 
-      // Golden Gothic tracery mullion & upper lancet arch
       var mullion = new THREE.Mesh(GEOM_CACHE.castleTraceryMullionV, M.castleFiligreeGoldMat);
       mullion.position.set(0, -0.02, 0.033);
       wg.add(mullion);
@@ -779,20 +1198,39 @@
       return wg;
     }
 
+    function buildMainSpireDormer(roofMat) {
+      var dg = new THREE.Group();
+      var dBody = new THREE.Mesh(GEOM_CACHE.castleSpireDormerBody, M.castleMarbleWallMat);
+      dBody.castShadow = true;
+      dg.add(dBody);
+
+      var dRoof = new THREE.Mesh(GEOM_CACHE.castleSpireDormerRoof, roofMat);
+      dRoof.castShadow = true;
+      dg.add(dRoof);
+
+      var dGlass = new THREE.Mesh(GEOM_CACHE.castleWindowGlass, M.castleStainedGlassMat);
+      dGlass.scale.set(0.55, 0.44, 1.0);
+      dGlass.position.set(0, 0.17, 0.245);
+      dg.add(dGlass);
+
+      var finial = new THREE.Mesh(GEOM_CACHE.pearlSphere, M.castleFiligreeGoldMat);
+      finial.scale.setScalar(0.55);
+      finial.position.set(0, 0.56, 0.24);
+      dg.add(finial);
+      return dg;
+    }
+
     function buildTownRecessedWindow(litMat, includeShutters, shutterMat) {
       var wg = new THREE.Group();
 
-      // Outer wooden frame (depth 0.08 -> outer face at z = +0.04)
       var frame = new THREE.Mesh(GEOM_CACHE.windowFrame, M.townTimberWoodMat);
       frame.castShadow = true;
       wg.add(frame);
 
-      // Recessed glass pane (0.03m behind frame outer face -> outer face at z = +0.01)
       var pane = new THREE.Mesh(GEOM_CACHE.windowPane, litMat);
       pane.position.z = -0.002;
       wg.add(pane);
 
-      // Cross wooden mullions sitting just in front of recessed glass
       var mulV = new THREE.Mesh(GEOM_CACHE.windowMullionV, M.townTimberWoodMat);
       mulV.position.z = 0.016;
       wg.add(mulV);
@@ -801,14 +1239,12 @@
       mulH.position.z = 0.016;
       wg.add(mulH);
 
-      // Lower projecting window sill (0.44 x 0.05 x 0.14m)
       var sill = new THREE.Mesh(GEOM_CACHE.windowSill, M.dressedFieldstoneMat);
       sill.position.set(0, -0.225, 0.035);
       sill.castShadow = true;
       sill.receiveShadow = true;
       wg.add(sill);
 
-      // Splayed miniature wooden shutters on front facade windows
       if (includeShutters) {
         var sMat = shutterMat || M.townTimberWoodMat;
         var shutL = new THREE.Mesh(GEOM_CACHE.windowShutter, sMat);
@@ -842,8 +1278,9 @@
 
         var gemMat = seed % 2 === 0 ? M.castleJewelRubyMat : M.castleJewelSapphireMat;
         var gem = new THREE.Mesh(GEOM_CACHE.ornGemCabochon, gemMat);
-        gem.scale.set(0.85, 1.05, 0.55);
-        gem.position.z = 0.07;
+        gem.rotation.x = Math.PI * 0.5;
+        gem.scale.set(0.88, 1.0, 1.06);
+        gem.position.z = 0.075;
         gem.castShadow = true;
         g.add(gem);
 
@@ -863,7 +1300,8 @@
         balcony.castShadow = true;
         g.add(balcony);
 
-        var roofMat = seed % 2 === 0 ? M.castleRoseRoofMat : M.castlePlumRoofMat;
+        // Newly added luxury spire uses pristine high-gloss glazed pastel tiles (contrasting older castle towers!)
+        var roofMat = seed % 2 === 0 ? M.castleNewOrnamentSpireMatRose : M.castleNewOrnamentSpireMatPlum;
         var cone = new THREE.Mesh(GEOM_CACHE.ornSpireCone, roofMat);
         cone.position.y = 1.02;
         cone.castShadow = true;
@@ -886,11 +1324,13 @@
         for (var r = 0; r < 5; r++) {
           var a = (r / 5) * Math.PI * 2;
           var rose = new THREE.Mesh(GEOM_CACHE.roseBlossom, M.blossomFlowerMat);
-          rose.position.set(Math.cos(a) * 0.42, 0.62, Math.sin(a) * 0.42);
+          rose.position.set(Math.cos(a) * 0.42, 0.63, Math.sin(a) * 0.42);
+          rose.rotation.y = a;
           g.add(rose);
         }
       } else if (categoryId === 'ribbon_banner') {
-        var canopy = new THREE.Mesh(GEOM_CACHE.ornBannerCanopy, M.castleRoseRoofMat);
+        var canopyMat = seed % 2 === 0 ? M.castleNewOrnamentSpireMatRose : M.castleNewOrnamentSpireMatPlum;
+        var canopy = new THREE.Mesh(GEOM_CACHE.ornBannerCanopy, canopyMat);
         canopy.position.y = 0.12;
         canopy.castShadow = true;
         g.add(canopy);
@@ -927,60 +1367,45 @@
           g.add(spike);
 
           var tipGem = new THREE.Mesh(
-            GEOM_CACHE.pearlSphere,
+            GEOM_CACHE.crystalStud,
             p % 2 === 0 ? M.castleJewelRubyMat : M.castleJewelSapphireMat
           );
-          tipGem.scale.setScalar(1.15);
-          tipGem.position.set(Math.cos(ang) * 0.48, 0.72, Math.sin(ang) * 0.48);
+          tipGem.scale.setScalar(1.08);
+          tipGem.position.set(Math.cos(ang) * 0.48, 0.73, Math.sin(ang) * 0.48);
           g.add(tipGem);
         }
 
         var centerGem = new THREE.Mesh(GEOM_CACHE.ornGemCabochon, M.castleJewelRubyMat);
-        centerGem.position.y = 0.52;
-        centerGem.scale.setScalar(1.1);
+        centerGem.position.y = 0.50;
+        centerGem.scale.setScalar(0.95);
         g.add(centerGem);
       }
 
       return g;
     }
 
-    /**
-     * Architecturally Integrated Castle Sockets (ZERO Floating Plates!)
-     * Every single slot projects <= 0.38..0.48m from an actual castle wall/turret/pier via a stepped
-     * stone corbel bracket + tie-beam, OR stands on a grounded stone pedestal on the hilltop terrace.
-     */
     function computeCastleSlots(maxOrnaments, hasOuterWall) {
       var tier0Count = Math.ceil(maxOrnaments * 0.5);
       var tier1End = Math.ceil(maxOrnaments * 0.8);
       var tier1Count = tier1End - tier0Count;
       var tier2Count = maxOrnaments - tier1End;
 
-      // Local coordinates relative to CASTLE_POS, paired with exact wall/turret anchor core
       var tier0Catalog = [
-        // 0: Front-Left Turret (-1.55, 1.05, r=0.60) front-southeast corbel balcony (overhang 0.40m)
         { lx: -1.16, ly: 1.18, lz: 1.98, ax: -1.55, az: 1.05, mountType: 'corbel' },
-        // 1: Front Loggia Right Pier (+1.72, 1.06) outer corbel balcony (overhang 0.44m, keeps arch opening clear!)
         { lx: 2.12, ly: 1.14, lz: 1.24, ax: 1.66, az: 1.05, mountType: 'corbel' },
-        // 2: Forecourt Left Terrace Grounded Stone Pedestal (rooted to y=0 terrace floor)
         { lx: -0.34, ly: 0.36, lz: 2.42, ax: -0.34, az: 2.42, mountType: 'pedestal' },
-        // 3: Forecourt Right Terrace Grounded Stone Pedestal (rooted to y=0 terrace floor)
         { lx: 1.54, ly: 0.36, lz: 2.16, ax: 1.54, az: 2.16, mountType: 'pedestal' },
-        // 4: Keep East Wall (x = +1.05) mid-height corbel balcony (overhang 0.41m)
         { lx: 1.46, ly: 1.24, lz: -0.10, ax: 0.92, az: -0.10, mountType: 'corbel' },
-        // 5: Front-Left Turret (-1.55, 1.05, r=0.60) southwest corbel balcony (overhang 0.39m)
         { lx: -2.42, ly: 1.36, lz: 1.50, ax: -1.55, az: 1.05, mountType: 'corbel' },
-        // 6: Stage 3 Left Outer Curtain Pier or Keep West Wall corbel
         hasOuterWall
           ? { lx: -2.18, ly: 1.06, lz: 2.52, ax: -2.15, az: 2.08, mountType: 'corbel' }
           : { lx: -1.86, ly: 1.24, lz: -0.18, ax: -1.35, az: -0.18, mountType: 'corbel' },
-        // 7: Stage 3 Right Outer Curtain Pier or Back-Right Turret lower corbel
         hasOuterWall
           ? { lx: 2.74, ly: 1.06, lz: 0.88, ax: 2.34, az: 0.56, mountType: 'corbel' }
           : { lx: 2.18, ly: 1.26, lz: -0.82, ax: 1.35, az: -1.25, mountType: 'corbel' }
       ];
 
       var tier1Catalog = [
-        // Keep upper parapet & corner turret eave corbel balconies (y = 2.22..2.46)
         { lx: -0.16, ly: 2.44, lz: 1.40, ax: -0.16, az: 0.88, mountType: 'corbel' },
         { lx: 1.44, ly: 2.44, lz: 0.36, ax: 0.94, az: 0.36, mountType: 'corbel' },
         { lx: -1.06, ly: 2.46, lz: 1.38, ax: -1.06, az: 0.88, mountType: 'corbel' },
@@ -989,7 +1414,6 @@
       ];
 
       var tier2Catalog = [
-        // Upper Drum (-0.15, -0.15, r=0.86) high corbel balconies (overhang 0.42m)
         { lx: 0.30, ly: 3.52, lz: 1.05, ax: -0.15, az: -0.15, mountType: 'corbel' },
         { lx: -0.86, ly: 3.52, lz: 0.92, ax: -0.15, az: -0.15, mountType: 'corbel' },
         { lx: 1.10, ly: 3.52, lz: 0.14, ax: -0.15, az: -0.15, mountType: 'corbel' }
@@ -1098,19 +1522,18 @@
       };
 
       // =======================================================================
-      // 1. PRINCESS CASTLE ARCHITECTURE (Keep Portal, 13 Windows, Cornices & Open Loggia)
+      // 1. PRINCESS CASTLE ARCHITECTURE (5 Distinct Tower Roof Lineages & Dormers)
       // =======================================================================
       var castleRoot = new THREE.Group();
       castleRoot.position.copy(CASTLE_POS);
       stageGroup.add(castleRoot);
 
-      // Multi-element Contact AO decals on hilltop terrace (local y = 0.006 => world y = 1.856)
       var keepAO = makeRectContactShadow(2.55, 2.35, 0.006);
       keepAO.position.x = -0.20;
       keepAO.position.z = -0.15;
       castleRoot.add(keepAO);
 
-      // Open See-Through Front Arched Loggia Gallery (frames town in Camera Preset 1)
+      // Open See-Through Front Arched Loggia Gallery (Preset 1 sightline strictly preserved!)
       var loggiaGroup = new THREE.Group();
       loggiaGroup.position.set(0.55, 0, 1.55);
       loggiaGroup.rotation.y = 0.42;
@@ -1121,10 +1544,8 @@
       frontArch.receiveShadow = true;
       loggiaGroup.add(frontArch);
 
-      var loggiaAO = makeRectContactShadow(2.95, 0.56, 0.006);
-      loggiaGroup.add(loggiaAO);
+      loggiaGroup.add(makeRectContactShadow(2.95, 0.56, 0.006));
 
-      // Carved Arch Crown Keystone & Hanging Mini Chandelier Lantern inside Loggia Vault
       var keystone = new THREE.Mesh(GEOM_CACHE.castleKeystone, M.castleMarbleWallMat);
       keystone.position.set(0, 1.78, 0);
       keystone.castShadow = true;
@@ -1157,13 +1578,12 @@
         col.castShadow = true;
         castleRoot.add(col);
 
-        var colAO = makeContactShadow(0.32, 0.32, 0.006);
+        var colAO = makeContactShadow(0.34, 0.34, 0.006);
         colAO.position.x = colX;
         colAO.position.z = colZ;
         castleRoot.add(colAO);
       });
 
-      // Main Keep Body + Molded Roof Cornice Crown
       var keep = new THREE.Mesh(GEOM_CACHE.castleKeepBox, M.castleMarbleWallMat);
       keep.position.set(-0.20, 1.25, -0.15);
       keep.castShadow = true;
@@ -1175,12 +1595,11 @@
       keepCornice.castShadow = true;
       castleRoot.add(keepCornice);
 
-      // Grand Double-Leaf Arched Castle Portal on Keep Front Wall (visible through the open loggia arch!)
+      // Grand Double-Leaf Arched Castle Portal on Keep Front Wall
       var portalGroup = new THREE.Group();
       portalGroup.position.set(-0.18, 0.0, 1.00);
       castleRoot.add(portalGroup);
 
-      // 3-step stone porch
       for (var ps = 0; ps < 3; ps++) {
         var porchStep = new THREE.Mesh(
           G.createRoundedBoxGeometry(1.24 - ps * 0.14, 0.09, 0.42 - ps * 0.09, 0.02, 2, 'world', 1.5),
@@ -1192,7 +1611,6 @@
         portalGroup.add(porchStep);
       }
 
-      // Molded stone portal arch surround
       var portalFrame = new THREE.Mesh(
         G.createRoundedBoxGeometry(0.96, 1.18, 0.16, 0.04, 3, 'world', 1.8),
         M.dressedFieldstoneMat
@@ -1210,7 +1628,6 @@
       portalCrown.position.set(0, 1.32, 0.02);
       portalGroup.add(portalCrown);
 
-      // Deep dark recessed oak double-leaf doors + 4 golden strap hinges & twin ring handles
       [-0.175, 0.175].forEach(function (dxLeaf, leafIdx) {
         var doorLeaf = new THREE.Mesh(
           G.createRoundedBoxGeometry(0.33, 1.06, 0.07, 0.02, 2, 'world', 1.2),
@@ -1233,46 +1650,75 @@
         portalGroup.add(knocker);
       });
 
-      // 3 Corner Turrets + Stone Cornice Collars + Spire Roofs + Individual Terrace AO
+      // 3 Asymmetric Corner Bastion Turrets with Individual Weathered Roof Materials & Proportions!
+      // 0: Front-Left Oldest Turret (squat & sturdy 1.06x width, 0.91x spire height, mossy worn burgundy)
+      // 1: Back-Right Sun-Bleached Turret (slender & tall 0.93x width, 1.10x spire height, faded coral-ochre)
+      // 2: Back-Left North-Shadowed Turret (0.98x width, 1.02x spire height, damp deep plum & lichen)
       var bastionCoords = [
-        { x: -1.55, z: 1.05, rMat: M.castleRoseRoofMat, winYaw: 0.55 },
-        { x: 1.35, z: -1.25, rMat: M.castleRoseRoofMat, winYaw: 1.95 },
-        { x: -1.55, z: -1.35, rMat: M.castlePlumRoofMat, winYaw: -2.15 }
+        {
+          x: -1.55, z: 1.05,
+          rMat: M.castleOldTurretRoofMat,
+          cylMat: M.dressedFieldstoneMat, // oldest turret shows older rusticated masonry lower shaft!
+          radScale: 1.06, cylHScale: 0.96, spireHScale: 0.90, spireYaw: 0.32, winYaw: 0.55
+        },
+        {
+          x: 1.35, z: -1.25,
+          rMat: M.castleFadedCoralRoofMat,
+          cylMat: M.castleMarbleWallMat,
+          radScale: 0.93, cylHScale: 1.05, spireHScale: 1.10, spireYaw: 1.18, winYaw: 1.95
+        },
+        {
+          x: -1.55, z: -1.35,
+          rMat: M.castleNorthPlumRoofMat,
+          cylMat: M.castleMarbleWallMat,
+          radScale: 0.98, cylHScale: 1.00, spireHScale: 1.02, spireYaw: -0.75, winYaw: -2.15
+        }
       ];
       bastionCoords.forEach(function (bc) {
-        var cyl = new THREE.Mesh(GEOM_CACHE.castleTurretCyl, M.castleMarbleWallMat);
-        cyl.position.set(bc.x, 1.18, bc.z);
+        var cylH = 2.35 * bc.cylHScale;
+        var cyl = new THREE.Mesh(GEOM_CACHE.castleTurretCyl, bc.cylMat);
+        cyl.scale.set(bc.radScale, bc.cylHScale, bc.radScale);
+        cyl.position.set(bc.x, cylH * 0.5, bc.z);
         cyl.castShadow = true;
         cyl.receiveShadow = true;
         castleRoot.add(cyl);
 
-        var turretAO = makeContactShadow(0.82, 0.82, 0.006);
+        var turretAO = makeContactShadow(0.86 * bc.radScale, 0.86 * bc.radScale, 0.006);
         turretAO.position.x = bc.x;
         turretAO.position.z = bc.z;
         castleRoot.add(turretAO);
 
+        var corniceY = cylH - 0.14;
         var cornice = new THREE.Mesh(GEOM_CACHE.castleTurretCornice, M.castleMarbleWallMat);
-        cornice.position.set(bc.x, 2.20, bc.z);
+        cornice.scale.set(bc.radScale, 1.0, bc.radScale);
+        cornice.position.set(bc.x, corniceY, bc.z);
         cornice.castShadow = true;
         castleRoot.add(cornice);
 
         var spire = new THREE.Mesh(GEOM_CACHE.castleSpireSide, bc.rMat);
-        spire.position.set(bc.x, 2.38, bc.z);
+        spire.scale.set(bc.radScale, bc.spireHScale, bc.radScale);
+        spire.position.set(bc.x, corniceY + 0.18, bc.z);
+        spire.rotation.y = bc.spireYaw;
         spire.castShadow = true;
+        spire.receiveShadow = true;
         castleRoot.add(spire);
 
-        // Turret lancet window
+        var tFinial = new THREE.Mesh(GEOM_CACHE.pearlSphere, M.castleFiligreeGoldMat);
+        tFinial.scale.setScalar(0.82);
+        tFinial.position.set(bc.x, corniceY + 0.18 + 1.55 * bc.spireHScale, bc.z);
+        castleRoot.add(tFinial);
+
         var tWin = buildCastleArchedWindow(0.82);
         tWin.position.set(
-          bc.x + Math.sin(bc.winYaw) * 0.60,
-          1.46,
-          bc.z + Math.cos(bc.winYaw) * 0.60
+          bc.x + Math.sin(bc.winYaw) * (0.60 * bc.radScale),
+          1.44 * bc.cylHScale,
+          bc.z + Math.cos(bc.winYaw) * (0.60 * bc.radScale)
         );
         tWin.rotation.y = bc.winYaw;
         castleRoot.add(tWin);
       });
 
-      // Upper Drum + Machicolation Cornice Collar + Main Spire + Finial Seat
+      // Upper Drum + Machicolation Cornice + Ribbed Royal Rose Main Spire + 2 Lucarne Dormer Windows!
       var upperDrum = new THREE.Mesh(GEOM_CACHE.castleUpperDrum, M.castleMarbleWallMat);
       upperDrum.position.set(-0.15, 3.15, -0.15);
       upperDrum.castShadow = true;
@@ -1284,10 +1730,24 @@
       drumCornice.castShadow = true;
       castleRoot.add(drumCornice);
 
-      var mainSpire = new THREE.Mesh(GEOM_CACHE.castleSpireMain, M.castleRoseRoofMat);
+      var mainSpire = new THREE.Mesh(GEOM_CACHE.castleSpireMain, M.castleMainSpireRoofMat);
       mainSpire.position.set(-0.15, 3.94, -0.15);
       mainSpire.castShadow = true;
+      mainSpire.receiveShadow = true;
       castleRoot.add(mainSpire);
+
+      // 2 Gothic Spire Dormers (Lucarnes) on Main Spire mid-slope (front-right & front-left)
+      [0.32, -0.88].forEach(function (dYaw) {
+        var dormer = buildMainSpireDormer(M.castleMainSpireRoofMat);
+        var dRad = 0.54;
+        dormer.position.set(
+          -0.15 + Math.sin(dYaw) * dRad,
+          4.32,
+          -0.15 + Math.cos(dYaw) * dRad
+        );
+        dormer.rotation.y = dYaw;
+        castleRoot.add(dormer);
+      });
 
       var spireApexFinial = new THREE.Mesh(
         new THREE.CylinderGeometry(0.14, 0.05, 0.20, 20),
@@ -1296,7 +1756,7 @@
       spireApexFinial.position.set(-0.15, 5.90, -0.15);
       castleRoot.add(spireApexFinial);
 
-      // 10 Recessed Arched Gothic Windows on Keep (8) + Upper Drum (2) => 13 total castle windows!
+      // 10 Recessed Arched Gothic Windows on Keep (8) + Upper Drum (2)
       [
         { x: -0.84, y: 1.78, z: 1.00, ry: 0, s: 0.88 },
         { x: 0.46, y: 1.78, z: 1.00, ry: 0, s: 0.88 },
@@ -1359,7 +1819,7 @@
       stageGroup.add(tiaraMount);
       activeSceneRefs.tiaraCrownGroup = tiaraMount;
 
-      // Build All Architecturally Connected Corbel Balconies & Terrace Pedestals
+      // Grounded Architectural Corbel Balconies & Terrace Pedestals
       var slotDefs = computeCastleSlots(cfg.maxOrnaments, cfg.hasOuterCurtainWall);
       for (var s = 0; s < slotDefs.length; s++) {
         var sd = slotDefs[s];
@@ -1372,11 +1832,8 @@
           pedCol.castShadow = true;
           pedCol.receiveShadow = true;
           sockGroup.add(pedCol);
-
-          var pedAO = makeContactShadow(0.56, 0.56, -sd.localY + 0.006);
-          sockGroup.add(pedAO);
+          sockGroup.add(makeContactShadow(0.58, 0.58, -sd.localY + 0.006));
         } else {
-          // Stepped architectural stone corbel + solid masonry tie-beam embedding straight into wall/turret
           var corbel = new THREE.Mesh(GEOM_CACHE.socketCorbelBalcony, M.castleMarbleWallMat);
           corbel.castShadow = true;
           corbel.receiveShadow = true;
@@ -1384,7 +1841,6 @@
 
           var tieDist = Math.max(0.36, Math.hypot(sd.localX - sd.anchorX, sd.localZ - sd.anchorZ));
           var tieBeam = new THREE.Mesh(GEOM_CACHE.socketWallTieBeam, M.castleMarbleWallMat);
-          // In sockGroup local space (+Z points outward along rotY, -Z points straight back into wall anchor!)
           tieBeam.scale.set(1.0, 1.0, Math.min(1.4, tieDist / 0.58));
           tieBeam.position.set(0, -0.17, -tieDist * 0.45);
           tieBeam.castShadow = true;
@@ -1392,13 +1848,11 @@
           sockGroup.add(tieBeam);
         }
 
-        // Inlaid antique brass filigree medallion (roughness 0.28, metalness 0.85 — zero white blowout)
         var medallion = new THREE.Mesh(GEOM_CACHE.socketBrassMedallion, M.socketBrassMedallionMat);
         medallion.position.y = 0.015;
         medallion.receiveShadow = true;
         sockGroup.add(medallion);
 
-        // Restrained translucent amber target ring (opacity 0.55, emissiveIntensity 0.22)
         var halo = new THREE.Mesh(GEOM_CACHE.socketHaloTorus, M.socketAmberHaloMat);
         halo.rotation.x = Math.PI * 0.5;
         halo.position.y = 0.075;
@@ -1440,6 +1894,7 @@
         var crad = 0.92 + (ci % 5) * 0.45;
         var cy = CASTLE_POS.y + 0.8 + (ci / maxStuds) * 4.3;
         dummy.position.set(CASTLE_POS.x - 0.15 + Math.cos(cang) * crad, cy, CASTLE_POS.z - 0.15 + Math.sin(cang) * crad);
+        dummy.rotation.set(ci * 0.4, ci * 0.7, 0);
         dummy.scale.setScalar(0.75 + (ci % 2) * 0.25);
         dummy.updateMatrix();
         studsIM.setMatrixAt(ci, dummy.matrix);
@@ -1455,7 +1910,8 @@
         var rrad = 1.45 + (ri % 3) * 0.58;
         var ry = CASTLE_POS.y + 0.25 + (ri / maxRoses) * 3.5;
         dummy.position.set(CASTLE_POS.x - 0.1 + Math.cos(rang) * rrad, ry, CASTLE_POS.z - 0.1 + Math.sin(rang) * rrad);
-        dummy.scale.setScalar(0.8 + (ri % 3) * 0.25);
+        dummy.rotation.set(Math.PI * 0.4, -rang, 0);
+        dummy.scale.setScalar(0.85 + (ri % 3) * 0.25);
         dummy.updateMatrix();
         rosesIM.setMatrixAt(ri, dummy.matrix);
       }
@@ -1478,15 +1934,15 @@
       activeSceneRefs.castleSparkleMotesIM = motesIM;
 
       // =======================================================================
-      // 2. CASTLE TOWN DISTRICT (Well, Canal Bridge, Grounded Plinth Houses & Stalls)
+      // 2. CASTLE TOWN DISTRICT (3 House Silhouettes x 4 Matte Roofs x 3 Plaster Tints)
       // =======================================================================
       var wellGroup = new THREE.Group();
-      wellGroup.position.set(TOWN_POS.x, 0.03, TOWN_POS.z);
+      wellGroup.position.set(TOWN_POS.x, 0.032, TOWN_POS.z);
       var wellStone = new THREE.Mesh(GEOM_CACHE.wellBasin, M.dressedFieldstoneMat);
       wellStone.castShadow = true;
       wellStone.receiveShadow = true;
       wellGroup.add(wellStone);
-      wellGroup.add(makeContactShadow(1.18, 1.18, 0.012));
+      wellGroup.add(makeContactShadow(1.22, 1.22, 0.014));
 
       var wellWater = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.70, 0.14, 28), M.townCanalWaterMat);
       wellWater.position.y = 0.44;
@@ -1499,7 +1955,7 @@
           G.createRoundedBoxGeometry(10.8, 0.16, 1.16, 0.04, 3, 'world', 2.0),
           M.dressedFieldstoneMat
         );
-        canalBed.position.set(TOWN_POS.x + 0.35, 0.04, TOWN_POS.z + 0.15);
+        canalBed.position.set(TOWN_POS.x + 0.35, 0.042, TOWN_POS.z + 0.15);
         canalBed.castShadow = true;
         canalBed.receiveShadow = true;
         stageGroup.add(canalBed);
@@ -1508,12 +1964,12 @@
           G.createRoundedBoxGeometry(10.5, 0.14, 0.94, 0.03, 3, 'world', 2.2),
           M.townCanalWaterMat
         );
-        canalWater.position.set(TOWN_POS.x + 0.35, 0.13, TOWN_POS.z + 0.15);
+        canalWater.position.set(TOWN_POS.x + 0.35, 0.132, TOWN_POS.z + 0.15);
         stageGroup.add(canalWater);
         activeSceneRefs.canalWaterMesh = canalWater;
 
         var bridgeGroup = new THREE.Group();
-        bridgeGroup.position.set(TOWN_POS.x - 1.35, 0.03, TOWN_POS.z + 0.15);
+        bridgeGroup.position.set(TOWN_POS.x - 1.35, 0.032, TOWN_POS.z + 0.15);
         var bridgeArch = new THREE.Mesh(
           G.createArchedGalleryWallGeometry(1.78, 0.74, 1.52, 1.05, 0.50),
           M.dressedFieldstoneMat
@@ -1523,7 +1979,6 @@
         bridgeArch.receiveShadow = true;
         bridgeGroup.add(bridgeArch);
 
-        // Wooden bridge handrails
         [-0.82, 0.82].forEach(function (bxRail) {
           var rail = new THREE.Mesh(
             G.createRoundedBoxGeometry(0.08, 0.22, 1.56, 0.02, 2, 'world', 1.2),
@@ -1533,14 +1988,14 @@
           rail.castShadow = true;
           bridgeGroup.add(rail);
         });
-        bridgeGroup.add(makeRectContactShadow(1.65, 1.85, 0.012));
+        bridgeGroup.add(makeRectContactShadow(1.68, 1.88, 0.014));
         stageGroup.add(bridgeGroup);
       }
 
       var curbIM = new THREE.InstancedMesh(GEOM_CACHE.cobbleCurb, M.dressedFieldstoneMat, 44);
       for (var cb = 0; cb < 44; cb++) {
         var cbAng = (cb / 44) * Math.PI * 2;
-        dummy.position.set(TOWN_POS.x + Math.cos(cbAng) * 2.18, 0.07, TOWN_POS.z + Math.sin(cbAng) * 1.94);
+        dummy.position.set(TOWN_POS.x + Math.cos(cbAng) * 2.18, 0.072, TOWN_POS.z + Math.sin(cbAng) * 1.94);
         dummy.rotation.set(0, -cbAng, 0);
         dummy.scale.setScalar(1);
         dummy.updateMatrix();
@@ -1553,22 +2008,29 @@
       var houseCoords = computeTownHouseLayout(cfg.shopCount, cfg.hasCanalBridge);
       var potPositions = [];
       var litVariants = texSystem.houseWindowLitVariants;
+      var plasterVariants = texSystem.housePlasterVariants;
+      var townRoofPalette = [
+        M.townRoofRussetMat,
+        M.townRoofSlateMat,
+        M.townRoofUmberMat,
+        M.townRoofMossClayMat
+      ];
 
       for (var h = 0; h < houseCoords.length; h++) {
         var hc = houseCoords[h];
+        var archType = h % 3; // 0: Variant A (Porch Gable), 1: Variant B (Steep 2-Story Attic Dormer), 2: Variant C (Side-Shed Workshop)
         var hGroup = new THREE.Group();
         hGroup.position.set(hc.x, 0, hc.z);
         hGroup.rotation.y = hc.rotY;
-        var tallMult = (h % 3 === 1) ? 1.15 : 1.0;
+        var tallMult = archType === 1 ? 1.12 : (archType === 2 ? 0.96 : 1.0);
         hGroup.scale.set(hc.scale, hc.scale * tallMult, hc.scale);
 
-        // Rounded-rect soft AO decal sitting at y = 0.042 (+0.007m above cobble plaza y = 0.035)
-        var houseAO = makeRectContactShadow(1.44, 1.34, 0.042 / (hc.scale * tallMult));
+        var houseAO = makeRectContactShadow(archType === 2 ? 1.68 : 1.46, 1.36, 0.044 / (hc.scale * tallMult));
         hGroup.add(houseAO);
 
-        // Grounded Stone Foundation Plinth (-0.04m embedded in ground -> +0.16m top)
         var plinth = new THREE.Mesh(GEOM_CACHE.housePlinth, M.dressedFieldstoneMat);
         plinth.position.y = 0.06;
+        if (archType === 2) plinth.scale.x = 1.10;
         plinth.castShadow = true;
         plinth.receiveShadow = true;
         hGroup.add(plinth);
@@ -1579,31 +2041,64 @@
         doorstep.receiveShadow = true;
         hGroup.add(doorstep);
 
-        // House Wall Body (tucked 0.04m into stone plinth so zero bevel gap; bottom-up UV: brick -> beam -> plaster -> eave shadow)
-        var body = new THREE.Mesh(GEOM_CACHE.houseBody, M.townWallPlasterMat);
-        body.position.y = 0.74;
+        var wallMat = plasterVariants[(h * 2 + archType) % plasterVariants.length];
+        var roofMat = townRoofPalette[(h * 3 + 1) % townRoofPalette.length];
+        var bodyGeom = archType === 1 ? GEOM_CACHE.houseBodyB : (archType === 2 ? GEOM_CACHE.houseBodyC : GEOM_CACHE.houseBodyA);
+        var bodyY = archType === 1 ? 0.80 : (archType === 2 ? 0.71 : 0.74);
+        var baseRoofY = archType === 1 ? 1.44 : (archType === 2 ? 1.27 : 1.33);
+        var frontZ = archType === 1 ? 0.61 : (archType === 2 ? 0.64 : 0.63);
+        var sideX = archType === 1 ? 0.64 : (archType === 2 ? 0.71 : 0.68);
+
+        var body = new THREE.Mesh(bodyGeom, wallMat);
+        body.position.y = bodyY;
         body.castShadow = true;
         body.receiveShadow = true;
         hGroup.add(body);
 
+        // Variant A: Front door timber pent-roof canopy
+        if (archType === 0) {
+          var porchHood = new THREE.Mesh(GEOM_CACHE.housePorchHoodA, roofMat);
+          porchHood.rotation.y = -Math.PI * 0.5;
+          porchHood.position.set(0, 0.76, frontZ + 0.14);
+          porchHood.castShadow = true;
+          hGroup.add(porchHood);
+        }
+
+        // Variant C: Attached Lean-To Artisan Side Shed on +X flank
+        if (archType === 2) {
+          var shedBody = new THREE.Mesh(GEOM_CACHE.houseSideShedBodyC, wallMat);
+          shedBody.position.set(0.84, 0.50, -0.04);
+          shedBody.castShadow = true;
+          shedBody.receiveShadow = true;
+          hGroup.add(shedBody);
+
+          var shedRoof = new THREE.Mesh(GEOM_CACHE.houseSideShedRoofC, roofMat);
+          shedRoof.position.set(0.86, 0.86, -0.04);
+          shedRoof.castShadow = true;
+          hGroup.add(shedRoof);
+        }
+
         var door = new THREE.Mesh(GEOM_CACHE.doorPlank, M.townTimberWoodMat);
-        door.position.set(0, 0.43, 0.635);
+        door.position.set(0, 0.43, frontZ + 0.005);
         door.castShadow = true;
         hGroup.add(door);
 
-        // Per-house subtle warm honey/amber color temperature variation
         var houseLitMat = litVariants[h % litVariants.length];
         var shutterMat = (h % 3 === 0) ? M.townAwningTealMat : ((h % 3 === 1) ? M.townTimberWoodMat : M.townAwningCoralMat);
         var windowPanes = [];
 
-        [
-          { x: -0.36, y: 0.86, z: 0.63, ry: 0, front: true },
-          { x: 0.36, y: 0.86, z: 0.63, ry: 0, front: true },
-          { x: -0.36, y: 0.86, z: -0.63, ry: Math.PI, front: false },
-          { x: 0.36, y: 0.86, z: -0.63, ry: Math.PI, front: false },
-          { x: 0.68, y: 0.84, z: 0.0, ry: Math.PI * 0.5, front: false },
-          { x: -0.68, y: 0.84, z: 0.0, ry: -Math.PI * 0.5, front: false }
-        ].forEach(function (wp) {
+        var winSpecs = [
+          { x: -0.35, y: 0.86, z: frontZ, ry: 0, front: true },
+          { x: 0.35, y: 0.86, z: frontZ, ry: 0, front: true },
+          { x: -0.35, y: 0.86, z: -frontZ, ry: Math.PI, front: false },
+          { x: 0.35, y: 0.86, z: -frontZ, ry: Math.PI, front: false },
+          { x: -sideX, y: 0.84, z: 0.0, ry: -Math.PI * 0.5, front: false }
+        ];
+        if (archType !== 2) {
+          winSpecs.push({ x: sideX, y: 0.84, z: 0.0, ry: Math.PI * 0.5, front: false });
+        }
+
+        winSpecs.forEach(function (wp) {
           var builtWin = buildTownRecessedWindow(houseLitMat, wp.front, shutterMat);
           builtWin.group.position.set(wp.x, wp.y, wp.z);
           builtWin.group.rotation.y = wp.ry;
@@ -1612,33 +2107,55 @@
         });
 
         var eavesLantern = new THREE.Mesh(GEOM_CACHE.doorLantern, houseLitMat);
-        eavesLantern.position.set(0.0, 0.80, 0.72);
+        eavesLantern.position.set(0.0, archType === 0 ? 0.68 : 0.80, frontZ + 0.10);
         hGroup.add(eavesLantern);
         windowPanes.push(eavesLantern);
 
-        // Pivot-mounted Gable Roof + Deeply Rooted Terracotta Brick Chimney (+0.18m extended base so roof tilt never exposes gap)
+        // Pivot-mounted Gable Roof + Variant Chimney & Attic Dormer (preserves roof tilt mechanic!)
         var roofPivot = new THREE.Group();
-        roofPivot.position.set(0, 1.33, 0);
-        var roofMat = h % 2 === 0 ? M.townRoofRussetMat : M.townRoofSlateMat;
-        var roofMesh = new THREE.Mesh(GEOM_CACHE.houseRoof, roofMat);
+        roofPivot.position.set(0, baseRoofY, 0);
+        var roofGeom = archType === 1 ? GEOM_CACHE.houseRoofB : (archType === 2 ? GEOM_CACHE.houseRoofC : GEOM_CACHE.houseRoofA);
+        var roofMesh = new THREE.Mesh(roofGeom, roofMat);
         roofMesh.castShadow = true;
         roofMesh.receiveShadow = true;
         roofPivot.add(roofMesh);
 
+        // Variant B: Front Attic Dormer Window mounted directly on roofPivot (tilts & extinguishes with house!)
+        if (archType === 1) {
+          var dormerBody = new THREE.Mesh(GEOM_CACHE.houseDormerBodyB, wallMat);
+          dormerBody.position.set(0, 0.34, 0.34);
+          dormerBody.castShadow = true;
+          roofPivot.add(dormerBody);
+
+          var dormerRoof = new THREE.Mesh(GEOM_CACHE.houseDormerRoofB, roofMat);
+          dormerRoof.position.set(0, 0.52, 0.35);
+          dormerRoof.castShadow = true;
+          roofPivot.add(dormerRoof);
+
+          var atticPane = new THREE.Mesh(GEOM_CACHE.windowPane, houseLitMat);
+          atticPane.scale.set(0.65, 0.62, 1.0);
+          atticPane.position.set(0, 0.35, 0.585);
+          roofPivot.add(atticPane);
+          windowPanes.push(atticPane);
+        }
+
+        var chimX = archType === 2 ? -0.38 : 0.35;
+        var chimY = archType === 1 ? 0.56 : 0.45;
+        var chimZ = archType === 1 ? -0.22 : -0.18;
+
         var chimney = new THREE.Mesh(GEOM_CACHE.houseChimney, M.townTerracottaMat);
-        chimney.position.set(0.35, 0.47, -0.18);
+        chimney.position.set(chimX, chimY, chimZ);
         chimney.castShadow = true;
         roofPivot.add(chimney);
 
         var chimneyCap = new THREE.Mesh(GEOM_CACHE.houseChimneyCap, M.dressedFieldstoneMat);
-        chimneyCap.position.set(0.35, 0.84, -0.18);
+        chimneyCap.position.set(chimX, chimY + 0.37, chimZ);
         chimneyCap.castShadow = true;
         roofPivot.add(chimneyCap);
         hGroup.add(roofPivot);
 
-        // Pivot-mounted Hanging Shop Signboard
         var signPivot = new THREE.Group();
-        signPivot.position.set(0.56, 1.12, 0.65);
+        signPivot.position.set(0.54, 1.12, frontZ + 0.02);
         var arm = new THREE.Mesh(GEOM_CACHE.signArm, M.townTimberWoodMat);
         arm.rotation.z = Math.PI * 0.5;
         arm.position.x = 0.17;
@@ -1649,18 +2166,21 @@
         signPivot.add(board);
         hGroup.add(signPivot);
 
-        // Grounded Terracotta Flowerpot
         var pot = new THREE.Mesh(GEOM_CACHE.flowerPot, M.townTerracottaMat);
-        pot.position.set(-0.44, 0.035 / (hc.scale * tallMult), 0.78);
+        pot.position.set(-0.44, 0.038 / (hc.scale * tallMult), 0.78);
         pot.castShadow = true;
         hGroup.add(pot);
 
-        var worldPot = new THREE.Vector3(-0.44 * hc.scale, 0.035 + 0.19 * hc.scale * tallMult, 0.78 * hc.scale);
+        var worldPot = new THREE.Vector3(-0.44 * hc.scale, 0.038 + 0.19 * hc.scale * tallMult, 0.78 * hc.scale);
         worldPot.applyAxisAngle(new THREE.Vector3(0, 1, 0), hc.rotY);
         worldPot.add(new THREE.Vector3(hc.x, 0, hc.z));
         potPositions.push({ houseId: h, pos: worldPot });
 
-        var chimneyWorld = new THREE.Vector3(0.35 * hc.scale, 2.20 * hc.scale * tallMult, -0.18 * hc.scale);
+        var chimneyWorld = new THREE.Vector3(
+          chimX * hc.scale,
+          (baseRoofY + chimY + 0.42) * hc.scale * tallMult,
+          chimZ * hc.scale
+        );
         chimneyWorld.applyAxisAngle(new THREE.Vector3(0, 1, 0), hc.rotY);
         chimneyWorld.add(new THREE.Vector3(hc.x, 0, hc.z));
 
@@ -1671,7 +2191,7 @@
           litWindowMat: houseLitMat,
           windowPanes: windowPanes,
           roofPivot: roofPivot,
-          baseRoofY: 1.33,
+          baseRoofY: baseRoofY,
           signPivot: signPivot,
           currentRoofTilt: 0,
           currentSignTilt: 0,
@@ -1691,9 +2211,9 @@
         var sz = TOWN_POS.z + Math.sin(sang) * 1.52;
 
         var stallGroup = new THREE.Group();
-        stallGroup.position.set(sx, 0.032, sz);
+        stallGroup.position.set(sx, 0.036, sz);
         stallGroup.rotation.y = -sang + Math.PI * 0.5;
-        stallGroup.add(makeRectContactShadow(1.02, 0.66, 0.011));
+        stallGroup.add(makeRectContactShadow(1.04, 0.68, 0.012));
 
         var frameGroup = new THREE.Group();
         var counter = new THREE.Mesh(GEOM_CACHE.stallTable, M.townTimberWoodMat);
@@ -1807,13 +2327,19 @@
     function applyStateToScene(state, withBurst) {
       texSystem.upgradeCastleTexturesToLevel(state.castleDetailLevel, state.maxOrnaments);
 
-      var cReflect = state.castleEnvReflectivity;
-      M.castleMarbleWallMat.envMapIntensity = cReflect * 0.45;
-      M.castleRoseRoofMat.envMapIntensity = 0.45 + cReflect * 0.55;
-      M.castlePlumRoofMat.envMapIntensity = 0.45 + cReflect * 0.52;
-      M.castleFiligreeGoldMat.envMapIntensity = 0.95 + cReflect * 0.72;
-      M.castleJewelRubyMat.envMapIntensity = 1.15 + cReflect * 0.85;
-      M.castleJewelSapphireMat.envMapIntensity = 1.15 + cReflect * 0.85;
+      // Keep non-metallic stone/roof IBL restrained so shadow sides stay dramatically dark,
+      // while letting gold, gems & newly added pastel spires gleam more as ornaments accumulate!
+      var cRatio = state.maxOrnaments > 0 ? (state.castleDetailLevel / state.maxOrnaments) : 0;
+      M.castleMarbleWallMat.envMapIntensity = 0.34 + cRatio * 0.22;
+      M.castleMainSpireRoofMat.envMapIntensity = 0.54 + cRatio * 0.32;
+      M.castleOldTurretRoofMat.envMapIntensity = 0.26 + cRatio * 0.14;
+      M.castleFadedCoralRoofMat.envMapIntensity = 0.40 + cRatio * 0.20;
+      M.castleNorthPlumRoofMat.envMapIntensity = 0.34 + cRatio * 0.18;
+      M.castleNewOrnamentSpireMatRose.envMapIntensity = 0.85 + cRatio * 0.48;
+      M.castleNewOrnamentSpireMatPlum.envMapIntensity = 0.85 + cRatio * 0.48;
+      M.castleFiligreeGoldMat.envMapIntensity = 1.25 + cRatio * 0.65;
+      M.castleJewelRubyMat.envMapIntensity = 1.60 + cRatio * 0.65;
+      M.castleJewelSapphireMat.envMapIntensity = 1.60 + cRatio * 0.65;
 
       if (activeSceneRefs.castleGoldPearlsIM) {
         activeSceneRefs.castleGoldPearlsIM.count = state.castleInstancedCounts.goldPearls;
@@ -1882,17 +2408,19 @@
         stRef.canopyMesh.visible = stState.hasCanopy;
       }
 
-      // 3-Point Lighting Balance (hemiLight <= 0.40, townWarmLight <= 0.68 -> crisp unwashed shadows!)
+      // Evening Golden-Hour -> Deep Night Lighting Progression (high dynamic contrast, zero washed-out fill!)
       var townAliveRatio = state.shopCount > 0 ? (state.litShopCount / state.shopCount) : 1.0;
-      townWarmLight.intensity = 0.68 * townAliveRatio;
-      castleGlowLight.intensity = 0.38 + (state.castleDetailLevel / state.maxOrnaments) * 1.12;
+      townWarmLight.intensity = 0.42 * townAliveRatio;
+      castleGlowLight.intensity = 0.18 + cRatio * 1.15;
 
-      dirLight.intensity = 0.54 + townAliveRatio * 0.68;
-      hemiLight.intensity = 0.22 + townAliveRatio * 0.18;
-      rimLight.intensity = 0.32 + (1.0 - townAliveRatio) * 0.10;
+      dirLight.intensity = 0.58 + townAliveRatio * 1.24; // 1.82 at start -> 0.58 at blackout
+      hemiLight.intensity = 0.10 + townAliveRatio * 0.11; // 0.21 at start -> 0.10 at blackout
+      rimLight.intensity = 0.17 + (1.0 - townAliveRatio) * 0.13;
 
-      M.townWallPlasterMat.envMapIntensity = state.townEnvReflectivity * 0.40;
-      M.townCanalWaterMat.envMapIntensity = 0.28 + state.townEnvReflectivity * 1.05;
+      texSystem.housePlasterVariants.forEach(function (pm) {
+        pm.envMapIntensity = 0.08 + state.townEnvReflectivity * 0.14;
+      });
+      M.townCanalWaterMat.envMapIntensity = 0.45 + state.townEnvReflectivity * 1.10;
       updateSkyColors(townAliveRatio);
 
       if (activeSceneRefs.harmonyLanternsGroup) {
@@ -1992,7 +2520,6 @@
         dragPreviewGroup.position.copy(planeHit);
       }
 
-      // Subtle camera parallax tracking during drag (azimuth ±0.035 rad, elevation ±0.022 rad)
       camState.goalParallaxAz = clamp(-ndcVec.x * 0.032, -0.035, 0.035);
       camState.goalParallaxEl = clamp(ndcVec.y * 0.020, -0.022, 0.022);
 
@@ -2075,7 +2602,6 @@
       var clampedDt = Math.min(0.05, Math.max(0.001, dt));
       elapsed += clampedDt;
 
-      // Smooth camera orbit, zoom FOV & drag parallax interpolation
       var camLerp = 1 - Math.exp(-8.5 * clampedDt);
       var parallaxLerp = 1 - Math.exp(-7.0 * clampedDt);
       camState.azimuth += (camState.goalAzimuth - camState.azimuth) * camLerp;
@@ -2086,7 +2612,6 @@
       camState.target.lerp(camState.goalTarget, camLerp);
       syncCameraImmediate();
 
-      // Drift 3D volumetric clouds gently across the sky (0.008 rad/s)
       cloudRingGroup.rotation.y += clampedDt * 0.008;
 
       var pulse = 1.0 + Math.sin(elapsed * 3.6) * 0.08;
@@ -2130,7 +2655,7 @@
             seed.heightBase + Math.sin(elapsed * 2.2 + mi) * 0.22,
             CASTLE_POS.z - 0.15 + Math.sin(a) * seed.radius
           );
-          dummy.rotation.set(0, 0, 0);
+          dummy.rotation.set(elapsed * 1.4, elapsed * 1.9, 0);
           dummy.scale.setScalar(0.75 + Math.sin(elapsed * 5 + mi) * 0.35);
           dummy.updateMatrix();
           activeSceneRefs.castleSparkleMotesIM.setMatrixAt(mi, dummy.matrix);
@@ -2182,7 +2707,7 @@
           activeSceneRefs.wellWaterMesh.visible = state.waterLevelRatio > 0.02;
         }
         if (activeSceneRefs.canalWaterMesh) {
-          var targetCanalY = 0.04 + state.waterLevelRatio * 0.09;
+          var targetCanalY = 0.042 + state.waterLevelRatio * 0.09;
           activeSceneRefs.canalWaterMesh.position.y += (targetCanalY - activeSceneRefs.canalWaterMesh.position.y) * Math.min(1, clampedDt * 4);
           activeSceneRefs.canalWaterMesh.visible = state.waterLevelRatio > 0.02;
         }
@@ -2192,7 +2717,7 @@
           for (var fp = 0; fp < activeSceneRefs.flowerPotCoords.length; fp++) {
             var potInfo = activeSceneRefs.flowerPotCoords[fp];
             var blooming = state.houses[potInfo.houseId] && state.houses[potInfo.houseId].flowersBlooming;
-            var bScale = blooming ? 0.72 : 0.0001;
+            var bScale = blooming ? 0.82 : 0.0001;
             for (var sub = 0; sub < 3; sub++) {
               var subAng = (sub / 3) * Math.PI * 2;
               dummy.position.set(
@@ -2200,7 +2725,7 @@
                 potInfo.pos.y + (sub === 0 ? 0.04 : 0.01),
                 potInfo.pos.z + Math.sin(subAng) * 0.06
               );
-              dummy.rotation.set(0, 0, 0);
+              dummy.rotation.set(0.18, subAng, 0);
               dummy.scale.setScalar(bScale);
               dummy.updateMatrix();
               activeSceneRefs.townFlowerBlossomsIM.setMatrixAt(bIdx++, dummy.matrix);
@@ -2227,7 +2752,8 @@
                 hEntry.chimneyTop.y + lift,
                 hEntry.chimneyTop.z + sp.age * 0.25
               );
-              dummy.scale.setScalar(Math.sin(sp.age * Math.PI) * 1.15);
+              dummy.rotation.set(0, elapsed * 0.5 + sm, 0);
+              dummy.scale.setScalar(Math.sin(sp.age * Math.PI) * 0.15);
             }
             dummy.updateMatrix();
             activeSceneRefs.chimneySmokeIM.setMatrixAt(sm, dummy.matrix);
@@ -2266,13 +2792,13 @@
               cScale = 0.0001;
             }
 
-            dummy.position.set(path.pos.x, 0.038 + bob, path.pos.z);
+            dummy.position.set(path.pos.x, 0.040 + bob, path.pos.z);
             dummy.rotation.set(0, -path.angle, Math.sin(elapsed * 5 + c) * 0.06);
             dummy.scale.setScalar(cScale);
             dummy.updateMatrix();
             activeSceneRefs.citizenBodyIM.setMatrixAt(c, dummy.matrix);
 
-            dummy.position.set(path.pos.x, 0.558 + bob, path.pos.z);
+            dummy.position.set(path.pos.x, 0.560 + bob, path.pos.z);
             dummy.scale.setScalar(cScale);
             dummy.updateMatrix();
             activeSceneRefs.citizenHeadIM.setMatrixAt(c, dummy.matrix);
