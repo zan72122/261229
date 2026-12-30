@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+html,body,svg {margin:0; width:100%; height:100%; display:block; overflow:hidden}
+body {background:#FFF3DC; user-select:none; -webkit-user-select:none}
+</style>
+<svg id="film" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet"></svg>
+<script>
+'use strict';
+(()=>{
+const period=16.8, blue='pink'==='blue';
+const $=id=>document.getElementById(id), set=(id,key,val)=>$(id).setAttribute(key,val);
+const {sin,cos,PI,min,max,abs}=Math, tau=2*PI;
+const clamp=x=>max(0,min(1,x)), lerp=(a,b,p)=>a+(b-a)*p;
+function ease(x){x=clamp(x); return x*x*(3-2*x)}
+const ramp=(t,a,b)=>ease((t-a)/(b-a)), hump=(t,a,b)=>sin(PI*clamp((t-a)/(b-a)));
+function keys(t,...pts) {
+  for(let k=2;k<pts.length;k+=2)if(t<pts[k])return lerp(pts[k-1],pts[k+1],ramp(t,pts[k-2],pts[k]));
+  return pts[pts.length-1]
+}
+function beat(t,a,b,c,d){return ramp(t,a,b)-ramp(t,c,d)}
+const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+const tr=(x=0,y=0,s=1,deg=0,sy=s)=>'translate('+x+' '+y+') rotate('+deg+') scale('+s+' '+sy+')';
+const move=(id,...v)=>set(id,'transform',tr(...v));
+const show=(id,yes)=>set(id,'display',yes?'inline':'none');
+const group=(id,art,x=0,y=0,s=1,deg=0,sy=s)=>'<g '+(id?'id="'+id+'" ':'')+'transform="'+tr(x,y,s,deg,sy)+'">'+art+'</g>';
+const path=(d,c,id='')=>'<path '+(id?'id="'+id+'" ':'')+'d="'+d+'" fill="'+c+'"/>';
+const oval=(x,y,rx,ry,c)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+c+'"/>';
+const dot=(x,y,r,c)=>oval(x,y,r,r,c);
+const box=(x,y,w,h,r,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>';
+const use=(id,...p)=>'<use href="#'+id+'" transform="'+tr(...p)+'"/>';
+const ink='#291B26', cream='#FFFAE6', leaf='#12674A', gold='#FFD04C', coral='#FF7386';
+const flower=(c,mid=gold)=>path('M-18 -24C-19 -49 18 -51 19 -24C45 -31 54 5 28 11C43 34 12 54 0 31C-14 54 -44 32 -28 10C-55 3 -43 -31 -18 -24Z',c)+dot(0,0,12,mid);
+const stem=path('M-4 0H4V120A4 4 0 0 1 -4 120Z M-3 97C-38 94 -50 76 -53 53Q-13 52 -3 90Z M3 85Q10 46 51 49Q45 79 3 90Z',leaf);
+const cloud=c=>path('M0 0Q-17 0 -17 -13T0 -26H23C28 -55 61 -66 83 -53C107 -112 194 -98 198 -36C218 -48 244 -41 251 -23H277Q289 -23 289 -11T277 0Z',c);
+const face=(x,y,k=1)=>group('',dot(-14,-3,3.9,ink)+dot(14,-3,3.9,ink)+path('M-6 4Q0 10 6 4Q9 3 8 6Q0 15 -8 6Q-9 3 -6 4',ink),x,y,k);
+
+// 冠から靴までを同じ座標で描き、首・肩・肘を支点に動かす。
+const dress=blue?'#6EB9FF':'#FF7772', trim=blue?'#3545A6':'#BD214B';
+function princess(){
+ const arm=side=>group('arm'+side,
+   group('elbow'+side,path('M-24 -11Q-22 15 -27 34C-35 60 -22 78 -4 78Q19 78 19 58C32 65 45 48 31 34Q21 25 23 -11Z','#FFCB89'),0,68)+
+   path('M-40 42L-34 67Q0 78 34 67L40 42Z',trim)+
+   path('M-40 13C-40 -10 -23 -30 0 -30S40 -11 40 17Q41 60 0 60Q-40 60 -40 13Z',dress));
+ const shoe=sign=>group('',box(12,216,67,70,18,'#FFE8CD')+
+   path('M12 267Q48 279 79 265C110 265 128 308 90 308H26Q12 308 12 295Z',trim),0,0,sign,0,1);
+ const hair=path('M-168 -115C-168 -220 -90 -281 0 -281S168 -220 168 -115C164 -10 172 -15 185 -10C175 69 68 54 0 35C-82 55 -170 62 -185 -10C-168 -10 -164 -27 -168 -115','#A34B31')+
+   path('M-185 -10Q-153 54 -103 13L-104 -70H104L103 13Q153 54 185 -10C177 60 84 58 0 45C-84 58 -177 60 -185 -10','#743337');
+ const crown=path('M-81 -305L-37 -285L0 -332L37 -285L81 -305L67 -246Q0 -262 -67 -246Z','#FFCE34')+
+   dot(-80,-305,11.4,'#FFCE34')+dot(80,-305,11.4,'#FFCE34')+dot(0,-328,12,'#FFCE34')+
+   path('M-71 -261Q0 -277 71 -261L67 -246Q0 -262 -67 -246Z','#F49B21')+
+   path('M0 -304C-20 -291 -19 -278 0 -266C19 -278 20 -291 0 -304',trim);
+ const head=oval(-123,-92,27,28,'#FFBD80')+oval(123,-92,27,28,'#FFBD80')+
+   path('M-130 -103C-130 -196 -63 -240 0 -240S130 -196 130 -103C130 -27 69 11 0 11S-130 -27 -130 -103','#FFD798')+
+   path('M-166 -116Q-157 -164 -108 -163C-33 -168 15 -184 48 -220C77 -158 115 -161 130 -119L154 -134Q159 -268 0 -273Q-161 -270 -166 -116','#A34B31')+
+   path('M-168 -126C-168 -223 -94 -282 0 -282Q46 -281 65 -259C47 -208 -14 -183 -101 -177Q-150 -174 -168 -126','#B75730')+
+   group('eyes',group('open',oval(-58,0,16.6,29,ink)+oval(58,0,16.6,29,ink))+
+    group('happy',[-58,58].map(x=>group('',path('M-20 4Q0 -27 20 4C23 11 16 13 13 9Q0 -9 -13 9C-16 13 -23 11 -20 4',ink),x,0)).join('')))+
+   path('M-34 -48Q0 -17 34 -48','#662E33','smile')+crown;
+ const body=path('M-60 89Q-77 41 -63 -1Q0 -14 63 -1Q77 41 60 89C111 113 148 164 162 217Q168 232 147 239C76 261 -76 261 -147 239Q-168 232 -162 217C-148 164 -111 113 -60 89Z',dress)+
+   path('M-162 217Q0 252 162 217Q168 232 147 239C76 261 -76 261 -147 239Q-168 232 -162 217Z',trim)+
+   path('M-57 -6Q-59 69 0 39Q59 69 57 -6Z','#FFF8DF')+dot(0,32,14,'#FFCA39');
+ return group('girl',group('back',hair)+shoe(-1)+shoe(1)+body+group('head',head)+arm(-1)+arm(1));
+}
+function pose(t,p){
+ const {x,y,z=.63,tilt=0,dx=0,dy=0,smile=.7,blink=[],joy=0,jump=0,left=32,right=32,bend=0,far=0,lean=0}=p;
+ const breath=sin(t*2.76),neck=tilt+.75*sin(2.7*t);
+ move('girl',x+lean,y-jump,z,0,z*(1+.004*breath));
+ for(const id of ['back','head'])move(id,dx*.32,1.6*breath,1,neck);
+ const closed=max(0,...blink.map(at=>hump(t,at-.105,at+.105)));
+ move('eyes',dx,-99+dy);move('open',0,0,1,0,1-.97*closed);
+ show('open',!joy);show('happy',joy);
+ const w=23+15*abs(smile),v=smile*30;
+ set('smile','d','M'+(-w)+' -51 Q0 '+(-51+v)+' '+w+' -51 q7 -1 5 7 Q0 '+(-42+v)+' '+(-w-5)+' -44 q-2 -8 5 -7');
+ for(const s of [-1,1]){
+   set('arm'+s,'transform',tr(s*85,26,s,0,1)+' rotate('+(-(s>0?right:left)-1.5*breath)+')');
+   move('elbow'+s,0,64,1,-(s>0?bend:far));
+ }
+}
+
+// いちご屋さんの回転台。四粒は最初から最後まで同じ四つの実。
+const berry=path('M0 26C-11 25 -26 4 -24 -9Q-23 -25 0 -20Q23 -25 24 -9C26 4 11 25 0 26Z','#F64156')+
+ path('M0 -18Q-25 -1 -25 -21L-10 -21Q-17 -34 -2 -26L0 -30Q10 -26 9 -21Q31 -26 23 -17Q15 -10 0 -18','#147652')+
+ many(3,i=>oval((i-1)*9,i===1?10:-1,2.3,3.6,'#FFE38B'));
+function cake(id,icing,flavor){
+ return group('cake'+id,box(-102,-81,204,81,18,flavor)+
+    box(-102,-40,204,15,0,'#FFF3C7')+
+    path('M-104 -79Q-104 -96 -84 -96H84Q104 -96 104 -79V-63Q86 -43 63 -64Q42 -42 21 -64Q0 -41 -21 -64Q-42 -42 -63 -64Q-86 -43 -104 -63Z',icing)+
+    many(3,i=>group('',path('M-27 2C-32 -9 -25 -20 -12 -24Q-3 -27 -6 -35Q8 -33 11 -23C33 -18 33 -1 24 4Z',cream),58*(i-1),-91))+
+    (id===0?group('single',berry,0,-129):id===1?group('triple',many(3,i=>group('',berry,58*(i-1),-129))):''));
+}
+const baked='#F4A453',creamPink='#FFADBC',icing='#FFFAE9';
+const counter=
+    box(-1200,-900,3400,2060,0,'#FFF3DC')+
+    box(319,-646,683,1096,83,'#9FE5D1')+
+    path('M338 470V194A154 154 0 0 1 646 194V470Z M646 470V194A154 154 0 0 1 954 194V470Z','#63CABF')+
+    box(-1200,450,3400,765,0,'#FFCF83')+
+    box(344,219,596,24,12,'#B76238')+
+    box(334,212,616,18,9,'#FFB64E')+
+    many(12,i=>group('',path('M-46 -710H46V0A46 40 0 0 1 -46 0Z',i%2?'#FF7584':'#FFF8DD'),-18+i*91,3))+
+    group('',box(-57,-50,114,62,22,'#147F83')+oval(0,14,130,17,'#147F83')+oval(0,-35,298,65,'#F09733')+
+      oval(0,-47,298,63,'#FFE487'),639,477);
+const plate=path('M-126 -3H126Q116 18 79 18H-79Q-116 18 -126 -3Z','#118273')+box(-127,-7,254,10,5,'#5ED5CA');
+$('film').innerHTML=counter+cake(0,icing,baked)+cake(1,icing,baked)+
+  cake(3,creamPink,'#B36544')+cake(2,icing,baked)+
+  group('trayBob',oval(0,0,13,7,'#C77524'))+
+  princess()+group('plate',plate)+many(4,i=>group('fruit'+i,berry));
+const mid=639,spacing=143;
+function draw(t){
+ const side=beat(t,3.91,4.32,5.12,5.6);
+ const upL=beat(t,7.23,7.56,8.05,8.48),upR=beat(t,8.46,8.8,9.32,9.78);
+ const concern=side+upL+upR;
+ const turn=ramp(t,10.39,12.94), finish=beat(t,13.05,13.87,15.54,16.43);
+ const look=keys(t,0,11,1.24,1,3.48,6,5.1,7,6.7,5,7.6,-12,8.22,8,8.9,-12,9.7,8,11.2,11,12.9,4,13.32,-9,14.08,9,14.53,-9,15.04,7,16.8,11);
+ const wave=beat(t,9.63,10.38,11,11.89);
+ const carry=1-ramp(t,3.43,4.02),arm=33+3*carry+13*hump(t,5.64,6.84)+29*wave+75*finish;
+ pose(t,{x:153,y:299,z:.618,tilt:look*.8+concern*6*sin(11*t)-10*finish,
+   dx:15-6*finish,dy:look,smile:.78-.96*concern+.2*finish,
+   left:31+88*finish,right:arm,bend:wave*42,joy:t>14.48&&t<15.51,jump:21*hump(t,14.23,14.93),
+   blink:[.73,3.12,5.06,6.89,9.64,12.1,13.68,16.05]});
+ const trX=155,trY=373;
+ move('plate',trX,trY+308*ramp(t,3.42,4.14),.94,-11*(1-carry));
+ show('plate',t<4.13);
+ const wiggle=7*sin(12*t),nod=6*sin(11*t);
+ // 横に並んだ同数は互いに寄り、縦に重なった同数は一緒に上下する。
+ const topY=[212-upL*(12+nod),212-upR*(12+nod)];
+ for(let i=0;i<2;i++){
+   const shake=i?upR:upL;
+   move('cake'+i,mid+(i?spacing:-spacing),topY[i],1,-shake*2.6*sin(t*17));
+ }
+ const lo=[];
+ for(let i=0;i<2;i++){
+   const s=i?1:-1,a=PI*turn;
+   const step=-s*sin(a),reach=i?upR:upL;
+   const x=mid+s*(spacing*cos(a)-side*(29+wiggle));
+   const y=429+step*46-reach*(12+nod)-side*9;
+   const k=1+.13*step+finish*.019*sin(t*5.3);
+   const deg=-s*side*3.2*sin(t*15)-reach*2.6*sin(t*17);
+   lo.push({x,y,k,deg});
+   move('cake'+(i+2),x,y,k,deg);
+ }
+ move('trayBob',mid+257*cos(PI*turn),431+sin(PI*turn)*56);
+ const split=ramp(t,5.75,6.99);
+ const dx=[lerp(-30,0,split),lerp(30,spacing*2-58,split),lerp(-30,0,split),lerp(30,58,split)];
+ for(let j=0;j<4;j++){
+   const fly=ramp(t,1.12+(3-j)*.43,2.29+(3-j)*.43);
+   const idx=j===1&&split>=1?1:j<2?0:1;
+   const {x,y,k,deg}=lo[idx],off=j===1&&split===1?-58:dx[j];
+   const angle=deg*PI/180;
+   const where=x+(off*cos(angle)+129*sin(angle))*k;
+   const high=y+(off*sin(angle)-129*cos(angle))*k;
+   const fx=lerp(trX+55*(j-1.5),where,fly);
+   const fy=lerp(trY-29,high,fly)-48*sin(fly*PI)*ramp(fx,238,445)-(j===1?64*sin(PI*split):0);
+   move('fruit'+j,fx,fy,lerp(.96,k,fly),deg+18*sin(fly*tau)+(j===1?19*sin(tau*split):0));
+ }
+}
+
+
+// 休止中は時計も止め、戻ってきたときに同じ場面から続ける。
+let elapsed=0,prev;
+function play(ms){
+ if(prev!=null)elapsed=(elapsed+(ms-prev)/1000)%period;
+ prev=ms;
+ draw(elapsed);
+ requestAnimationFrame(play);
+}
+document.addEventListener('visibilitychange',()=>{prev=undefined});
+draw(0);
+requestAnimationFrame(play);
+})();
+</script>
+</html>
