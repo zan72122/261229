@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#B9EFDA;user-select:none}
+svg{position:absolute;inset:0;margin:auto;display:block;overflow:hidden;
+width:min(100vw,177.7777778vh);height:min(100vh,56.25vw);stroke-linejoin:round;stroke-linecap:round}
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+<script>
+(() => {
+'use strict';
+const duration = 17.4, blue = false;
+// 960 × 540 の舞台。すべての動きは同じ時計を参照する。
+const svg=document.querySelector('svg');
+const PI=Math.PI, {sin,cos,abs,min,max,floor}=Math;
+const clamp=x=>max(0,min(1,x)), lerp=(a,b,u)=>a+(b-a)*u;
+const span=(t,a,b)=>clamp((t-a)/(b-a));
+const ease=u=>u*u*(3-2*u), go=(t,a,b)=>ease(span(t,a,b));
+const arc=(t,a,b)=>sin(PI*span(t,a,b));
+const gate=(t,a,b,w=.24)=>go(t,a,a+w)-go(t,b-w,b);
+const grow=(t,a,w=.46)=>{if(t<=a)return 0;let p=span(t,a,a+w)-1;return 1+p*p*(2.45*p+1.45)};
+const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const id=k=>k?' id="'+k+'"':'';
+function G(k,body,s=''){return '<g'+id(k)+(s?' transform="'+s+'"':'')+'>'+body+'</g>'}
+const at=(x,y,r=0,s=1,h=s)=>'translate('+x+' '+y+') rotate('+r+') scale('+s+' '+h+')';
+const put=(x,y,body,s=1,r=0,h=s)=>G('',body,at(x,y,r,s,h));
+const P=(d,c,k)=>'<path'+id(k)+' d="'+d+'" fill="'+c+'"/>';
+const L=(d,c,w,k)=>'<path'+id(k)+' d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'"/>';
+const E=(x,y,a,b,c,k)=>'<ellipse'+id(k)+' cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+b+'" fill="'+c+'"/>';
+const C=(x,y,r,c,k)=>E(x,y,r,r,c,k);
+const R=(x,y,w,h,r,c,k)=>'<rect'+id(k)+' x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>';
+const nodes=Object.create(null);
+const set=(k,a,v)=>{(nodes[k]||(nodes[k]=document.getElementById(k))).setAttribute(a,v)};
+const move=(k,...args)=>set(k,'transform',at(...args));
+const on=(k,yes)=>set(k,'display',yes?'inline':'none');
+function key(t,pairs){
+  for(let i=1;i<pairs.length;i++){
+    const [a,v]=pairs[i-1], [b,w]=pairs[i];
+    if(t<=b)return lerp(v,w,go(t,a,b));
+  }
+  return pairs[pairs.length-1][1]
+}
+const petal='M-18 -24C-19 -49 18 -51 19 -24C45 -31 54 5 28 11C43 34 12 54 0 31C-14 54 -44 32 -28 10C-55 3 -43 -31 -18 -24Z';
+const flower=(color,heart='#FFD044')=>P(petal,color)+C(0,0,13,heart);
+const leafPair=P('M0 0Q-44 -1 -47 -32Q-11 -34 0 0Q10 -39 48 -37Q42 -4 0 0','#16815B');
+const cloud=P('M0 0C-23 0 -21 -24 0 -24H19C22 -54 53 -62 73 -48C99 -99 170 -82 171 -29Q203 -45 219 -18H234C247 -18 247 0 234 0Z','#F6FFE8');
+
+// お姫様。足裏が (0,270)。手・靴・頭を別々に動かす。
+const dress=blue?['#70BAFF','#3778E9','#3445A6']:['#FF7772','#F5445D','#BD214B'];
+function princess(){
+  const [light,base,trim]=dress;
+  const shoes=repeat(2,i=>G('shoe'+i,
+    R(-14,-38,28,29,6,'#FFE8CD')+
+    P('M-15 -18C-31 -17 -33 0 -21 0H9Q15 0 15 -6V-17Q0 -12 -15 -18',trim)));
+  const arms=repeat(2,i=>G('arm'+i,
+    P('M-10 22Q-7 34 -12 48C-17 60 -9 68 -1 68Q7 68 8 60C13 65 19 59 14 52Q9 46 10 38V22Z','#FFCB89')+
+    P('M-15 22L-12 34Q0 39 12 34L15 22Z',trim)+
+    P('M-17 11C-17 -2 -10 -10 0 -10C12 -10 17 2 17 14C17 26 11 31 0 31C-11 31 -17 25 -17 11',light)));
+  return G('girl',shoes+G('upper',
+    G('hair',P('M-69 91C-74 49 -45 25 -2 25C40 25 73 49 69 101Q67 136 77 137C75 161 50 167 30 158H-32C-59 167 -76 154 -77 137Q-67 138 -69 91','#743337')+
+    P('M-69 100C-75 46 -37 23 0 23C42 23 74 50 69 103Q68 136 77 137C71 155 52 158 46 150L40 113H-41L-46 151Q-68 159 -77 137Q-67 138 -69 100','#A34B31'))+
+    P('M-24 141Q0 134 24 141L30 155L25 179Q59 197 68 234Q0 251 -68 234Q-60 201 -25 179L-30 153Z',base)+
+    P('M-16 179Q-32 202 -41 238Q0 246 41 238Q33 202 16 179Z',light)+
+    P('M-68 232Q0 247 68 232Q70 239 63 241Q0 256 -63 241Q-70 239 -68 232M-27 169Q0 172 27 169L25 180Q0 183 -25 180Z',trim)+
+    arms+P('M-24 141Q-24 168 0 159Q24 168 24 141Z','#FFF8DF')+C(0,155,5.9,'#FFCA39')+
+    G('head',
+      E(-52,103,10.5,12,'#FFBD80')+E(52,103,10.5,12,'#FFBD80')+
+      E(0,98,54,48,'#FFD798')+
+      P('M-70 92C-71 48 -42 24 -4 24C40 21 71 50 70 96L55 94C51 80 32 76 20 50Q0 70 -45 74Q-51 80 -54 93Z','#A34B31')+
+      P('M-70 91C-69 50 -42 23 -3 23Q12 22 28 31C19 56 -13 66 -41 68Q-62 68 -70 91','#B75730')+
+      G('look',E(-39,115,7.8,4.8,'#FF9F78')+E(39,115,7.8,4.8,'#FF9F78')+
+        G('pupils',E(-25,0,6.9,11.9,'#251925')+E(25,0,6.9,11.9,'#251925'))+
+        L('M-15 122Q0 136 15 122','#652E34',3.6,'smile')+P('M-6 127Q0 112 6 127Q0 132 -6 127','#652E34','ooh'))+
+      G('crown',P('M-34 14L-16 22Q-14 23 -12 20L0 4L13 20Q14 23 16 22L34 14L28 39Q0 32 -28 39Z','#FFCE34')+
+      P('M-30 33Q0 26 30 33L28 39Q0 32 -28 39Z','#F49B21')+C(0,5,5,'#FFCE34')+C(-33.5,14.5,4.7,'#FFCE34')+C(33.5,14.5,4.7,'#FFCE34')+
+      P('M0 15Q6 19 6 23.5Q6 27 0 31Q-6 27 -6 23.5Q-6 19 0 15',trim)))));
+}
+function act(t,x,feet,scale,{look=.6,down=0,tilt=0,reach=33,left=31,walk=0,step=0,jump=0,oh=0,joy=0,nod=0}={}){
+  const bob=1.45*sin(t*3.6)-abs(step)*5-joy*2+nod*3;
+  move('girl',x,feet-scale*270-jump,0,scale);
+  move('upper',0,bob);
+  move('shoe0',-19+step*10,270+min(0,-walk*cos(6.28*t)*5),-step*9-jump*.22);
+  move('shoe1',19-step*10,270+min(0,walk*cos(6.28*t)*5),step*9+jump*.22,-1,1);
+  move('arm0',-34,151,left);
+  move('arm1',34,151,-reach,-1,1);
+  const ang=tilt+.75*sin(t*2.25),shift=look*4+step*2;
+  const rot='translate('+shift+' '+(nod*4)+') rotate('+ang+' 0 136)';
+  set('hair','transform',rot);set('head','transform',rot);
+  move('look',look*6,down*2);
+  const blink=max(arc(t,.95,1.12),arc(t,4.1,4.28),arc(t,7.55,7.75),arc(t,10.9,11.08),arc(t,14.24,14.41));
+  move('pupils',look*2.5,100+down*3.6,0,1,(1-.91*blink)*(1+.1*oh));
+  on('ooh',oh>.5);on('smile',oh<=.5);
+  const w=13+joy*4-oh*6;
+  set('smile','d','M'+(-w)+' 122Q0 '+(134+joy*8-oh*9)+' '+w+' 122');
+  move('crown',look*1.5,-oh*4-jump*.09,step*2);
+  return (side,angle)=>[x+side*scale*(34+57*sin(angle*PI/180)),feet-jump+scale*(-119+bob+57*cos(angle*PI/180))];
+}
+
+// 花壇の端から、みつばちが同じ間隔でリボンを見つける。
+const garden=R(0,0,960,540,0,'#B9EFDA')+C(788,87,58,'#FFED90')+
+  put(22,95,cloud,.88)+put(527,121,cloud,.54)+
+  P('M0 173Q133 109 332 196T724 187Q873 136 960 171V363H0','#8CDB7E')+
+  put(626,-96,P('M31 248H65V315H31ZM54 215H96V309H54ZM85 240H117V315H85Z','#55BFA4')+
+    P('M47 221Q48 219 49 221L69 248H27ZM74 175Q75 173 76 175L98 216H52ZM100 220Q101 218 102 220L121 240H81ZM74 182V155L98 161L77 168V182ZM44 267V259A4 4 0 0 1 52 259V267ZM70 243V232A5 5 0 0 1 80 232V243ZM97 259V251A4 4 0 0 1 105 251V259','#319C91'),1.06)+
+  P('M0 205Q122 174 257 231C356 269 497 187 738 216Q856 231 960 191V380H0','#42B768')+
+  P('M0 257Q48 236 80 261Q114 218 174 251Q219 219 273 258Q353 209 437 247Q523 213 583 253Q629 230 687 249Q757 211 802 250Q844 229 870 246Q914 219 960 258V353H0','#198159')+
+  P('M0 274Q218 267 407 285T960 271V540H0','#9BDE70')+
+  P('M0 334Q180 297 471 328T960 318V540H0','#DBF29A')+
+  P('M0 487Q161 447 346 469T703 468Q883 439 960 484V540H0','#79D16C');
+function fox(){
+  const fur='#FF912E',white='#FFF6D9',paw='#763831';
+  return G('fox',
+    G('tail',P('M11 -2C-54 12 -103 -7 -90 -91Q-87 -99 -80 -94C-61 -69 -26 -84 -23 -52Q-18 -28 11 -20',fur)+
+       P('M-90 -91Q-87 -99 -80 -94Q-67 -81 -52 -79L-60 -61L-73 -67L-78 -50L-91 -57Q-94 -72 -90 -91',white))+
+    R(-34,-40,28,40,11,paw,'footA')+R(10,-40,28,40,11,paw,'footB')+
+    E(0,-55,50,51,fur)+E(4,-54,35,41,white)+G('pawL',R(-13,0,26,48,13,fur)+C(0,42,13,paw))+
+    G('pawR',R(-13,0,26,48,13,fur)+C(0,42,13,paw))+
+    G('foxHead',P('M-68 -133Q-74 -175 -70 -202Q-69 -211 -59 -205L-21 -174Q0 -180 22 -174L57 -207Q66 -214 68 -200L68 -132L78 -118Q82 -112 72 -108Q0 -42 -74 -107Q-83 -110 -77 -119Z',fur)+
+    P('M-58 -188L-34 -168L-57 -152ZM55 -190L35 -167L57 -151Z','#B75137')+
+    P('M-77 -111Q-37 -134 4 -101Q39 -134 77 -111Q1 -32 -77 -111',white)+
+    G('foxFace',G('foxEyes',E(-26,0,6,10,'#342134')+E(27,0,6,10,'#342134'))+
+      E(1,-107,10,7,'#342134')+L('M-10 -94Q1 -85 12 -94',paw,3.7))));
+}
+function can(k,base,dark){
+  return G(k,L('M-22 16V7C-22 -19 20 -19 20 7V16',dark,9)+
+    P('M17 33L63 -2L68 5L24 52Z',base)+
+    R(-32,9,64,53,12,base)+R(-33,6,66,11,5,dark)+
+    P('M55 5L61 -13Q64 -18 67 -14L83 5Q86 10 80 12L61 13Z',dark)+
+    put(0,36,flower('#FFF5D8','#FFCA38'),.42));
+}
+const ribbon=P('M-3 0L-21 25L-9 23L-3 31L2 4L11 30L16 22L26 23L6 -3Z','#F99A1F')+
+  P('M0 -4C-30 -27 -34 -8 -29 7Q-24 19 0 5Q23 21 29 7C34 -9 30 -27 0 -4','#FFCE34')+C(0,0,8,'#F68A21');
+const bedX=i=>214+i*66.7;
+const turns=[1,2,2,1,1,2];
+const drops=[];
+let cursor=4.54;
+turns.forEach((count,index)=>{
+  for(let j=0;j<count;j++){
+    drops.push({start:cursor,girl:index%2===1,first:j===0,last:j===count-1});
+    cursor+=.96;
+  }
+  cursor+=.34;
+});
+const land=i=>.45+(8-i)*.438;
+function plant(i){
+  return G('stalk'+i,
+    R(-4,-94,8,100,4,'#178359','stem'+i)+put(0,0,leafPair,.77)+
+    G('bud'+i,
+      P('M0 17C-24 9 -26 -20 -11 -22L0 -16Q10 -31 17 -16C26 -2 12 16 0 17',i===8?'#FFBD26':'#FFFBE3')+
+      P('M-21 -5Q-5 -4 0 6Q7 -6 21 -5Q19 19 0 19Q-18 19 -21 -5','#33AB5D'))+
+    G('bloom'+i,flower(drops[i].girl?'#F4497A':'#FF871F','#FFE259'))+
+    (i%3===2?G('bow'+i,ribbon):''));
+}
+const bee=G('bee',G('wings',E(-11,-15,11,17,'#FFFDF1')+E(8,-17,11,18,'#FFFDF1'))+
+  E(0,0,25,17,'#FFBA14')+P('M-7 -16Q-14 0 -7 16L2 17Q-4 0 3 -17ZM10 -15Q6 0 10 15Q26 9 25 0Q25 -10 10 -15','#703B33')+C(-15,-2,3.8,'#412537'));
+svg.innerHTML=garden+fox()+princess()+can('orange','#FFA321','#CA521C')+can('rose','#FF6292','#BD215A')+
+  repeat(6,i=>E(0,0,5,9,'#168ED1','water'+i))+repeat(9,plant)+bee+
+  put(39,505,leafPair,1.4,-17)+put(96,534,leafPair,1.24,14)+put(935,522,leafPair,1.8,19)+put(860,554,leafPair,1.3,-9);
+function frame(t){
+  const happy=go(t,14.98,15.47);
+  const n=key(t,[[0,1.22],[.64,1.22],[3.92,0],...drops.slice(1).flatMap(({start},i)=>[[start-.28,i],[start+.1,i+1]]),[14.99,8],[15.72,6.56]]);
+  const x=bedX(n), walk=abs(n-Math.round(n))*2,step=walk*sin(PI*2*n);
+  let pink=0,orange=0,pour=0,idx=0;
+  drops.forEach(({start:s,girl,first,last},i)=>{
+    let amt=gate(t,s-.28,s+1.04,.34);
+    if(girl)pink=max(pink,amt);else orange=max(orange,amt);
+    if(t>=s && t<s+.93){idx=i;pour=t-s}
+    const open=grow(t,s+.44,.49);
+    const nod=arc(t,land(i)-.13,land(i)+.2);
+    const reach=go(t,s+.4,s+.93);
+    const special=i%3===2;
+    // ふたりの分を合わせた花が、三輪いっしょに弾む。
+    const stop=drops[i-i%3+2].start;
+    const trio=arc(t,stop+.77,stop+1.29);
+    const height=-73+9*nod-reach*(special?28:0)-11*trio;
+    set('stem'+i,'y',height);set('stem'+i,'height',6-height);
+    move('stalk'+i,bedX(i),494,1.5*sin(t*3+i*.6)*reach);
+    move('bud'+i,0,height,0,max(0,1-go(t,s+.42,s+.64)));
+    move('bloom'+i,0,height,i*32+12*sin(t*2+i),open*(special?.86:.715));
+    if(special)move('bow'+i,0,height+43,4*sin(3*t),grow(t,land(i),.52)*.86);
+  });
+  const jump=30*arc(t,15.58,16.15)+15*arc(t,16.25,16.65);
+  const action=-18+34*pink+happy*140;
+  const hand=act(t,x+105,337,1.01,{walk,step,jump,left:action,reach:28+76*go(t,15.37,15.92)+6*step+happy*4*sin(9*t),look:key(t,[[0,.92],[1.35,.96],[3.9,-1],[15,-1],[16,.84]]),down:1-happy,tilt:7*sin(t*2.2)*happy-8*pink-3+6*arc(t,2.85,4),oh:gate(t,2.76,4.44)+gate(t,14.28,15.49),nod:pink,joy:happy});
+  const fh=hand(-1,action);
+  const angle=-40+71*pink;
+  move('rose',lerp(fh[0],889,happy),lerp(fh[1],302,happy),-angle*(1-happy),-.80,.80);
+  const fx=x-102,fy=337-abs(step)*6-15*arc(t,15.9,16.45);
+  move('fox',fx,fy,0,1.018);
+  move('foxHead',0,orange*5+1.7*sin(t*3),4*orange-2+2*sin(t*3));
+  move('foxFace',5,3-happy*4);
+  move('foxEyes',0,-129,0,1,1-.89*(arc(t,1.7,1.88)+arc(t,6.42,6.6)+arc(t,11.09,11.26)+arc(t,15.27,15.47)));
+  move('tail',0,0,5*sin(t*5));
+  move('footA',10*step,-6*max(0,step));move('footB',-10*step,6*min(0,step));
+  const pawAng=-18+36*orange+happy*133;
+  move('pawR',33,-69,-pawAng);move('pawL',-33,-70,19-12*step+happy*(106+9*sin(t*10)));
+  const foxHand=[fx+1.018*(33+42*sin(pawAng*PI/180)),fy+1.018*(-69+42*cos(pawAng*PI/180))];
+  move('orange',lerp(foxHand[0],423,happy),lerp(foxHand[1],301,happy),(-40+72*orange)*(1-happy),.80);
+  const girl=drops[idx].girl, origin=girl?fh:foxHand,dir=girl?-1:1;
+  for(let j=0;j<6;j++){
+    const u=(pour-.069*j)/.44;
+    on('water'+j,u>0&&u<1);
+    if(u>0&&u<1)move('water'+j,lerp(origin[0]+dir*53,bedX(idx),u)+dir*12*sin(PI*u),lerp(origin[1]+32,411,u*u),dir*(-26+u*24),1-.4*u);
+  }
+  const b=clamp((t-land(8))/.438/8)*8, rise=go(t,land(0),4.91);
+  const bx=lerp(bedX(8-b),-62,rise),by=367-47*abs(sin(PI*b))-46*rise+4*sin(7*t);
+  if(t<14.55)move('bee',bx,by,8*cos(t*8));
+  else{
+    const handR=hand(1,28+76*go(t,15.37,15.92)+6*step+happy*4*sin(9*t));
+    const u=go(t,14.55,15.25),v=go(t,15.25,16.37);
+    move('bee',lerp(lerp(1004,748,u),handR[0]+4,v)+62*sin(PI*v),lerp(365-35*u,handR[1]-21,v)-12*sin(PI*v),-5+6*sin(t*6));
+  }
+  move('wings',0,-8,0,1,.76+.26*sin(t*41));
+}
+
+let origin;
+function tick(now){
+  if (origin === undefined) origin = now;
+  frame(((now-origin)/1000) % duration);
+  requestAnimationFrame(tick);
+}
+frame(0);
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
