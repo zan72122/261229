@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f7f2ff}
+svg{display:block;width:100%;max-width:177.777778vh;height:100%;margin:auto;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+<script>
+'use strict';
+const stage = document.querySelector('svg');
+const pi=Math.PI, rad=pi/180, {sin,cos}=Math;
+const clamp=u=>Math.max(0,Math.min(1,u)), mix=(a,b,u)=>a+(b-a)*u;
+const ramp=(t,a,b)=>clamp((t-a)/(b-a));
+function ease(t,a,b){const u=ramp(t,a,b);return u*u*(3-2*u)}
+const hold=(t,a,b,c,d)=>ease(t,a,b)-ease(t,c,d);
+const hop=(t,a,b)=>sin(pi*ramp(t,a,b));
+const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const tr=(x,y,r=0,s=1,h=s)=>'translate('+x+' '+y+') rotate('+r+') scale('+s+' '+h+')';
+const g=(a,x=0,y=0,r=0,s=1,h=s)=>'<g transform="'+tr(x,y,r,s,h)+'">'+a+'</g>';
+const part=(id,a)=>'<g id="'+id+'">'+a+'</g>';
+const p=(d,f)=>'<path fill="'+f+'" d="'+d+'"/>';
+const line=(d,f,w,more='')=>'<path fill="none" stroke="'+f+'" stroke-width="'+w+'" d="'+d+'" '+more+'/>';
+const b=(x,y,w,h,r,f)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+f+'"/>';
+const e=(x,y,w,h,f)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="'+h+'" fill="'+f+'"/>';
+const c=(x,y,r,f)=>e(x,y,r,r,f);
+const el=id=>document.getElementById(id);
+function set(id,k,v){const o=el(id);if(o.getAttribute(k)!==String(v))o.setAttribute(k,v)}
+const move=(id,...args)=>set(id,'transform',tr(...args));
+const show=(id,on)=>set(id,'display',on?'inline':'none');
+const sky=(top,ground)=>b(0,-6000,960,12000,0,ground)+b(0,-6000,960,6300,0,top);
+function cloud(x,y,s,col){
+  return g(p('M-97 0A10 10 0 0 1 -97 -20H-82Q-74 -50 -44 -38C-26 -84 31 -73 38 -28Q64 -44 78 -20H88A10 10 0 0 1 88 0Z',col),x,y,0,s);
+}
+const blossom=(x,y,s,col,heart='#ffd04c',rot=0)=>g(
+  p('M-18 -24C-19 -49 18 -51 19 -24C45 -31 54 5 28 11C43 34 12 54 0 31C-14 54 -44 32 -28 10C-55 3 -43 -31 -18 -24Z',col)+c(0,0,13,heart),x,y,rot,s);
+function sprig(x,y,s,col,rot=0){
+ return g(p('M-4 0H4V120A4 4 0 0 1 -4 120Z M-3 97C-38 94 -50 76 -53 53Q-13 52 -3 90Z M3 85Q10 46 51 49Q45 79 3 90Z','#12674a')+blossom(0,0,1,col,col==='#ffd04c'?'#fffde1':'#ffd04c',rot),x,y,rot,s);
+}
+function castle(x,y,s,wall,roof){
+ return g(b(-86,-68,168,103,1,wall)+b(-36,-117,64,120,1,wall)+
+ p('M-92 -68L-61 -114Q-59 -117 -57 -114L-28 -68Z M-46 -117L-6 -184Q-4 -188 -2 -184L38 -117Z M23 -68L56 -120Q58 -123 60 -120L91 -68Z M-6 -170V-209L34 -198L-1 -188V-170',roof)+
+ p('M-15 5V-22A12 12 0 0 1 9 -22V5Z M-66 -34V-47A7 7 0 0 1 -52 -47V-34Z M-13 -79V-94A9 9 0 0 1 5 -94V-79Z M51 -32V-47A7 7 0 0 1 65 -47V-32Z',roof),x,y,0,s);
+}
+// A three-quarter view, articulated at the shoulders, neck and waist.
+function princess(blue=false){
+ const silk=blue?'#6eb9ff':'#ff7772',dress=blue?'#3778e8':'#f5445d',sash=blue?'#3544a4':'#bd214b';
+ const skin='#ffd798',ink='#291a26',gold='#ffce34';
+ const arm=(id,right)=>part(id,
+   p('M-10 17Q-9 34 -13 45C-17 57 -12 64 -5 64Q2 64 4 58C8 63 15 59 12 53Q8 46 10 20Z','#ffcb89')+
+   p('M-14 21L-13 31Q0 36 13 31L15 22Z',sash)+
+   p('M-16 9C-16 -5 -9 -11 0 -11C12 -11 17 1 17 12C17 24 12 29 0 29C-12 29 -16 21 -16 9',right?dress:silk));
+ const foot=(id)=>part(id,b(-13,-37,26,30,5,'#ffe8cd')+
+   p('M-14 -18Q-1 -13 11 -18C21 -22 32 -15 32 -7Q32 0 23 0H-9Q-14 0 -14 -5Z',sash));
+ const crown=p('M-34 14L-17 22Q-14 23 -12 20L0 4L13 20Q15 23 17 22L34 14L28 39Q0 32 -28 39Z',gold)+
+   p('M-29.5 33Q0 26 29.5 33L28 39Q0 32 -28 39','#f49b21')+
+   c(0,5,5,gold)+c(-33.5,14.5,4.7,gold)+c(33.5,14.5,4.7,gold)+
+   p('M6 15Q18 23 6 31Q-6 23 6 15',sash);
+ const back=p('M-70 92C-70 47 -42 24 -4 24C36 24 70 52 70 95Q67 135 77 137C78 167 34 165 22 159H-30C-59 171 -79 153 -78 137Q-68 135 -70 92','#743337')+
+   p('M-70 91C-70 46 -42 24 -4 24C36 24 70 52 70 95Q67 135 78 137Q70 163 47 153L41 106H-42L-48 154Q-70 159 -79 137Q-68 135 -70 91','#a34b31');
+ const head=p('M-44 90C-41 37 53 29 61 84C71 128 45 146 13 146C-19 145 -47 129 -44 90',skin)+
+   p('M-69 89C-70 46 -42 24 -4 24C34 24 67 50 69 93Q46 76 35 53C16 72 -12 73 -29 77Q-35 83 -37 102L-49 110Z','#a34b31')+
+   p('M-70 90C-70 51 -43 24 -4 24Q23 24 38 38C26 64 0 68 -31 70Q-59 71 -70 90Z','#b75730')+
+   e(-39,104,11,12,'#ffbd80')+e(-19,116,8,5,'#ff9f78')+e(51,116,7,5,'#ff9f78')+
+   part('brows',line('M-19 82Q-12 74 -4 80 M31 80Q39 74 45 82','#753d32',3.1))+
+   part('eyes',e(-12,0,6.9,12.4,ink)+e(33,0,6.6,12.4,ink))+
+   '<path id="smile" fill="none" stroke="#632d32" stroke-width="3.5"/>'+g(crown,0,0);
+ const gown=p('M-27 144Q-2 135 29 145Q34 161 25 179C46 192 63 215 67 233Q9 255 -68 234C-64 214 -49 190 -23 179Z',dress)+
+   p('M-5 178C-8 200 -17 221 -21 243Q22 249 53 237C49 206 35 193 19 178Z',silk)+
+   p('M-67 231Q1 247 67 230Q71 239 60 241Q4 257 -63 241Q-71 239 -67 231 M-25 169Q1 174 28 169L25 180Q3 184 -24 180Z',sash)+
+   p('M-13 139Q-13 169 13 158Q35 167 25 139Z','#fff8df')+c(13,155,5.8,'#ffca39');
+ return part('girl',foot('shoeR')+foot('shoeL')+part('upper',
+   part('hair',back)+arm('far',true)+gown+part('head',head)+arm('near',false)));
+}
+function pose(t,{x=154,y=490,s=1.52,tilt=0,lean=0,up=0,reach=30,hand=30,smile=0.6,joy=0,dx=0,dy=0,raise=0,step=0}={}){
+ const breath=sin(2.9*t), nod=tilt+1.2*breath;
+ move('girl',x,y-270*s-up,0,s);
+ move('shoeR',20-step,270,0);
+ move('shoeL',-30+step,270-Math.abs(step)*.28,-step*.33);
+ set('upper','transform','rotate('+lean+' 0 230) translate(0 '+breath*1.25+')');
+ for(const id of ['hair','head'])set(id,'transform','rotate('+nod+' 5 144)');
+ move('near',-30,155,hand+1.6*breath);
+ move('far',30,155,-reach+1.1*breath, -1,1);
+ move('brows',dx*.5,-raise*3+dy*.3);
+ const blink=Math.max(0,1-Math.abs(((t+1.6)%3.64)-1.82)/.093);
+ move('eyes',dx,100+dy,0,1,Math.max(.08,(1-blink)*(1-joy*.72)));
+ const w=11+smile*4, Y=123-smile*2;
+ set('smile','d','M'+(14-w+dx*.6)+' '+Y+'q'+w+' '+(smile*14)+' '+2*w+' 0');
+}
+const duration=16;
+const ruby='#f0435c',azure='#338ce1',vanilla='#fffdf4';
+function ribbon(){
+ return p('M0 -3C-32 -28 -29 -7 -28 6Q-27 22 0 6Q31 24 28 2Q30 -23 0 -3',ruby)+e(0,1,8,10,'#bf264f');
+}
+function ears(col,inner){
+ return rep(2,i=>g(e(0,-19,11,27,col)+e(0,-21,5,18,inner),(i?1:-1)*12,0,i?12:-12));
+}
+function friend(i,bun,bow){
+ const fur=bun?vanilla:'#c47a47',tan=bun?'#ffb5ad':'#ffd195',ink='#4b2734';
+ const id='pal'+i;
+ const paws=rep(2,j=>g(e(0,-8,11,17,fur),j?25:-25,18,j?44:-44));
+ const pair=rep(2,j=>g(e(0,0,14,10,fur),j?18:-18,39,j?-9:9));
+ return part(id,pair+part('paws'+i,paws)+e(0,16,32,30,fur)+e(0,21,18,16,bun?'#ffe3d5':'#ffcd87')+
+  part('nod'+i,(bun?part('ear'+i,ears(fur,tan)):rep(2,j=>g(c(0,0,17,fur)+c(0,0,10,tan),j?32:-32,-45)))+
+   p('M-45 -14C-45 -64 45 -64 45 -14C45 28 -45 28 -45 -14',fur)+
+   (bun?'':e(0,-5,19,12,'#ffe1a2'))+
+   e(-29,-8,6,4,'#ff9987')+e(29,-8,6,4,'#ff9987')+
+   part('peep'+i,e(-18,0,4.2,6,ink)+e(18,0,4.2,6,ink))+
+   e(0,-9,5,3.6,ink)+line('M0 -7Q-3 1 -10 -4M0 -7Q3 1 10 -4',ink,2.6))+
+   (bow?part('bow'+i,ribbon()):''));
+}
+function ring(id,x,bunny){
+ const col=bunny?azure:ruby;
+ return g(part(id,'<ellipse cx="0" cy="0" rx="218" ry="135" fill="none" stroke="'+col+'" stroke-width="14"/>'+
+   g(bunny?ears(col,'#a0e3ff'):ribbon(),0,-132,0,1.18)),x,293);
+}
+stage.innerHTML=sky('#c7eafa','#e7f7bc')+
+  part('cloud',cloud(322,86,.88,'#fbf5ff')+cloud(740,58,.62,'#fbf5ff'))+
+  p('M0 131Q126 64 294 134T672 124Q830 80 960 126V300H0','#a8cdef')+
+  castle(299,151,.57,'#84b5ec','#6579c3')+
+  p('M0 152C315 130 366 207 580 166S862 125 960 123V319H0','#78cdb0')+
+  p('M0 182Q148 123 392 188T960 149V311H0','#51b69d')+
+  p('M795 167Q834 146 842 115Q858 146 886 147Q919 118 960 133V242H795','#278c7e')+
+  p('M890 201Q909 123 895 26H930Q911 118 944 200M907 125Q861 117 840 75L851 70Q876 99 909 103','#237967')+
+  p('M804 0Q862 -68 960 -55V74Q943 108 905 82Q861 106 845 81C799 104 762 50 804 0','#32ac7c')+
+  p('M764 0Q837 -71 960 -40V37Q911 70 881 37Q853 63 820 47Q760 65 764 0','#73d386')+
+  p('M0 209Q172 173 361 213T960 181V322H0','#aae287')+
+  p('M0 224C265 186 341 260 600 219S865 215 960 201V570H0','#e7f7bc')+
+  sprig(25,406,.56,'#ff7386',-9)+sprig(75,442,.48,'#ffd04c',11)+sprig(954,437,.56,'#ff7386',6)+sprig(966,457,.43,vanilla,-5)+
+  part('pinkBed',e(468,293,218,135,'#ffdbdc'))+part('blueBed',e(710,293,218,135,'#d2efff'))+
+  part('middle',p('M589 180.705A218 135 0 0 1 589 405.295A218 135 0 0 1 589 180.705Z','#decdf7'))+
+  ring('redHoop',468,false)+ring('blueHoop',710,true)+
+  princess(false)+friend(0,false,true)+friend(1,true,true)+friend(2,true,false)+friend(3,false,false);
+function draw(t){
+ const reds=hold(t,2.15,3.35,15.25,15.97),blues=hold(t,5.35,6.55,14.84,15.74);
+ const r=hop(t,8.27,8.99),u=hop(t,10.01,10.78),both=hop(t,12,12.84);
+ move('cloud',-17*cos(2*pi*t/duration),0);
+ for(let j=0;j<2;j++){
+  const f=j?blues:reds, kick=j?u:r;
+  const id=j?'blueHoop':'redHoop';
+  show(id,f>0);
+  const size=ease(f,0,.26);
+  move(id,0,-418*(1-f)-5*kick,0,size*(1+.015*kick),size*(1+.03*kick));
+ }
+ show('pinkBed',reds>.999);show('blueBed',blues>.999);show('middle',blues>.999&&reds>.999);
+ const redHop=hop(t,1,1.83)+hop(t,3.55,4.16)+r;
+ const blueHop=hop(t,4.56,5.26)+hop(t,6.72,7.4)+u;
+ const initial=hold(t,.82,1.84,15.15,16),next=hold(t,4.5,5.32,14.94,15.9);
+ for(let i=0;i<4;i++){
+  const jump=[redHop,redHop+blueHop+both,blueHop,hop(t,7.53,8.1)+hop(t,13.54,14.22)][i];
+  const X=[mix(368,391,initial),mix(529,589,initial),mix(781,789,next),879][i];
+  const Y=[mix(356,309,initial),mix(319,314,initial),mix(332,309,next),481][i];
+  const breath=sin(t*4+i*1.4),s=(i===1?1.06:i===3?.93:1)+.012*breath;
+  move('pal'+i,X,Y-(i===3?6:i===1?16:32)*jump,2*breath+(i===3?6:0)-5*jump,s,s+.025*jump);
+  move('peep'+i,0,-17,0,1,1-.92*hop((t+i*.7)%3.9,2,2.16));
+  move('paws'+i,0,-8*jump,0,1+.22*jump,1);
+  move('nod'+i,0,0,2*breath+8*(i===3?hop(t,7.28,8.34):0));
+  if(i<2)move('bow'+i,0,17,12*sin(t*14)*(redHop+both),.88+.27*(redHop+both));
+  if(i===1||i===2)move('ear'+i,0,-41,8*sin(t*12)*(blueHop+both),1,.85+.18*(blueHop+both));
+ }
+ const take=hold(t,4.14,4.86,6.7,7.45),see=hold(t,10.9,11.52,14.66,15.6);
+ pose(t,{x:137,y:475,s:1.43,tilt:4+5*take-10*see+6*hop(t,13.18,13.9),
+   lean:2*redHop+3*take,reach:31+50*redHop+42*blueHop+66*see,hand:24+79*see,
+   dy:1+3*hop(t,7,8.45),dx:3,smile:.48-.62*take+.51*see,raise:take+see,
+   joy:hop(t,12.87,14.05),up:18*both});
+}
+// Keep the story in place when the app is hidden.
+let elapsed=0, previous;
+function frame(now){
+ if(previous!==undefined) elapsed=(elapsed+Math.max(0,now-previous)/1000)%duration;
+ previous=now;
+ draw(elapsed);
+ requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange',()=>{previous=undefined});
+draw(0);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
