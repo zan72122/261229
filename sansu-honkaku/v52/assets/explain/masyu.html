@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#CAE8FE;user-select:none}
+svg{position:absolute;inset:0;margin:auto;display:block;overflow:hidden;
+width:min(100vw,177.7777778vh);height:min(100vh,56.25vw);stroke-linejoin:round;stroke-linecap:round}
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+<script>
+(() => {
+'use strict';
+const duration = 17.5, blue = true;
+// 960 × 540 の舞台。すべての動きは同じ時計を参照する。
+const svg=document.querySelector('svg');
+const PI=Math.PI, {sin,cos,abs,min,max,floor}=Math;
+const clamp=x=>max(0,min(1,x)), lerp=(a,b,u)=>a+(b-a)*u;
+const span=(t,a,b)=>clamp((t-a)/(b-a));
+const ease=u=>u*u*(3-2*u), go=(t,a,b)=>ease(span(t,a,b));
+const arc=(t,a,b)=>sin(PI*span(t,a,b));
+const gate=(t,a,b,w=.24)=>go(t,a,a+w)-go(t,b-w,b);
+const grow=(t,a,w=.46)=>{if(t<=a)return 0;let p=span(t,a,a+w)-1;return 1+p*p*(2.45*p+1.45)};
+const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const id=k=>k?' id="'+k+'"':'';
+function G(k,body,s=''){return '<g'+id(k)+(s?' transform="'+s+'"':'')+'>'+body+'</g>'}
+const at=(x,y,r=0,s=1,h=s)=>'translate('+x+' '+y+') rotate('+r+') scale('+s+' '+h+')';
+const put=(x,y,body,s=1,r=0,h=s)=>G('',body,at(x,y,r,s,h));
+const P=(d,c,k)=>'<path'+id(k)+' d="'+d+'" fill="'+c+'"/>';
+const L=(d,c,w,k)=>'<path'+id(k)+' d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'"/>';
+const E=(x,y,a,b,c,k)=>'<ellipse'+id(k)+' cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+b+'" fill="'+c+'"/>';
+const C=(x,y,r,c,k)=>E(x,y,r,r,c,k);
+const R=(x,y,w,h,r,c,k)=>'<rect'+id(k)+' x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>';
+const nodes=Object.create(null);
+const set=(k,a,v)=>{(nodes[k]||(nodes[k]=document.getElementById(k))).setAttribute(a,v)};
+const move=(k,...args)=>set(k,'transform',at(...args));
+const on=(k,yes)=>set(k,'display',yes?'inline':'none');
+function key(t,pairs){
+  for(let i=1;i<pairs.length;i++){
+    const [a,v]=pairs[i-1], [b,w]=pairs[i];
+    if(t<=b)return lerp(v,w,go(t,a,b));
+  }
+  return pairs[pairs.length-1][1]
+}
+const petal='M-18 -24C-19 -49 18 -51 19 -24C45 -31 54 5 28 11C43 34 12 54 0 31C-14 54 -44 32 -28 10C-55 3 -43 -31 -18 -24Z';
+const flower=(color,heart='#FFD044')=>P(petal,color)+C(0,0,13,heart);
+const leafPair=P('M0 0Q-44 -1 -47 -32Q-11 -34 0 0Q10 -39 48 -37Q42 -4 0 0','#16815B');
+const cloud=P('M0 0C-23 0 -21 -24 0 -24H19C22 -54 53 -62 73 -48C99 -99 170 -82 171 -29Q203 -45 219 -18H234C247 -18 247 0 234 0Z','#F6FFE8');
+
+// お姫様。足裏が (0,270)。手・靴・頭を別々に動かす。
+const dress=blue?['#70BAFF','#3778E9','#3445A6']:['#FF7772','#F5445D','#BD214B'];
+function princess(){
+  const [light,base,trim]=dress;
+  const shoes=repeat(2,i=>G('shoe'+i,
+    R(-14,-38,28,29,6,'#FFE8CD')+
+    P('M-15 -18C-31 -17 -33 0 -21 0H9Q15 0 15 -6V-17Q0 -12 -15 -18',trim)));
+  const arms=repeat(2,i=>G('arm'+i,
+    P('M-10 22Q-7 34 -12 48C-17 60 -9 68 -1 68Q7 68 8 60C13 65 19 59 14 52Q9 46 10 38V22Z','#FFCB89')+
+    P('M-15 22L-12 34Q0 39 12 34L15 22Z',trim)+
+    P('M-17 11C-17 -2 -10 -10 0 -10C12 -10 17 2 17 14C17 26 11 31 0 31C-11 31 -17 25 -17 11',light)));
+  return G('girl',shoes+G('upper',
+    G('hair',P('M-69 91C-74 49 -45 25 -2 25C40 25 73 49 69 101Q67 136 77 137C75 161 50 167 30 158H-32C-59 167 -76 154 -77 137Q-67 138 -69 91','#743337')+
+    P('M-69 100C-75 46 -37 23 0 23C42 23 74 50 69 103Q68 136 77 137C71 155 52 158 46 150L40 113H-41L-46 151Q-68 159 -77 137Q-67 138 -69 100','#A34B31'))+
+    P('M-24 141Q0 134 24 141L30 155L25 179Q59 197 68 234Q0 251 -68 234Q-60 201 -25 179L-30 153Z',base)+
+    P('M-16 179Q-32 202 -41 238Q0 246 41 238Q33 202 16 179Z',light)+
+    P('M-68 232Q0 247 68 232Q70 239 63 241Q0 256 -63 241Q-70 239 -68 232M-27 169Q0 172 27 169L25 180Q0 183 -25 180Z',trim)+
+    arms+P('M-24 141Q-24 168 0 159Q24 168 24 141Z','#FFF8DF')+C(0,155,5.9,'#FFCA39')+
+    G('head',
+      E(-52,103,10.5,12,'#FFBD80')+E(52,103,10.5,12,'#FFBD80')+
+      E(0,98,54,48,'#FFD798')+
+      P('M-70 92C-71 48 -42 24 -4 24C40 21 71 50 70 96L55 94C51 80 32 76 20 50Q0 70 -45 74Q-51 80 -54 93Z','#A34B31')+
+      P('M-70 91C-69 50 -42 23 -3 23Q12 22 28 31C19 56 -13 66 -41 68Q-62 68 -70 91','#B75730')+
+      G('look',E(-39,115,7.8,4.8,'#FF9F78')+E(39,115,7.8,4.8,'#FF9F78')+
+        G('pupils',E(-25,0,6.9,11.9,'#251925')+E(25,0,6.9,11.9,'#251925'))+
+        L('M-15 122Q0 136 15 122','#652E34',3.6,'smile')+P('M-6 127Q0 112 6 127Q0 132 -6 127','#652E34','ooh'))+
+      G('crown',P('M-34 14L-16 22Q-14 23 -12 20L0 4L13 20Q14 23 16 22L34 14L28 39Q0 32 -28 39Z','#FFCE34')+
+      P('M-30 33Q0 26 30 33L28 39Q0 32 -28 39Z','#F49B21')+C(0,5,5,'#FFCE34')+C(-33.5,14.5,4.7,'#FFCE34')+C(33.5,14.5,4.7,'#FFCE34')+
+      P('M0 15Q6 19 6 23.5Q6 27 0 31Q-6 27 -6 23.5Q-6 19 0 15',trim)))));
+}
+function act(t,x,feet,scale,{look=.6,down=0,tilt=0,reach=33,left=31,walk=0,step=0,jump=0,oh=0,joy=0,nod=0}={}){
+  const bob=1.45*sin(t*3.6)-abs(step)*5-joy*2+nod*3;
+  move('girl',x,feet-scale*270-jump,0,scale);
+  move('upper',0,bob);
+  move('shoe0',-19+step*10,270+min(0,-walk*cos(6.28*t)*5),-step*9-jump*.22);
+  move('shoe1',19-step*10,270+min(0,walk*cos(6.28*t)*5),step*9+jump*.22,-1,1);
+  move('arm0',-34,151,left);
+  move('arm1',34,151,-reach,-1,1);
+  const ang=tilt+.75*sin(t*2.25),shift=look*4+step*2;
+  const rot='translate('+shift+' '+(nod*4)+') rotate('+ang+' 0 136)';
+  set('hair','transform',rot);set('head','transform',rot);
+  move('look',look*6,down*2);
+  const blink=max(arc(t,.95,1.12),arc(t,4.1,4.28),arc(t,7.55,7.75),arc(t,10.9,11.08),arc(t,14.24,14.41));
+  move('pupils',look*2.5,100+down*3.6,0,1,(1-.91*blink)*(1+.1*oh));
+  on('ooh',oh>.5);on('smile',oh<=.5);
+  const w=13+joy*4-oh*6;
+  set('smile','d','M'+(-w)+' 122Q0 '+(134+joy*8-oh*9)+' '+w+' 122');
+  move('crown',look*1.5,-oh*4-jump*.09,step*2);
+  return (side,angle)=>[x+side*scale*(34+57*sin(angle*PI/180)),feet-jump+scale*(-119+bob+57*cos(angle*PI/180))];
+}
+
+// 子ども部屋の汽車。丸い敷板をまたぐレールが、隣の直線・カーブと一緒につながる。
+const room=R(0,0,960,540,0,'#FFF2BE')+
+  R(0,223,960,317,0,'#FFD592')+R(0,212,960,20,5,'#EFA463')+
+  P('M0 343L242 338V348H0ZM0 486L304 483V493H0ZM73 344H80L40 487H32ZM163 233H169L144 341H136','#F5B870')+
+  R(16,2,212,190,18,'#FFFDF3')+R(28,13,188,167,12,'#A7E6F8')+
+  P('M28 148Q87 73 129 124Q185 70 216 98V168H28','#79D1ED')+
+  P('M116 120H147V161H116ZM134 86H171V161H134ZM163 106H192V166H163Z','#51B8E2')+
+  P('M112 120L131 94L151 120ZM130 86L152 47L175 86ZM159 106L178 83L196 106ZM151 55V32L175 39L154 44V55','#329DD3')+
+  P('M28 150Q69 97 135 157Q181 125 216 138V180H28','#2C92C5')+
+  R(13,175,224,18,8,'#FFFDFA')+
+  P('M0 0H113Q93 61 51 101Q78 140 76 208Q53 220 37 206Q20 216 0 206Z','#FE7981')+
+  R(0,88,60,22,8,'#DE415E')+
+  R(236,29,699,485,76,'#599DCC')+
+  R(256,49,659,445,65,'#93D7EF');
+const toyTown=put(692,291,
+ R(-74,-26,45,74,6,'#FFB838')+R(30,-30,46,78,6,'#FEA931')+
+ P('M-41 48V-31H42V48H22V30A22 22 0 1 0 -22 30V48Z','#FFF4CB')+
+ R(-28,-75,56,60,4,'#FFDA59')+
+ P('M-36 -75Q-40 -75 -38 -80L-5 -119Q0 -124 5 -119L38 -80Q40 -75 36 -75Z','#F04C67')+
+ P('M-82 -26Q-86 -27 -83 -31L-56 -63Q-52 -67 -48 -63L-19 -30Q-17 -26 -22 -26ZM22 -30Q17 -30 20 -35L48 -67Q52 -71 56 -67L84 -35Q87 -30 82 -30Z','#49AC81')+
+ R(-10,-65,20,34,9,'#4285C6')+R(-60,-9,15,27,7,'#FFF4CB')+R(46,-13,15,27,7,'#FFF4CB'),.86);
+const toys=put(91,476,R(-57,-20,53,54,6,'#359F8D')+R(-4,-27,60,61,7,'#FE686C')+
+ P('M-61 -20L-31 -60L1 -20Z','#FFC337')+C(67,3,35,'#FFAF2B')+
+ P('M54 -29Q95 -10 79 36Q94 32 99 17Q110 -6 79 -29Q66 -35 54 -29','#FFF3C2'))+
+ put(367,439,flower('#D6F3F4','#FFDD5F'),.77,15)+put(454,466,flower('#D6F3F4','#FFDD5F'),.45,22);
+const corners=[[346,136],[856,136],[856,442],[550,442],[550,340],[346,340]];
+const pegs=[[754,136,0],[856,136,1],[856,238,0],[856,442,1],[652,442,0],[448,340,0],[346,340,1]];
+// 一周の各角を、同心の二本のレールで丸める。
+const radius=35;
+const axis=(p,q)=>[Math.sign(q[0]-p[0]),Math.sign(q[1]-p[1])];
+function course(offset){
+  const cuts=corners.map((p,i)=>{
+    const u=axis(corners[(i+5)%6],p),v=axis(p,corners[(i+1)%6]);
+    const cross=u[0]*v[1]-u[1]*v[0],r=radius-cross*offset;
+    const start=[p[0]-radius*u[0]-u[1]*offset,p[1]-radius*u[1]+u[0]*offset];
+    const end=[p[0]+radius*v[0]-v[1]*offset,p[1]+radius*v[1]+v[0]*offset];
+    return {start,end,arc:'A'+r+' '+r+' 0 0 '+(cross>0?1:0)+' '+end.join(' ')};
+  });
+  return 'M'+cuts[0].end.join(' ')+cuts.slice(1).concat(cuts[0]).map(c=>'L'+c.start.join(' ')+c.arc).join('');
+}
+const railway=course(0);
+function engine(){
+  return G('loco',repeat(3,i=>R(i*32-43,-36,20,72,6,'#243344'))+
+    R(-50,-29,96,58,10,'#EB4147')+R(39,-25,16,50,6,'#F98725')+
+    R(50,-12,9,24,4,'#FFF2AD')+R(-18,-22,55,44,13,'#FFAA2B')+
+    R(-48,-35,39,70,7,'#D52E53')+R(-40,-26,22,52,5,'#253959')+R(-35,-26,12,52,3,'#73CEDE')+
+    C(20,0,19,'#344461')+C(20,0,10,'#19243F')+R(-13,-32,7,64,3,'#FFF1B1'));
+}
+function wagon(){
+  return G('wagon',R(-29,-30,16,60,4,'#293F5A')+R(13,-30,16,60,4,'#293F5A')+
+   R(-35,-24,70,48,9,'#187D83')+R(-29,-19,27,29,6,'#FFB931')+C(12,2,18,'#FF6974'));
+}
+svg.innerHTML=room+toys+toyTown+
+  L(railway,'none',1,'line')+
+  repeat(60,i=>G('slat'+i,R(-8,-29,16,58,5,'#D69351','tie'+i)))+
+  repeat(pegs.length,i=>G('dot'+i,C(0,0,39,pegs[i][2]?'#1D2737':'#FFFDF6')))+
+  L(course(-14),'#147FAC',8,'outer')+L(course(14),'#147FAC',8,'inner')+
+  L('M0 0','#223A54',8,'hitch')+wagon()+engine()+
+  repeat(4,i=>C(0,0,11,'#F6FFEA','puff'+i))+princess();
+const path=document.getElementById('line'),total=path.getTotalLength();
+const wrap=s=>(s%total+total)%total;
+const sample=s=>path.getPointAtLength(wrap(s));
+function pose(s){
+  const a=sample(s-1),p=sample(s),b=sample(s+1);
+  return [p.x,p.y,Math.atan2(b.y-a.y,b.x-a.x)*180/PI];
+}
+function nearest(x,y){
+  let d=Infinity,index=0;
+  for(let j=0;j<total;j+=2){
+    const p=sample(j),dd=(p.x-x)**2+(p.y-y)**2;
+    if(dd<d){d=dd;index=j}
+  }
+  return index;
+}
+const marks=pegs.map(([x,y])=>nearest(x,y));
+const slats=Array.from({length:60},(_,i)=>({s:i*total/60,pos:pose(i*total/60)}));
+const rails=['outer','inner'].map(k=>{
+  const rail=document.getElementById(k),l=rail.getTotalLength(),guide=[];
+  
+  for(let j=1;j<=6;j++){
+    const line=corners[j%6],prev=corners[j-1];
+    const dist=Math.hypot(line[0]-prev[0],line[1]-prev[1])-2*radius;
+    const u=axis(prev,line),v=axis(line,corners[(j+1)%6]),sign=u[0]*v[1]-u[1]*v[0];
+    const r=radius-sign*(k==='inner'?14:-14);
+    guide.push([dist,dist],[radius*PI/2,r*PI/2]);
+  }
+  set(k,'stroke-dasharray',l+' '+(l+1));
+  return (length)=>{
+    let n=0;
+    for(const [d,part] of guide){
+      n+=part*clamp(length/d);length-=d;
+    }
+    set(k,'stroke-dashoffset',max(0,l-n-.04));
+  }
+});
+// 隣まで一緒に現れるレール。汽車は一度ゆっくり、もう一度続けて走る。
+const trainStart=158;
+const layout=[[0,259],[.58,259],[1.71,marks[1]],[1.95,marks[1]],[2.96,marks[2]+62],
+  [3.69,marks[2]+62],[4.99,marks[3]+117],[5.36,marks[3]+117],[6.55,marks[4]+162],
+  [6.72,marks[4]+162],[7.92,marks[6]],[8.11,marks[6]],[8.94,marks[6]+117],[9.84,total+1]];
+function travel(t){
+  if(t<.66)return trainStart;
+  const u=span(t,.66,11.82),v=span(t,11.82,16.91);
+  return trainStart+total*(u-.036*sin(2*PI*u)+v-.094*sin(2*PI*v));
+}
+function frame(t){
+  const railEnd=key(t,layout),s=travel(t),[x,y,r]=pose(s),[a,b,c]=pose(s-124);
+  const finish=go(t,10.01,11.14),first=gate(t,1.34,3.35);
+  const steering=gate(t,2.23,4.11)+gate(t,4.71,6.76)+gate(t,8.23,10.17);
+  act(t,139,399,1.24,{look:1,down:(y-235)/205,tilt:6*(y-246)/199+first*7-7*arc(t,8.46,9.88),
+    reach:37+61*gate(t,.04,2.2)+36*steering+finish*(79+12*sin(6*t)),left:29+finish*(85-11*sin(t*6)),
+    joy:finish,oh:gate(t,2.01,3.27)+gate(t,8.27,9.59)+gate(t,9.66,10.51),nod:arc(t,5.74,6.38),
+    jump:20*arc(t,11.24,11.89)+25*arc(t,16.64,17.22)});
+  for(let i=0;i<60;i++){
+    const {s:d,pos}=slats[i];
+    const f=clamp((railEnd-d+8)/18);
+    move('slat'+i,...pos,f,f);
+    set('tie'+i,'fill',railEnd<total&&railEnd-d<123?'#FFC144':'#C98047');
+  }
+  rails.forEach(draw=>draw(railEnd));
+  pegs.forEach(([px,py],i)=>{
+    const pop=arc(railEnd-marks[i],-92,69)+arc(s-marks[i]-total,-149,-12);
+    move('dot'+i,px,py,0,1+.19*pop);
+  });
+  move('wagon',a,b,c,.86);move('loco',x,y,r,.92);
+  set('hitch','d','M'+x+' '+y+'L'+a+' '+b);
+  for(let j=0;j<4;j++){
+    const age=(t+.2*j)%.8,u=age/.8;
+    const [px,py,ang]=pose(travel(t-age));
+    const size=sin(PI*u)*gate(t,.22,17,.54);
+    move('puff'+j,px+18*cos(ang*PI/180)+12*u,py+18*sin(ang*PI/180)-69*u,0,size*(.88+.2*u));
+  }
+}
+
+let origin;
+function tick(now){
+  if (origin === undefined) origin = now;
+  frame(((now-origin)/1000) % duration);
+  requestAnimationFrame(tick);
+}
+frame(0);
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
