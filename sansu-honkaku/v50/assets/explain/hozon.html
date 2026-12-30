@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#D2EFFB }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg id="stage" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs><clipPath id="iris"><circle id="opening" cx="519" cy="314" r="1100"/></clipPath></defs>
+  <g clip-path="url(#iris)">
+  <defs>
+    <path id="cloud" d="M0 0C-29 0-29-30-5-33Q6-65 40-52C67-103 137-75 133-28C166-40 177 0 156 0Z"/>
+    <clipPath id="pane"><rect x="360" y="-88" width="526" height="269" rx="72"/></clipPath>
+    <g id="jar">
+      <rect x="-39" y="-88" width="78" height="88" rx="18" fill="#FFFBE5"/>
+      <path d="M-39-43Q-19-57 1-47T39-43V-17Q39 0 20 0H-20Q-39 0-39-17Z"/>
+      <rect x="-38" y="-91" width="76" height="16" rx="7" fill="#DE793B"/>
+    </g>
+    <g id="pin">
+      <rect x="-237" y="-13" width="474" height="26" rx="13" fill="#BB5F35"/>
+      <rect x="-169" y="-32" width="338" height="64" rx="23" fill="#FAAA48"/>
+      <path fill="#E98537" d="M-148-32H-123V32H-148Q-156 31-156 25V-25Q-156-31-148-32M148-32H123V32H148Q156 31 156 25V-25Q156-31 148-32"/>
+    </g>
+  </defs>
+  <rect width="960" height="540" fill="#CFEAFA"/>
+  <!-- 台所の窓からお城の庭が見える。 -->
+  <rect x="341" y="-128" width="564" height="328" rx="90" fill="#FFFBED"/>
+  <g clip-path="url(#pane)">
+    <rect x="345" y="-20" width="566" height="218" fill="#A7E6F8"/>
+    <use id="sky" href="#cloud" fill="#ECFFFF"/>
+    <path fill="#79D1ED" d="M340 146Q477 33 613 116Q744 170 900 55V210H340Z"/>
+    <g transform="translate(710 90)">
+      <path fill="#51B8E2" d="M-55 6H-19V67H-55ZM-25-21H18V63H-25ZM16 1H52V63H16Z"/>
+      <path fill="#329DD3" d="M-61 8L-39-23L-17 8ZM-29-19L-3-63L21-19ZM12 3L34-27L58 3ZM-5-62V-82L21-76L-1-70V-58Z"/>
+      <rect x="-10" y="-8" width="12" height="24" rx="6" fill="#329DD3"/>
+    </g>
+    <path fill="#2F9DCF" d="M340 140Q392 99 446 146Q490 107 542 148Q617 92 667 136Q710 115 764 142Q804 90 876 130L900 122V211H340Z"/>
+    <path fill="#FFFBED" d="M597 0H614V186H597Z"/>
+  </g>
+  <rect x="316" y="177" width="615" height="29" rx="14" fill="#FFFBED"/>
+  <use href="#jar" fill="#FF9369" transform="translate(43 164) scale(1.19 1.37)"/>
+  <use href="#jar" fill="#FFC34C" transform="translate(147 164) scale(1.14)"/>
+  <rect x="-40" y="161" width="274" height="24" rx="12" fill="#EFAB62"/>
+  
+  <g id="princess">
+    <g id="hair">
+      <path fill="#743337" d="M-69 90C-69 56-37 35 0 35S69 53 69 92V122C69 134 76 138 76 143C76 153 62 162 48 161Q38 174 22 170H-22Q-38 174-48 161C-62 162-76 153-76 143C-76 138-69 134-69 122Z"/>
+      <path fill="#A34B31" d="M-47 152C-69 161-78 140-77 137C-66 137-70 107-70 89L-48 72Q-39 121-47 152M47 152C69 161 78 140 77 137C66 137 70 107 70 89L48 72Q39 121 47 152"/>
+    </g>
+    <path fill="#FFE8CD" d="M-33 233H-5V261H-33ZM5 233H33V261H5Z"/>
+    <path fill="#3643A5" d="M-5 253V265Q-5 270-11 270H-37Q-47 270-46 262C-45 255-38 252-33 252Q-21 258-5 253ZM5 253V265Q5 270 11 270H37Q47 270 46 262C45 255 38 252 33 252Q21 258 5 253Z"/>
+    <path fill="#4C91F3" d="M-30 144Q-22 138 0 138T30 144L25 178C47 189 64 215 67 233Q69 239 61 241C31 250-31 250-61 241Q-69 239-67 233C-64 215-47 189-25 178Z"/>
+    <path fill="#FFF8DF" d="M-24 139Q-24 164-8 161Q-2 160 0 152Q2 160 8 161Q24 164 24 139Z"/>
+    <circle cy="155" r="5.8" fill="#FFCA39"/>
+    <g id="head">
+      <g fill="#FFBD80">
+        <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+        <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+      </g>
+      <path fill="#FFD798" d="M0 43C-37 43-54 65-54 100C-54 128-32 146 0 146S54 128 54 100C54 65 37 43 0 43"/>
+      <g id="face" fill="#291A28">
+        <g id="eyes">
+          <ellipse cx="-24" rx="7" ry="11"/>
+          <ellipse cx="24" rx="7" ry="11"/>
+        </g>
+        <path id="mouth" fill="#702D34"/>
+      </g>
+      <path fill="#A34B31" d="M-69.7 100C-73 55-45 24 0 24C42 24 73 53 69.7 100Q64 90 54 92C48 76 31 75 20 50C4 68-22 72-45 74Q-51 81-54 92Q-64 90-69.7 100"/>
+      <path fill="#B75730" d="M-70 90C-70 51-43 24-4 24Q20 23 29 32C17 53-5 65-41 68Q-61 69-70 90"/>
+      <g fill="#FFCE34">
+        <path d="M-34 14L-16.5 22Q-14 23-12.5 20L0 4L12.5 20Q14 23 16.5 22L34 14L28 39Q0 32-28 39Z"/>
+        <circle cy="5" r="5"/><circle cx="-33.5" cy="14.5" r="4.7"/><circle cx="33.5" cy="14.5" r="4.7"/>
+      </g>
+      <path fill="#3643A5" d="M0 15Q6 19 6 23.5Q6 27 0 31Q-6 27-6 23.5Q-6 19 0 15"/>
+    </g>
+  </g>
+
+  <rect y="302" width="960" height="238" fill="#FFE3AB"/>
+  <path fill="#FFF6D4" d="M106 343Q117 326 164 326H805Q851 326 869 353L943 468Q960 504 914 504H46Q1 504 23 464Z"/>
+  <path fill="#62CDB8" d="M117 358Q123 346 162 346H798Q838 346 845 362L908 461Q922 481 888 481H72Q40 481 54 460Z"/>
+  <rect y="517" width="960" height="23" fill="#FFA856"/>
+  <g fill="#B14FB8">
+    <circle cx="227" cy="367" r="83"/>
+    <ellipse id="dough" cx="632" cy="367" rx="83" ry="83"/>
+    <circle id="portion"/>
+  </g>
+  <g id="roller"><use href="#pin"/></g>
+  <g id="arms">
+    <g>
+      <path id="leftArm" fill="#FFCB89"/>
+      <g id="leftSleeve" fill="#4C91F3">
+        <path d="M-14-6C-17 7-15 21 0 22C15 21 17 7 14-6Q0-15-14-6Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="leftHand" fill="#FFCB89">
+        <ellipse rx="10" ry="11"/>
+        <circle cx="8" cy="-2" r="4.6"/>
+      </g>
+    </g>
+    <g>
+      <path id="rightArm" fill="#FFCB89"/>
+      <g id="rightSleeve" fill="#4C91F3">
+        <path d="M-14-6C-17 7-15 21 0 22C15 21 17 7 14-6Q0-15-14-6Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="rightHand" fill="#FFCB89">
+        <ellipse rx="10" ry="11"/>
+        <circle cx="8" cy="-2" r="4.6"/>
+      </g>
+    </g>
+  </g>
+  </g>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const duration = 17.7;
+
+  const $ = id => document.getElementById(id);
+  const attr = (id, key, val) => $(id).setAttribute(key,val);
+  function move(id,x,y,angle=0,s=1,sy=s) {
+    attr(id,'transform',`translate(${x} ${y}) rotate(${angle}) scale(${s} ${sy})`);
+  }
+  const show = (id,on) => attr(id,'display',on?'inline':'none');
+  const pi = Math.PI;
+  const mix = (a,b,p) => a+(b-a)*p;
+  const unit = (t,a,b) => Math.min(1,Math.max(0,(t-a)/(b-a)));
+  function ease(t,a,b) {
+    const u = unit(t,a,b);
+    return u*u*(3-2*u);
+  }
+  const hold = (t,a,b,c,d) => ease(t,a,b)-ease(t,c,d);
+  const arch = u => 4*u*(1-u);
+  const beat = (t,a,b) => arch(ease(t,a,b));
+  function track(t,...frames) {
+    for (let i=2;i<frames.length;i+=2) {
+      if (t<=frames[i]) return mix(frames[i-1],frames[i+1],ease(t,frames[i-2],frames[i]));
+    }
+    return frames.at(-1);
+  }
+
+  // 肩から手の位置に合わせて、袖の向きとひじの曲がり方を変える。
+  function arm(side,x,y) {
+    const id=side<0?'left':'right', ax=side*36, ay=157;
+    const a=Math.atan2(ax-x,y-ay)*180/pi;
+    const len=Math.hypot(x-ax,y-ay)||1;
+    const dx=8.6*(y-ay)/len, dy=8.6*(ax-x)/len;
+    const ex=(x+ax)/2+side*Math.max(0,50-len)*.4;
+    const ey=(y+ay)/2+Math.min(10,len*.17);
+    attr(id+'Arm','d',`M${ax+dx} ${ay+dy}Q${ex+dx} ${ey+dy} ${x+dx} ${y+dy}
+      L${x-dx} ${y-dy}Q${ex-dx} ${ey-dy} ${ax-dx} ${ay-dy}Z`);
+    move(id+'Sleeve',ax,ay,a);
+    move(id+'Hand',x,y,a,side,1);
+  }
+  function pose(t,{x,y,s,tilt=0,look=7,down=0,smile=.5,nod=0,jump=0,
+                   left=[-66,190],right=[66,190],blinks=[]}) {
+    const breath=1.4*Math.sin(3*t);
+    move('princess',x,y-jump,0,s);
+    const swivel=`translate(0 ${breath+nod*5}) rotate(${tilt} 0 141)`;
+    attr('hair','transform',swivel);
+    attr('head','transform',swivel);
+    move('face',look,down+nod*2);
+    const shut=Math.max(0,...blinks.map(b=>hold(t,b-.1,b-.025,b+.025,b+.115)));
+    move('eyes',0,100,0,1,(1-.91*shut)*(1.08-.18*smile));
+    const w=8+7*smile, y0=123-2*smile, depth=1+12*smile;
+    attr('mouth','d',`M${-w} ${y0}q${w} ${depth} ${2*w} 0a1.8 1.8 0 0 1 2.6 2.5
+      Q0 ${y0+depth+5} ${-w-2.6} ${y0+2.5}a1.8 1.8 0 0 1 2.6-2.5Z`);
+    arm(-1,...left);
+    arm(1,...right);
+  }
+
+
+  function draw(t) {
+    move('sky',434+t*1.4,87,0,.76);
+    // 同じ生地を押し広げ、元の丸い形に戻す。
+    const push=track(t,0,0,1.92,0,2.83,.51,3.08,.45,3.94,1,5.34,1,6.8,0);
+    const recover=beat(t,6.53,7.12);
+    const stretch=1+1.16*push-.05*recover;
+    const on=hold(t,.24,1.51,4.34,5.38);
+    const approach=ease(t,8.04,9.04);
+    const add=ease(t,9.15,9.94);
+    const take=ease(t,11.22,11.99);
+    const away=ease(t,12.11,12.91);
+    const divide=ease(t,13.73,14.55);
+    const part=ease(t,14.57,15.51);
+    const portion=.76;
+    // 回転楕円体の長半径と短半径から、伸びている間も体積を保つ。
+    // 足したり取り分けたりする間は、離れた分と本体の和を保つ。
+    const volume=1+portion*(add-take)-.62*divide;
+    const radius=83*Math.cbrt(volume);
+    const width=radius*stretch, height=radius/Math.sqrt(stretch);
+    attr('dough','rx',width);
+    attr('dough','ry',height);
+    attr('dough','cy',450-height);
+    const last=t>13.25;
+    const loose=last ? .62*divide : portion*(1-add+take);
+    const r=83*Math.cbrt(loose);
+    const join=last?1-divide:add-take;
+    const inAir=last?part:1-approach+away;
+    const reach=2*Math.sqrt(radius*r)*Math.pow(1-join,.68);
+    const x=mix(632+reach,1064,inAir);
+    const y=450-r-82*arch(inAir)-36*arch(join);
+    move('portion',x,y);
+    attr('portion','r',r);
+    show('portion',loose>.0001&&(last||t>8));
+    const rolling=hold(t,1.76,1.95,4.05,4.32);
+    const rollX=646+14*Math.sin(4*t)*rolling+556*(1-on);
+    const rollY=mix(211-24*(1-on),420-2*height,hold(t,1.51,1.92,4.12,4.54));
+    move('roller',rollX,rollY,0,1+.10*push,1);
+    const handOn=hold(t,1.26,1.51,4.49,4.7);
+    const end=ease(t,14.46,15.13);
+    const look=track(t,0,-6,.92,6,2,10,4.1,11,5.09,-6,5.73,5,7.29,-7,7.93,6,
+      9.6,11,10.4,7,10.87,-7,11.47,8,12.73,11,13.2,-6,13.8,9,15.4,8,15.93,-4,16.54,6);
+    const nod=beat(t,7.35,7.92)+beat(t,13.1,13.67)+beat(t,15.61,16.24);
+    const jump=13*beat(t,7,7.49)+13*beat(t,14.96,15.51);
+    const lift=hold(t,6.34,6.92,7.85,8.34)+end;
+    const lean=14*rolling;
+    const s=1.53, gx=327+lean;
+    const handX=mix(68+9*lift,(rollX-201*(1+.1*push)-gx)/s,handOn);
+    const handY=mix(168-40*lift-23*beat(t,8.56,9.88),(rollY-33)/s,handOn);
+    pose(t,{x:gx,y:33,s,look,down:6,tilt:track(t,0,-6,1.2,7,2,4,4.12,9,5.2,-7,6.7,3,7.4,-3,
+      8.32,3,9.9,9,11,1,12.2,6,13,-2,14.8,8,16,0),
+      smile:track(t,0,.56,1.9,.44,4.2,.1,5.38,.13,6.95,.97,8,.8,9.86,.15,11,.41,12.4,.7,13.4,.8,14.14,.4,15.33,1),
+      nod,jump,right:[handX,handY],left:[-66-6*lift,151-21*lift+8*rolling],
+      blinks:[1.03,3.13,5.32,7.64,8.65,11.17,13.4,15.9]});
+    move('arms',gx,33-jump,0,s);
+  }
+
+  let start;
+  function loop(now) {
+    if (start===undefined) start=now;
+    const t=((now-start)/1000)%duration;
+    // 結びの表情を残してから丸く閉じ、次の周回を開く。
+    const r=1-ease(t,duration-.96,duration-.42)+ease(t,duration-.42,duration);
+    attr('opening','r',1010*r);
+    draw(t<duration-.42?t:0);
+    requestAnimationFrame(loop);
+  }
+  draw(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
