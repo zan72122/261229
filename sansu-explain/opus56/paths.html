@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>みちの かず</title>
+<style>html,body{margin:0;height:100%;background:#CFF3E0;overflow:hidden}
+svg{display:block;width:100vw;height:100vh;overflow:visible}</style></head>
+<body><svg id="stage" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="みちの かず"></svg>
+<script>
+// ---- 共通：描画ヘルパー／お姫様／再生ループ（各HTMLに埋め込まれる） ----
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,f)=>a+(b-a)*f;
+const sm=f=>{f=clamp(f);return f*f*(3-2*f)};
+const seg=(t,a,b)=>sm((t-a)/(b-a));
+const lin=(t,a,b)=>clamp((t-a)/(b-a));
+const backOut=f=>{f=clamp(f);const c=1.9;return 1+(c+1)*Math.pow(f-1,3)+c*Math.pow(f-1,2)};
+const bump=(t,a,b)=>(t>a&&t<b)?Math.sin(Math.PI*(t-a)/(b-a)):0;
+const n2=v=>Math.round(v*100)/100;
+const C=(x,y,r,f,e='')=>`<circle cx="${n2(x)}" cy="${n2(y)}" r="${n2(Math.max(0,r))}" fill="${f}" ${e}/>`;
+const E=(x,y,rx,ry,f,e='')=>`<ellipse cx="${n2(x)}" cy="${n2(y)}" rx="${n2(Math.max(0,rx))}" ry="${n2(Math.max(0,ry))}" fill="${f}" ${e}/>`;
+const R=(x,y,w,h,r,f,e='')=>`<rect x="${n2(x)}" y="${n2(y)}" width="${n2(Math.max(0,w))}" height="${n2(Math.max(0,h))}" rx="${r}" fill="${f}" ${e}/>`;
+const P=(d,f,e='')=>`<path d="${d}" fill="${f}" ${e}/>`;
+const L=(d,c,w,e='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${e}/>`;
+const G=(tr,inner,e='')=>`<g transform="${tr}" ${e}>${inner}</g>`;
+const T=(x,y,s=1,r=0)=>`translate(${n2(x)} ${n2(y)}) rotate(${n2(r)}) scale(${n2(s)})`;
+const O=(o,inner)=>o>=0.999?inner:o<=0.001?'':`<g opacity="${o.toFixed(3)}">${inner}</g>`;
+
+// 4つの光の粒（気づきの合図）。記号ではなく光の表現。
+function sparkle(x,y,s,c='#FFE14D'){
+  if(s<=0.01)return '';
+  return G(T(x,y,s),P('M0 -40 Q6 -6 40 0 Q6 6 0 40 Q-6 6 -40 0 Q-6 -6 0 -40Z',c));
+}
+function aha(x,y,f){ // f: 0..1 の進み
+  if(f<=0||f>=1)return '';
+  const k=Math.sin(Math.PI*f);
+  return [[-110,-30,0.9],[0,-95,1.15],[110,-30,0.9],[-70,-80,0.55],[75,-82,0.6]]
+    .map(([dx,dy,s])=>sparkle(x+dx*(0.7+0.3*f),y+dy*(0.7+0.3*f),s*k)).join('');
+}
+function heart(x,y,s,c='#FF6F91'){
+  return G(T(x,y,s),P('M0 30 C-40 0 -38 -32 -16 -32 C-6 -32 0 -24 0 -16 C0 -24 6 -32 16 -32 C38 -32 40 0 0 30Z',c));
+}
+
+// ---- お姫様（確定デザイン ref_princess_01/02 を基準座標 900x900 で写したもの） ----
+// 原点：足元中央 (450,785)。o.x,o.y は世界座標での足元、o.s は縮尺。
+const PAL={
+  pink:{skirt:'#F4475E',light:'#FF7A74',deep:'#C21E4B',jewel:'#C21E4B',hair:'#A44A2E',fringe:'#B85A31'},
+  blue:{skirt:'#3B7BE3',light:'#6DB8FF',deep:'#3A3FA0',jewel:'#3A3FA0',hair:'#A44A2E',fringe:'#B85A31'},
+  queen:{skirt:'#8C5BD8',light:'#B28CF2',deep:'#5C3A9E',jewel:'#5C3A9E',hair:'#6E3A2A',fringe:'#80462F'}
+};
+function princess(o){
+  const p=PAL[o.pal||'pink'],mood=o.mood||'smile',lk=o.look||[0,0];
+  const la=o.la||[300,600],ra=o.ra||[600,600];
+  const skin='#FDD69B',hand='#FCC889',ink='#2A1A22',mouthC='#5A2A2A';
+  const lx=lk[0]*9,ly=lk[1]*7;
+  // 体
+  let body='';
+  body+=E(450,786,140,16,'rgba(40,90,140,0.16)');
+  body+=R(375,700,62,52,10,'#FFF1DC')+R(463,700,62,52,10,'#FFF1DC');
+  body+=P('M342 742 h96 v26 a18 18 0 0 1 -18 18 h-62 a18 18 0 0 1 -18 -18Z',p.deep);
+  body+=P('M462 742 h96 v26 a18 18 0 0 1 -18 18 h-62 a18 18 0 0 1 -18 -18Z',p.deep);
+  body+=P('M362 552 L538 552 C585 610 612 660 614 700 C540 726 360 726 286 700 C288 660 315 610 362 552Z',p.skirt);
+  body+=P('M402 552 L498 552 C522 615 540 672 546 712 C482 720 418 720 354 712 C360 672 378 615 402 552Z',p.light);
+  body+=P('M286 700 C360 726 540 726 614 700 L612 712 C612 726 600 734 590 736 C520 752 380 752 310 736 C298 734 288 726 288 712Z',p.deep);
+  body+=R(386,478,128,92,30,p.light);
+  body+=R(386,544,128,28,12,p.deep);
+  body+=P('M392 482 Q450 470 508 482 Q500 522 450 524 Q400 522 392 482Z','#FFF6DC');
+  body+=C(450,510,12,'#FFC933');
+  // 腕（肩→手の太い帯）
+  const arm=(sx,sy,h)=>L(`M${sx} ${sy} L${h[0]} ${h[1]}`,hand,34)+E(h[0],h[1],27,24,hand);
+  const arms=arm(366,532,la)+arm(534,532,ra)+C(352,520,42,p.light)+C(548,520,42,p.light)+
+    P('M318 548 Q352 580 386 548 L386 566 Q352 590 318 566Z',p.deep)+P('M514 548 Q548 580 582 548 L582 566 Q548 590 514 566Z',p.deep);
+  // 頭
+  let head='';
+  head+=P('M268 470 C258 330 300 214 450 210 C600 214 642 330 632 470 C630 506 602 514 582 498 L318 498 C298 514 270 506 268 470Z',p.hair);
+  head+=P('M268 470 C270 500 298 512 318 498 L340 498 C310 500 286 492 276 468Z','#7A2E2A');
+  head+=C(318,388,24,'#FBC48A')+C(582,388,24,'#FBC48A');
+  head+=E(450,368,134,124,skin);
+  head+=P('M300 370 C292 262 360 222 450 220 C548 222 606 266 604 344 C572 310 528 282 500 244 C462 306 384 330 300 370Z',p.fringe);
+  // 顔
+  const by=(mood==='wonder'?-12:0)+(o.brow||0);
+  head+=L(`M366 ${330+by} Q385 ${318+by} 404 ${330+by}`,'#7A3B2E',7)+L(`M496 ${330+by} Q515 ${318+by} 534 ${330+by}`,'#7A3B2E',7);
+  head+=E(358+lx*0.3,418,21,12,'#FFA28C')+E(542+lx*0.3,418,21,12,'#FFA28C');
+  const ex=[390+lx,510+lx],ey=382+ly;
+  if(mood==='joy'||o.blink){
+    const dy=mood==='joy'?-1:1;
+    ex.forEach(x=>{head+=L(`M${x-17} ${ey+(dy<0?6:-2)} Q${x} ${ey+(dy<0?-16:12)} ${x+17} ${ey+(dy<0?6:-2)}`,ink,8)});
+  }else{
+    const big=mood==='wonder'?1.15:1;
+    ex.forEach(x=>{head+=E(x,ey,15*big,21*big,ink)+C(x-5,ey-9,5,'#FFFFFF')});
+  }
+  if(mood==='joy')head+=P('M410 428 Q450 482 490 428 Q450 440 410 428Z',mouthC)+E(450,454,14,8,'#F07A7A');
+  else if(mood==='wonder')head+=E(450,442,13,17,mouthC);
+  else if(mood==='think')head+=L('M430 442 Q452 436 472 440',mouthC,7);
+  else if(mood==='effort')head+=L('M420 444 Q450 432 480 444',mouthC,7);
+  else head+=L('M414 432 Q450 458 486 432',mouthC,7);
+  // 冠
+  const cs=o.pal==='queen'?1.12:1;
+  head+=G(`translate(450 230) scale(${cs}) translate(-450 -230)`,
+    P('M375 232 L364 178 L410 204 L450 156 L490 204 L536 178 L525 232Z','#FFCC33')+
+    R(373,212,154,22,6,'#F4A124')+C(366,172,11,'#FFCC33')+C(450,150,11,'#FFCC33')+C(534,172,11,'#FFCC33')+
+    E(450,196,11,17,p.jewel));
+  const tilt=o.tilt||0;
+  const headG=G(`rotate(${n2(tilt)} 450 500)`,head);
+  const bob=o.bob||0;
+  const inner=body+headG+arms;
+  return G(`translate(${n2(o.x)} ${n2(o.y+bob)}) scale(${n2(o.s*(o.flip?-1:1))} ${n2(o.s)}) translate(-450 -785)`,inner);
+}
+// 世界座標→お姫様の局所座標（手の位置を物に合わせるため）
+const toLocal=(o,wx,wy)=>[450+(wx-o.x)/o.s,785+(wy-o.y-(o.bob||0))/o.s];
+
+// ---- 再生ループ ----
+function play(draw,D,bg){
+  const svg=document.getElementById('stage');
+  let start=null,frozen=null;
+  window.__freeze=t=>{frozen=t;svg.innerHTML=draw(t)};
+  window.__duration=D;
+  function frame(now){
+    if(start===null)start=now;
+    const t=frozen!==null?frozen:((now-start)/1000)%D;
+    if(frozen===null)svg.innerHTML=draw(t);
+    requestAnimationFrame(frame);
+  }
+  svg.innerHTML=draw(0);
+  requestAnimationFrame(frame);
+}
+// ループの継ぎ目：最初と最後に短い白っぽいフェード
+function seam(t,D,c){
+  const o=Math.max(1-lin(t,0,0.45),lin(t,D-0.5,D));
+  return o>0.001?R(-2000,-1000,5600,2900,0,c,`opacity="${o.toFixed(3)}"`):'';
+}
+
+// paths：おもちゃの道マット。おうち→お城の行き方はいくつも。角で合流すると車の数が合わさる。
+const D=16, BG='#CFF3E0';
+const NX=[290,640,990],NY=[775,482,190];
+const node=(i,j)=>[NX[i],NY[j]];
+const W=[[1,1,1],[1,2,3],[1,3,6]]; // W[i][j]：その角までの行き方の数
+function car(x,y,s,c='#FF6B5B'){
+  return G(T(x,y,s),R(-34,-20,68,30,14,c)+R(-18,-36,38,22,10,c)+R(-12,-31,26,13,6,'#D8F6FF')+
+    C(-19,12,10,'#34496E')+C(19,12,10,'#34496E'));
+}
+function slots(k){ // k台の車の並び（最大3列）
+  const out=[],cols=Math.min(3,k),rows=Math.ceil(k/3);
+  for(let a=0;a<k;a++){
+    const r=Math.floor(a/3),n=Math.min(3,k-r*3),c=a%3;
+    out.push([(c-(n-1)/2)*78,(r-(rows-1)/2)*60]);
+  }
+  return out;
+}
+function house(x,y,s){
+  return G(T(x,y,s),R(-52,-20,104,78,14,'#FFF4BF')+P('M-68 -14 L0 -74 L68 -14Z','#FF6852')+R(-15,12,30,46,12,'#C0743F')+C(0,-36,12,'#A5EBFF'));
+}
+function castle(x,y,s){
+  const tower=(dx,h)=>R(dx-26,-h,52,h,8,'#FFFAD9')+P(`M${dx-34} ${-h+4} L${dx} ${-h-58} L${dx+34} ${-h+4}Z`,'#EF6689')+R(dx-8,-h+22,16,26,8,'#4C8FD0');
+  return G(T(x,y,s),tower(-58,110)+tower(58,110)+tower(0,150)+R(-62,-70,124,70,10,'#FFFAD9')+R(-18,-46,36,46,18,'#C0743F')+
+    L('M0 -208 V-240','#7A4A2E',5)+P('M2 -240 L34 -230 L2 -220Z','#EF6689'));
+}
+function tree(x,y,s){
+  return G(T(x,y,s),E(0,44,40,10,'#6FC05E')+R(-9,4,18,42,8,'#C9824A')+C(0,-20,44,'#3FB46B')+C(-18,-36,16,'#7EDC74'));
+}
+// 3つの道すじ（右=R、上=U）
+const ROUTES=['RRUU','UURR','RURU','RUUR','URRU','URUR'];
+const ROUTE_C=['#FF5F8A','#2E9BF0','#FFB020','#8C6BE8','#22B38A','#FF7A3D'];
+function routePts(code){let i=0,j=0;const p=[node(0,0)];for(const ch of code){ch==='R'?i++:j++;p.push(node(i,j));}return p;}
+function along(pts,f){ // 折れ線上の位置
+  const segs=pts.length-1,u=clamp(f)*segs,k=Math.min(segs-1,Math.floor(u)),r=u-k;
+  return [lerp(pts[k][0],pts[k+1][0],r),lerp(pts[k][1],pts[k+1][1],r)];
+}
+function partial(pts,f,off){
+  const segs=pts.length-1,u=clamp(f)*segs;let d='M'+(pts[0][0]+off)+' '+(pts[0][1]+off);
+  for(let k=1;k<=segs;k++){
+    if(u>=k)d+=' L'+(pts[k][0]+off)+' '+(pts[k][1]+off);
+    else{const r=u-(k-1);d+=' L'+n2(lerp(pts[k-1][0],pts[k][0],r)+off)+' '+n2(lerp(pts[k-1][1],pts[k][1],r)+off);break;}
+  }
+  return d;
+}
+// 波の段：rank r→r+1 の移動時間
+const WAVE=[[5.9,7.1],[7.4,8.6],[8.9,10.1],[10.4,11.6]];
+function draw(t){
+  let s='';
+  s+=R(-2000,-1000,5600,2900,0,BG);
+  s+=R(-2000,820,5600,1200,0,'#BDEBCF');
+  // マット
+  s+=R(128,48,1024,844,50,'#2F9A62')+R(140,60,1000,820,44,'#8DD776');
+  // 道
+  for(let j=0;j<3;j++)s+=L(`M${NX[0]} ${NY[j]} H${NX[2]}`,'#FFF3CF',60);
+  for(let i=0;i<3;i++)s+=L(`M${NX[i]} ${NY[0]} V${NY[2]}`,'#FFF3CF',60);
+  s+=tree(465,612,1.25)+tree(815,612,1.25)+tree(465,320,1.25)+tree(815,320,1.25);
+  s+=house(200,826,1.3)+castle(1090,262,0.95);
+  // 1) いろいろな道を走ってみる
+  const tri=[[1.0,2.4],[2.5,3.7],[3.8,4.9]];
+  const fadeT=1-seg(t,5.1,5.6);
+  let carPos=null;
+  tri.forEach(([a,b],k)=>{
+    if(t>a&&fadeT>0){const pts=routePts(ROUTES[k]);s+=O(fadeT,L(partial(pts,lin(t,a,b),(k-1)*14),ROUTE_C[k],18));
+      if(t<b)carPos=along(pts,lin(t,a,b));}
+  });
+  if(t<1.0)carPos=node(0,0);
+  if(t>=4.9&&t<5.6)carPos=node(2,2);
+  if(carPos)s+=car(carPos[0],carPos[1]-8,1.35);
+  // 2) 角ごとに車がふえて合わさる
+  if(t>=5.6){
+    const appear=seg(t,5.6,5.9);
+    for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+      const r=i+j;
+      if(r===0){s+=O(appear,cluster(i,j,W[0][0]));continue;}
+      const [a,b]=WAVE[r-1];
+      if(t>=b)s+=cluster(i,j,W[i][j],t,b);
+    }
+    // 移動中のコピー
+    WAVE.forEach(([a,b],r)=>{
+      if(t<a||t>=b)return;
+      const f=sm(lin(t,a,b));
+      for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+        if(i+j!==r)continue;
+        const k=W[i][j],src=slots(k).map(([dx,dy])=>[NX[i]+dx,NY[j]+dy]);
+        // 右へ
+        if(i<2){const tgt=slots(W[i+1][j]).map(([dx,dy])=>[NX[i+1]+dx,NY[j]+dy]);
+          src.forEach((p,a2)=>{const q=tgt[a2];s+=car(lerp(p[0],q[0],f),lerp(p[1],q[1],f)-6-14*Math.sin(Math.PI*f),1.05);});}
+        // 上へ（右から来る分の後ろに並ぶ）
+        if(j<2){const tw=slots(W[i][j+1]),off=i>0?W[i-1][j+1]:0;
+          src.forEach((p,a2)=>{const q=tw[off+a2];s+=car(lerp(p[0],NX[i]+q[0],f),lerp(p[1],NY[j+1]+q[1],f)-6-14*Math.sin(Math.PI*f),1.05);});}
+      }
+    });
+  }
+  // 3) お城へ6本の道
+  const fin=lin(t,11.8,13.0),finFade=1-seg(t,14.6,15.2);
+  if(fin>0){
+    ROUTES.forEach((c,k)=>{s+=O(finFade*0.9,L(partial(routePts(c),fin,(k-2.5)*9),ROUTE_C[k],10));});
+    s+=sparkle(1150,70,0.7*bump(t,12.6,14.6))+sparkle(1000,60,0.45*bump(t,12.9,14.8));
+  }
+  // お姫様
+  let mood='smile',look=[-1,0.2],tilt=0,bob=0,la=[300,600],ra=[600,600];
+  if(t<1)look=[-1,0.8];
+  else if(t<5.6){
+    const cp=carPos||node(2,2);look=[-1,lerp(0.9,-0.6,(830-cp[1])/600)];
+    if(t>2.4&&t<3.1)mood='wonder';
+    if(t>3.7&&t<4.3)mood='wonder';
+    if(t>4.9){mood='smile';tilt=-6;}
+  }else if(t<11.8){
+    mood='think';
+    const r=WAVE.findIndex(([a,b])=>t<b);const rr=r<0?4:r+1;
+    look=[-1,lerp(0.7,-0.7,rr/4)];
+    WAVE.forEach(([a,b])=>{tilt+=-7*bump(t,b,b+0.5);});
+    if(t>10.0&&t<11.8)la=[lerp(300,270,seg(t,10,10.3)),lerp(600,470,seg(t,10,10.3))];
+  }else{
+    mood='joy';bob=-30*Math.abs(Math.sin((t-11.8)*4.2))*(t<13.6?1:0);
+    la=[270,420];ra=[630,420];
+  }
+  s+=princess({x:1385,y:830,s:0.8,mood,look,tilt,bob,la,ra});
+  if(t>11.7&&t<13.2)s+=aha(1385,830-0.8*560,lin(t,11.7,13.2));
+  s+=seam(t,D,BG);
+  return s;
+}
+function cluster(i,j,k,t,b){
+  const pop=b===undefined?1:backOut(lin(t,b,b+0.35));
+  return slots(k).map(([dx,dy])=>car(NX[i]+dx,NY[j]+dy-6,1.05*pop)).join('');
+}
+
+play(draw,D,BG);
+</script></body></html>
