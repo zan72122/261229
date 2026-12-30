@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  * { margin:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#FFECC9 }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg id="stage" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs><clipPath id="round"><circle id="opening" cx="355" cy="210" r="1000"/></clipPath></defs>
+  <g clip-path="url(#round)">
+    <defs>
+      <clipPath id="pane"><rect x="66" y="-130" width="646" height="358" rx="108"/></clipPath>
+      <g id="wheel">
+        <circle r="17.5" fill="#633D52"/>
+        <circle r="8" fill="#FFC35C"/>
+        <circle r="3.1" cy="-4" fill="#C16C43"/>
+      </g>
+      <g id="leaf">
+        <path d="M0 0C-107-39-60-135-23-83Q7-52 0 0"/>
+      </g>
+      <g id="catHead">
+        <path fill="#F88836" d="M-76-14C-81-112-64-107-25-61Q-9-65 18-62C57-111 72-113 73-23C98 43 56 74 0 74C-54 74-100 42-76-14"/>
+        <path fill="#F9AB92" d="M-65-37Q-68-96-43-58ZM40-56Q66-97 61-38Z"/>
+        <path fill="#CC562D" d="M-26-61Q-22-32-13-40L-12-64ZM-5-64Q1-20 8-64ZM16-62Q14-30 26-43L29-57Z"/>
+        <path fill="#FFFAE7" d="M-76 38C-72 1-29 22-17 5Q0-17 15 5C30 24 68 1 76 38Q59 75 0 75Q-56 75-76 38"/>
+        <g id="catEyes" fill="#492534">
+          <ellipse cx="-35" cy="3" rx="6" ry="8"/>
+          <ellipse cx="35" cy="3" rx="6" ry="8"/>
+        </g>
+        <path id="sleep" fill="#542F35" d="M-50 0Q-36 10-22 0Q-33 19-50 0ZM21 0Q36 10 49 0Q35 19 21 0"/>
+        <path fill="#8C403C" d="M-9 16C-9 10 10 10 10 16Q1 31-9 16M-20 27Q-8 37 0 21Q9 37 20 27Q11 41 0 31Q-12 41-20 27"/>
+        <g fill="#F9927A">
+          <ellipse cx="-52" cy="20" rx="10" ry="6"/>
+          <ellipse cx="52" cy="20" rx="10" ry="6"/>
+        </g>
+      </g>
+    </defs>
+    <rect width="960" height="540" fill="#FFD8A0"/>
+    <rect x="45" y="-157" width="690" height="397" rx="125" fill="#FFF4D7"/>
+    <g clip-path="url(#pane)">
+      <rect width="712" height="236" fill="#94DFF8"/>
+      <path id="cloud" fill="#FFFCF0" d="M182 89C151 89 153 59 180 56C192 30 220 35 228 41C251-11 312 20 313 56C358 54 350 89 321 89ZM463 66Q458 38 493 38C508-10 581-8 587 35Q632 37 627 66Z"/>
+      <path fill="#7CD495" d="M33 128Q173 70 258 161Q355 76 433 131Q561 47 726 103V245H33Z"/>
+      <path fill="#39B583" d="M12 145Q108 94 160 166Q245 114 308 201Q391 154 455 176Q532 88 609 151Q698 95 716 139V254H12Z"/>
+      <path fill="#FFF4D7" d="M369 0H390V211H369ZM66 81H712V98H66Z"/>
+    </g>
+    <path fill="#EB7C7F" d="M0 0H158Q139 61 46 122Q90 161 102 263H0Z"/>
+    <rect fill="#FFBE48" x="-8" y="103" width="87" height="26" rx="13"/>
+    <rect fill="#FFF4D7" x="63" y="201" width="691" height="31" rx="15"/>
+    <path d="M0 222H960V540H0Z" fill="#D8BFF4"/>
+    <path fill="#AE96E2" d="M0 222H960V242H0Z"/>
+    <g transform="translate(841 128)">
+      <use href="#leaf" transform="rotate(-35)" fill="#1A9A76"/>
+      <use href="#leaf" transform="rotate(12) scale(1.2)" fill="#47B878"/>
+      <use href="#leaf" transform="rotate(74)" fill="#1A9A76"/>
+      <path d="M-65-10H65L50 86Q48 101 32 101H-32Q-48 101-50 86Z" fill="#E66A59"/>
+      <rect x="-74" y="-17" width="148" height="32" rx="12" fill="#FF9669"/>
+    </g>
+    <path fill="#F8E5F2" d="M241 540C179 470 152 325 263 275Q319 245 524 253H960V540Z"/>
+    <path fill="#EBCFEC" d="M243 537C171 455 189 322 271 294Q149 371 278 540Z"/>
+    <g id="kitty">
+      <g id="tail">
+        <rect x="550" y="237" width="312" height="54" rx="27" fill="#F88836"/>
+        <path fill="#D75D2C" d="M754 237H775V291H754ZM797 237H818V291H797Z"/>
+        <path fill="#FFFCED" d="M840 237H862A27 27 0 0 1 862 291H840Q827 263 840 237"/>
+      </g>
+      <g id="body">
+        <path fill="#FFA543" d="M380 203C414 158 467 162 509 172C580 183 649 126 703 188C739 229 735 291 667 291H374Z"/>
+        <path fill="#F27A27" d="M490 169Q491 238 519 173ZM551 173Q561 235 581 168ZM615 162Q638 245 648 161Z"/>
+        <path fill="#FFFAE5" d="M386 263Q456 226 524 257Q569 272 630 264V291H386"/>
+        <path fill="#FF8E30" d="M686 232Q650 209 610 235L555 258L560 291H670Q725 291 686 232"/>
+        <path fill="#FFFBE9" d="M596 242Q506 238 536 291H590Q581 260 596 242"/>
+      </g>
+      <rect x="277" y="248" width="196" height="43" rx="21.5" fill="#F88C31"/>
+      <rect x="277" y="248" width="72" height="43" rx="21.5" fill="#FFFCED"/>
+      <use href="#catHead" id="mimi"/>
+      <path fill="#FFFCED" d="M384 291C365 281 370 245 412 247Q464 244 472 275Q475 291 460 291Z"/>
+    </g>
+    <g id="trains"></g>
+      <g id="princess">
+    <g id="hair">
+      <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+      <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+    </g>
+    <g id="shoes">
+      <g id="shoeL">
+        <path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z"/>
+        <path fill="#3643A5" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253Z"/>
+      </g>
+      <g id="shoeR">
+        <path fill="#FFE8CD" d="M5 233 H33 V261 H5Z"/>
+        <path fill="#3643A5" d="M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253Z"/>
+      </g>
+    </g>
+    <g id="dress">
+      <path fill="#3578E8" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+      <path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+      <circle cy="155" r="5.8" fill="#FFCA39"/>
+    </g>
+    <g id="head">
+      <g fill="#FFBD80">
+        <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+        <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+      </g>
+      <path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+      <g id="look" fill="#301E2B">
+        <g id="eyes">
+          <ellipse cx="-24" rx="6.9" ry="9.8"/>
+          <ellipse cx="24" rx="6.9" ry="9.8"/>
+        </g>
+        <path id="mouth" fill="#702D34"/>
+      </g>
+      <path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+      <path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+      <g fill="#FFCE34">
+        <circle cy="5" r="5"/>
+        <circle cx="-33.5" cy="14.5" r="4.7"/>
+        <circle cx="33.5" cy="14.5" r="4.7"/>
+      </g>
+      <path fill="#3643A5" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+    </g>
+    <g>
+      <path id="leftArm" fill="#FFCB89"/>
+      <g id="leftSleeve" fill="#3578E8">
+        <path d="M-13 -7C-17 6 -14 20 0 21C14 20 17 6 13 -7Q0 -15 -13 -7Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="leftHand" fill="#FFCB89">
+        <ellipse rx="11" ry="12"/>
+        <circle cx="8" cy="-2" r="4.8"/>
+      </g>
+    </g>
+    <g>
+      <path id="rightArm" fill="#FFCB89"/>
+      <g id="rightSleeve" fill="#3578E8">
+        <path d="M-13 -7C-17 6 -14 20 0 21C14 20 17 6 13 -7Q0 -15 -13 -7Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="rightHand" fill="#FFCB89">
+        <ellipse rx="11" ry="12"/>
+        <circle cx="8" cy="-2" r="4.8"/>
+      </g>
+    </g>
+  </g>
+
+  </g>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const duration=16.6;
+  const get = id => document.getElementById(id);
+  function set(id,name,value) {
+    const el=get(id);
+    if(el.getAttribute(name)!==String(value)) el.setAttribute(name,value);
+  }
+  const tr = (id,value) => set(id,'transform',value);
+  const move = (id,x,y,a=0,s=1,sy=s) =>
+    tr(id,`translate(${x} ${y}) rotate(${a}) scale(${s} ${sy})`);
+  const visible = (id,on) => set(id,'display',on?'inline':'none');
+  const mix = (a,b,u) => a+(b-a)*u;
+  const clamp = v => Math.max(0,Math.min(1,v));
+  const ramp = (t,a,b) => clamp((t-a)/(b-a));
+  const ease = u => u*u*(3-2*u);
+  const step = (t,a,b) => ease(ramp(t,a,b));
+  const hold = (t,a,b,c,d) => step(t,a,b)-step(t,c,d);
+  const arc = u => 4*u*(1-u);
+  const bump = (t,a,b) => arc(step(t,a,b));
+  function keys(t,points) {
+    let [a,v] = points[0];
+    for (let i=1; i<points.length; i++) {
+      let [b,w] = points[i];
+      if (t<=b) return mix(v,w,step(t,a,b));
+      a=b; v=w;
+    }
+    return v;
+  }
+  function blink(t,...at) {
+    return 1 - .94*Math.max(0,...at.map(b=>hold(t,b-.11,b-.018,b+.018,b+.12)));
+  }
+
+  // 手の位置は冠の先を原点とする。
+  function arm(side,[x,y]) {
+    const id=side<0?'left':'right', ax=side*36, ay=158;
+    const a=Math.atan2(ax-x,y-ay)*180/Math.PI;
+    const len=Math.hypot(x-ax,y-ay)||1;
+    const dx=9*(y-ay)/len, dy=9*(ax-x)/len;
+    const ex=(x+ax)/2, ey=(ay+y)/2+Math.min(9,len*.12);
+    set(id+'Arm','d',`M${ax+dx} ${ay+dy} Q${ex+dx} ${ey+dy} ${x+dx} ${y+dy}
+        L${x-dx} ${y-dy} Q${ex-dx} ${ey-dy} ${ax-dx} ${ay-dy}Z`);
+    move(id+'Sleeve',ax,ay,a);
+    move(id+'Hand',x,y,a,side,1);
+  }
+  function pose({x,y,s,tilt=0,look=0,down=0,eyes=1,smile=.55,
+                 left=[-67,190],right=[67,190],stride=0,breath=0}) {
+    move('princess',x,y,0,s);
+    const nod = `translate(0 ${breath}) rotate(${tilt} 0 141)`;
+    tr('hair',nod); tr('head',nod);
+    move('look',look,down);
+    move('eyes',0,101,0,1,eyes);
+    const w=9+5*smile, y0=123-2*smile, depth=1+12*smile;
+    set('mouth','d',`M${-w} ${y0} q${w} ${depth} ${2*w} 0 a1.9 1.9 0 0 1 2.8 2.6
+       Q0 ${y0+depth+5} ${-w-2.8} ${y0+2.6} a1.9 1.9 0 0 1 2.8 -2.6Z`);
+    move('shoeL',-8*stride,-10*Math.max(0,stride));
+    move('shoeR', 8*stride, 10*Math.min(0,stride));
+    arm(-1,left); arm(1,right);
+  }
+
+  const wave = (t,n=1,offset=0) => Math.sin(2*Math.PI*(t*n/duration+offset));
+  const at = (t,poses) => [1,2].map(j=>keys(t,poses.map(p=>[p[0],p[j]])));
+
+  function add(parent,tag,id,attrs={}) {
+    const n=document.createElementNS(get('stage').namespaceURI,tag);
+    if(id)n.id=id;
+    for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+    get(parent).appendChild(n);
+    return n;
+  }
+  const use=(parent,id,ref,attrs)=>add(parent,'use',id,{href:'#'+ref,...attrs});
+
+  // 長い車両三つと短い車両六つ。両方の列の左端と右端は猫の両端に一致する。
+  const leftEdge=277, full=612;
+  for(let row=0;row<2;row++){
+    const n=row?6:3,w=full/n;
+    for(let i=0;i<n;i++){
+      const id='car'+row+i;
+      add('trains','g',id);
+      for(const side of [-1,1])use(id,id+side,'wheel');
+      add(id,'rect','',{x:0,y:0,width:w,height:53,rx:10,
+        fill:(row?['#3777D8','#7251BB']:['#0A9C8B','#16BF9C'])[i%2]});
+      add(id,'rect','',{x:0,y:0,width:w,height:14,rx:5,
+        fill:(row?['#51B9FB','#AA85F5']:['#5AD5A9','#85E597'])[i%2]});
+      add(id,'rect',id+'trim',{x:12,y:21,width:w-24,height:23,rx:11.5,fill:'#FFEDAF'});
+    }
+  }
+  function draw(t){
+    const reach=step(t,1.22,2.88), rub=hold(t,.39,.88,2.36,2.96);
+    move('cloud',10*wave(t,1),0);
+    move('tail',-204*(1-reach),0);
+    const length=.65+.35*reach;
+    tr('body','translate(380 291) scale('+length+' '+(1+.025*wave(t,6))+') translate(-380 -291)');
+    const asleep=hold(t,1.37,1.69,13.24,13.59);
+    move('mimi',365-3*rub,183+11*reach+3*wave(t,6)+5*rub*wave(t,15),-5-10*rub-6*reach,1);
+    visible('catEyes',asleep<.96);
+    visible('sleep',asleep>=.96);
+    tr('catEyes','scale(1 '+(1-asleep)+')');
+    const short=step(t,6.94,8.92),more=step(t,10.21,11.68);
+    const long=step(t,3.08,5.38);
+    let count=0;
+    for(let row=0;row<2;row++){
+      const n=row?6:3, w=full/n;
+      for(let i=0;i<n;i++){
+        const id='car'+row+i;
+        const arrival=row?(i>=3?more:short):long;
+        const offset=(1-arrival)*(row&&i>=3?444:720);
+        const time=row?11.69+.32*i:5.39+.42*i;
+        const beat=bump(t,time,time+(row?.46:.61));
+        count+=beat;
+        move(id,leftEdge+i*w+offset,row?415:310,0,1,1);
+        for(const side of [-1,1]){
+          move(id+side,w/2+side*(w*.5-23),59,offset*180/Math.PI/17.5);
+        }
+        move(id+'trim',0,-6*beat,0,1,1+.16*beat);
+        set(id+'trim','fill',beat>.09?'#FFB226':'#FFF6C9');
+      }
+    }
+    const puzzled=hold(t,8.66,9.21,10.51,11.32),got=step(t,13.29,14.02);
+    const nod=bump(t,14.05,14.77)+.78*bump(t,14.85,15.5);
+    const scan=keys(t,[[0,2],[1.28,-3],[2.67,0],[3.13,3],[5.21,5],[6.56,3],[7.18,5],[8.65,8],
+      [9.59,6],[10.22,1],[11.2,8],[13.22,6],[14,-1],[14.58,5],[15.21,1]]);
+    const pet=at(t,[[0,76,167],[.85,98,99],[1.28,104,105],[1.7,99,93],[2.1,104,104],[2.53,97,99],
+      [3.28,86,162],[5.34,73,179],[6.68,86,161],[7.96,72,190],[8.73,77,183],[9.3,41,139],[10.29,41,139],
+      [11.45,81,179],[13.28,81,179],[14.03,87,139],[15.36,84,144]]);
+    pose({x:134+20*rub,y:84-16*bump(t,13.41,14.15),s:1.43,
+      look:7,down:scan,tilt:scan*.97+3*wave(t,5)+4*rub-17*puzzled+6*nod,
+      eyes:blink(t,.39,1.61,3.35,5.17,6.88,8.93,10.7,13.47,14.45)*(1+.21*puzzled),
+      left:[-65-11*got,192-58*got+4*wave(t,6)],right:[pet[0]+3*count,pet[1]+5*count],
+      breath:1.7*wave(t,6)+3.7*count+6*nod,smile:.65+.33*rub-.61*puzzled+.53*got});
+  }
+
+  // 一周の最後に丸く場面を閉じ、次の冒頭へつなぐ。
+  function render(t){
+    const cut=duration-.48;
+    draw(t<cut?t:0);
+    const r=t<cut ? 1000*(1-step(t,cut-.56,cut)) : 1000*step(t,cut,duration);
+    set('opening','r',r);
+  }
+  let time=0, last, request;
+  function frame(now){
+    if(last!==undefined) time=(time+Math.min(150,now-last)/1000)%duration;
+    last=now;
+    render(time);
+    request=requestAnimationFrame(frame);
+  }
+  document.addEventListener('visibilitychange',()=>{
+    cancelAnimationFrame(request);
+    last=undefined;
+    if(!document.hidden)request=requestAnimationFrame(frame);
+  });
+  render(0);
+  if(!document.hidden)request=requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
