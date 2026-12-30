@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#9996ed">
+<link rel="icon" href="data:,">
+<title>ごきげん ななめ</title>
+<style>
+* {box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body {width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body {
+  font:900 1rem "Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro",ui-rounded,"Noto Sans CJK JP",sans-serif;
+  -webkit-user-select:none;user-select:none;isolation:isolate;
+  background:radial-gradient(ellipse at 50% 88%,#fff5d3,transparent 59%),
+    linear-gradient(170deg,#888ae5,#aaa5f4 32%,#ceb7f6 58%,#ffd4df 85%,#ffe5cd);
+}
+svg {display:block;width:100%;overflow:visible;pointer-events:none;stroke-linecap:round;stroke-linejoin:round}
+button {
+  display:grid;place-items:center;appearance:none;-webkit-appearance:none;font:inherit;
+  padding:0;margin:0;background:none;border:none;cursor:pointer;touch-action:manipulation;
+}
+button:focus-visible {outline:4px solid #4c42ad;outline-offset:5px}
+button:disabled {cursor:default}
+[hidden]{display:none!important}
+.defs {position:absolute;width:0;height:0;overflow:hidden}
+#sky {position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:-1}
+#sky>svg {position:absolute}
+.cloudbank {width:100%;bottom:0;left:0;height:36%}
+.chimes {width:24vmin;top:-1vmin;left:1vw}
+.moon {width:min(35vmin,42vw - 24vmin);left:calc(24vw - 16vmin);top:37%;transform:translate(-50%,-30%)}
+.comet {width:min(47vmin,48vw - 31vmin);right:-2.5vmin;top:17%}
+.wisp {width:28vmin;right:-3vmin;top:56%;opacity:.62}
+.wisp.low {width:23vmin;left:-6vmin;top:63%;opacity:.58}
+.float {animation:float 5s ease-in-out infinite}
+.drift {animation:float 6s -2s ease-in-out infinite}
+#lights {position:absolute;inset:0}
+#lights svg {position:absolute;animation:twinkle 3.6s ease-in-out infinite alternate}
+main {
+  width:100%;height:100%;height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;
+  padding:max(1.5vmin,env(safe-area-inset-top)) max(2vw,env(safe-area-inset-right))
+          max(2.8vmin,env(safe-area-inset-bottom)) max(2vw,env(safe-area-inset-left));
+}
+header {display:grid;justify-items:center;gap:.9vmin;margin-bottom:2.1vmin}
+h1 {margin:0;width:min(52vmin,55vh);filter:drop-shadow(0 .45vmin 0 #604cab59)}
+#progress {display:flex;gap:1.35vmin;align-items:center;justify-content:center;height:3.6vmin}
+#progress svg {width:2.9vmin;color:#8079d4;stroke:#edeaff;stroke-width:7;filter:drop-shadow(0 .2vmin #7160bf55)}
+#progress .current {color:white;stroke:#fff;transform:scale(1.18);filter:drop-shadow(0 0 .55vmin #fffbce)}
+#progress .earned {color:#ffda45;stroke:#fffcde;transform:scale(1.1)}
+#play {position:relative;aspect-ratio:1;height:min(67vh,92vw);flex-shrink:1;min-height:0;max-width:100%}
+#frame {
+  position:absolute;inset:0;border-radius:7.3%;background:linear-gradient(145deg,#fff,#fffaf1);
+  box-shadow:0 .78vmin 0 #e3dbff,0 1.22vmin 0 #a494e2,0 2.2vmin 2.8vmin #71519a40,inset 0 0 0 .62vmin #fff;
+}
+#surface {position:absolute;inset:0;height:100%}
+#board {position:absolute;display:grid;grid-template:repeat(var(--n),1fr)/repeat(var(--n),1fr);touch-action:manipulation}
+.cell {position:relative;min-width:0;min-height:0}
+.cell:active {background:#76b9ff22}
+.cell:focus-visible {outline-offset:-1.2vmin}
+#grid {stroke:#bbbce4;fill:#f4f4ff;stroke-width:4}
+.strand {fill:none;stroke:#5582ed;stroke-width:11;transition:stroke .18s}
+.strand.draw {animation:draw .17s ease-out}
+.strand.loop {stroke:#f59945;animation:trace .9s ease-in-out}
+.clue {--rim:#9589d3;--ink:#5c4e9f;--face:#fff}
+.clue circle {transition:fill .16s,stroke .16s}
+.seat {fill:#7765bc;opacity:.25}
+.rim {fill:var(--face);stroke:var(--rim);stroke-width:3.7}
+.pip {fill:var(--ink)}
+.pip.on {fill:#039b88}
+.clue.match {--rim:#39c4a6;--ink:#048477;--face:#e5fff5}
+.clue.over,.clue.short {--rim:#f6a342;--ink:#b96b1d;--face:#fff2dc}
+.over .pip {fill:var(--ink)}
+.clue.zero .rim {stroke-width:5;fill:#fff}
+#frame.won .strand {stroke:#21bc9e}
+#frame.won {animation:happy .76s ease-in-out}
+#frame.retry {animation:sway .36s ease-in-out}
+.retry .empty {animation:missing .75s ease-out}
+.retry .short .rim,.retry .over .rim {animation:missing .75s ease-out}
+#hint {position:absolute;top:42%;left:43%;width:44%;animation:teach 3.3s 3s infinite both;filter:drop-shadow(0 .32vmin .28vmin #715a9b52)}
+nav {display:flex;align-items:center;gap:4.5vmin;margin-top:3.7vmin}
+.tool,#check {
+  --depth:.7vmin;--base:#c5b5ef;
+  width:max(46px,8.5vmin);aspect-ratio:1;position:relative;border-radius:50%;
+  background:linear-gradient(#fff,#fff9ff);color:#7866c3;
+  box-shadow:0 var(--depth) 0 var(--base),0 1.15vmin 1.3vmin #67498e35;
+  transition:transform .1s,box-shadow .1s;
+}
+.tool svg {width:56%}
+.tool:disabled svg {opacity:.48}
+#check {
+  --base:#e59236;--depth:.85vmin;
+  width:max(89px,19.8vmin);aspect-ratio:1.94;border-radius:999px;
+  background:linear-gradient(#ffe675 0%,#ffcb42 52%,#ffb232);
+  border:.48vmin solid #fff9df;
+  box-shadow:inset 0 .44vmin 0 #fff5ac,0 var(--depth) var(--base),0 1.3vmin 1.6vmin #b06a4145;
+}
+#check:before {content:"";position:absolute;top:12%;left:12%;width:14%;height:9%;background:#fff9d1;border-radius:50%;transform:rotate(-19deg)}
+#check svg {width:42%;color:#fff;filter:drop-shadow(0 .42vmin 0 #dd8b27)}
+#check.ready svg {animation:beckon 1.5s infinite ease-in-out}
+nav button:enabled:active {transform:translateY(.55vmin) scale(.96);box-shadow:0 .2vmin 0 var(--base)}
+#prize {position:absolute;inset:0;display:grid;place-items:center}
+#prize svg {width:103%;filter:drop-shadow(0 1.3vmin 1vmin #a476ac45);animation:reveal .6s cubic-bezier(.2,.8,.35,1.3)}
+#again {color:#fff;--base:#149482;background:linear-gradient(#6ee4bf,#21c5a3);width:max(58px,10vmin);border:.45vmin solid #fff}
+#shower {position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#shower svg {position:absolute;top:-12vmin;animation:fall 3s ease-in both}
+@keyframes float {0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes twinkle {0%,15%{opacity:.52;transform:scale(.82)}80%,100%{opacity:1;transform:scale(1)}}
+@keyframes sway {25%,75%{transform:translateX(-.55vmin)}50%{transform:translateX(.55vmin)}}
+@keyframes happy {40%{transform:scale(1.027) translateY(-.8vmin)}75%{transform:scale(.99)}}
+@keyframes draw {from{stroke-dasharray:0 300}to{stroke-dasharray:300 300}}
+@keyframes trace {35%,72%{stroke:#ffbd54;stroke-width:16}}
+@keyframes missing {38%{fill:#ffe4b8}}
+@keyframes teach {
+  0%,78%,100% {opacity:0;transform:translate(17%,19%)}
+  18%,55% {opacity:1;transform:translate(0,0)}
+  31%,46% {opacity:1;transform:translate(-7%,-6%) scale(.87)}
+}
+@keyframes beckon {35%{transform:rotate(-9deg) scale(1.1)}55%{transform:rotate(8deg) scale(1.08)}}
+@keyframes reveal {from{transform:scale(.35);opacity:0}}
+@keyframes fall {to{transform:translate(6vw,125vh) rotate(380deg)}}
+@media(max-aspect-ratio:11/10) {
+  .moon {width:16vmin;top:9%;left:12%;transform:translate(-50%,-50%)}
+  .chimes,.wisp {display:none}
+  .comet {top:0;width:20vmin;right:-1vmin}
+  header {gap:1.35vmin;margin-bottom:3.4vmin}
+  nav {margin-top:5.3vmin}
+}
+@media(max-aspect-ratio:4/5) {
+  h1 {width:57vmin}
+  #progress {height:4.8vmin;gap:1.9vmin}
+  #progress svg {width:3.8vmin}
+  #play {height:min(65vh,92vw)}
+  .tool {width:max(48px,11vmin)}
+  #check {width:26vmin}
+  .moon {top:8.5%;left:10.5%;width:18vmin}
+  .comet {width:21vmin}
+}
+@media(max-aspect-ratio:1/2) {
+  h1 {width:70vmin}
+  .moon {width:28vmin;top:calc(50% - 84vmin);left:16%}
+  .comet {width:35vmin;top:0}
+  header {margin-bottom:6vmin}
+  nav {margin-top:8vmin;gap:7vmin}
+  #check {width:32vmin}
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*:before {animation:none!important;transition:none!important}
+  #shower,#hint {display:none}
+  .retry .empty {fill:#ffe4b8}
+}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="gold" x2=".18" y2="1">
+   <stop stop-color="#fff8a0"/><stop offset=".52" stop-color="#ffe263"/><stop offset="1" stop-color="#ffbb4c"/>
+  </linearGradient>
+  <linearGradient id="cloud" x2="0" y2="1">
+   <stop stop-color="#fff"/><stop offset="1" stop-color="#ffeaf4"/>
+  </linearGradient>
+  <linearGradient id="fur" x2=".1" y2="1">
+   <stop stop-color="#fff"/><stop offset=".77" stop-color="#fffafa"/><stop offset="1" stop-color="#ffe2e7"/>
+  </linearGradient>
+  <path id="star" d="M41 11Q50-4 59 11L70 30 91 34Q106 37 95 50L80 66 82 87Q83 101 69 95L50 86 31 95Q17 101 18 87L20 66 5 50Q-6 37 9 34L30 30Z" fill="currentColor"/>
+  <path id="glow" d="M20 0C23 15 24 16 38 20 24 23 23 25 20 40 17 25 16 23 2 20 16 16 17 15 20 0" fill="currentColor"/>
+  <g id="cloudlet">
+   <path fill="#cfaee9" opacity=".35" d="M12 86C-12 82-4 47 25 51 27 18 58 16 74 29 92-13 158-1 163 41 189 32 206 55 204 66 235 58 242 87 219 88Z"/>
+   <path fill="url(#cloud)" d="M16 81C-10 80-3 44 27 47 30 18 56 11 76 25 97-16 157-7 165 36 188 27 208 45 206 61 235 54 242 81 217 81Z"/>
+   <path fill="#fff" d="M53 81Q46 65 66 63C71 43 95 43 104 59 122 55 131 71 127 81"/>
+  </g>
+  <g id="smile">
+   <use href="#star" y="3" color="#ef994c" stroke="#efa550" stroke-width="3"/>
+   <path d="M41 11Q50-4 59 11L70 30 91 34Q106 37 95 50L80 66 82 87Q83 101 69 95L50 86 31 95Q17 101 18 87L20 66 5 50Q-6 37 9 34L30 30Z" fill="url(#gold)" stroke="#fff4bc" stroke-width="3"/>
+   <path d="M41 21L46 13Q49 9 52 12M11 42L23 40" stroke="#fffdeb" stroke-width="4" fill="none"/>
+   <g fill="#ff9688"><ellipse cx="27" cy="62" rx="7" ry="4.8"/><ellipse cx="73" cy="62" rx="7" ry="4.8"/></g>
+   <g fill="#65436a"><ellipse cx="35" cy="53" rx="4.1" ry="5.8"/><ellipse cx="65" cy="53" rx="4.1" ry="5.8"/></g>
+   <g fill="white"><circle cx="34" cy="51" r="1.6"/><circle cx="64" cy="51" r="1.6"/></g>
+   <path d="M44 60Q50 69 56 60" fill="none" stroke="#714260" stroke-width="3.6"/>
+  </g>
+  <g id="bunny">
+   <g stroke="#a9759b" stroke-width="4.3" fill="url(#fur)">
+    <path d="M53 155C22 208 68 226 107 224 154 222 165 195 147 152"/>
+    <path d="M53 80C9-4 62-30 83 68Q100 65 118 68C128-32 191-12 149 79 202 119 179 180 100 180 16 180-1 119 53 80Z"/>
+   </g>
+   <path fill="#ffb0c5" d="M57 69C37 20 56 2 71 66ZM128 66C140 1 165 20 141 70Z"/>
+   <g fill="#ffb1bf"><ellipse cx="52" cy="142" rx="14.5" ry="9.4"/><ellipse cx="148" cy="142" rx="14.5" ry="9.4"/></g>
+   <g fill="#583855"><ellipse cx="68" cy="122" rx="8.3" ry="11.3"/><ellipse cx="132" cy="122" rx="8.3" ry="11.3"/></g>
+   <g fill="#fff"><circle cx="65.5" cy="118" r="3.4"/><circle cx="129.5" cy="118" r="3.4"/></g>
+   <path d="M87 138Q94 146 100 135 106 146 113 138" fill="none" stroke="#714565" stroke-width="4.6"/>
+   <path fill="#b8697f" d="M94 130Q100 127 106 130 104 137 100 137 96 136 94 130"/>
+   <g transform="translate(128 58) rotate(14 19 19) scale(.38)"><use href="#star" color="#ffdb54" stroke="#e9a447" stroke-width="7"/></g>
+  </g>
+  <path id="paw" d="M0 7C-1-11 30-21 34 3 37 25 3 31 0 7" fill="url(#fur)" stroke="#a9759b" stroke-width="4"/>
+  <g id="crescent">
+   <path d="M139 47C32 25-20 162 62 230 136 292 256 254 263 174Q262 165 252 173C161 249 50 107 141 58Q151 50 139 47" fill="#f2a251" stroke="#f2a251" stroke-width="5"/>
+   <path d="M139 44C34 22-18 154 63 223 136 285 252 244 263 173Q265 162 253 170C164 243 42 113 140 54Q150 47 139 44" fill="url(#gold)" stroke="#fff4b3" stroke-width="5"/>
+   <path d="M47 104Q62 69 97 61M41 126L41 131" fill="none" stroke="#fffeed" stroke-width="9"/>
+   <circle fill="#ffbd50" cx="64" cy="173" r="10"/><circle fill="#ffbf52" cx="85" cy="192" r="5"/>
+   <use href="#glow" x="83" y="145" color="#fffce4"/>
+  </g>
+  <g id="rainbow">
+   <path fill="#fff7eb" stroke="#fff7eb" stroke-width="10" d="M-40-25Q60-186 390-225V-125Q160-103 40 25Z"/>
+   <path fill="#ff97aa" d="M-40-25Q60-186 390-225V-205Q80-169-24-15Z"/>
+   <path fill="#ffce7e" d="M-24-15Q80-169 390-205V-185Q100-153-8-5Z"/>
+   <path fill="#fff595" d="M-8-5Q100-153 390-185V-165Q120-136 8 5Z"/>
+   <path fill="#84e6d3" d="M8 5Q120-136 390-165V-145Q140-119 24 15Z"/>
+   <path fill="#89d5ff" d="M24 15Q140-119 390-145V-125Q160-103 40 25Z"/>
+  </g>
+ </defs>
+</svg>
+<div id="sky" aria-hidden="true">
+ <div id="lights"></div>
+ <svg class="chimes" viewBox="0 0 220 230">
+  <g stroke="#fff8df" stroke-width="2.7" opacity=".78">
+   <path d="M45 0V139M122 0V71M189 0V35"/>
+   <circle cx="45" cy="72" r="4" fill="white"/><circle cx="122" cy="34" r="3" fill="white"/>
+  </g>
+  <g stroke="#fff3c8" stroke-width="5">
+   <use href="#star" transform="translate(14 126) scale(.62)" color="#ffdc6d"/>
+   <use href="#star" transform="translate(100 63) scale(.44)" color="#ffa6bf"/>
+   <use href="#star" transform="translate(173 30) scale(.32)" color="#99f3ea"/>
+  </g>
+ </svg>
+ <svg class="wisp" viewBox="0 0 236 94"><use href="#cloudlet"/></svg>
+ <svg class="wisp low" viewBox="0 0 236 94"><use href="#cloudlet"/></svg>
+ <svg class="moon" viewBox="0 0 310 295">
+  <g class="float">
+   <use href="#bunny" transform="translate(80 12) rotate(12 100 122)"/>
+   <use href="#crescent"/>
+   <use href="#paw" transform="translate(122 165) rotate(23)"/>
+   <use href="#paw" transform="translate(204 190) rotate(-10)"/>
+   <use href="#cloudlet" transform="translate(89 217) scale(.88 .77)"/>
+   <use href="#glow" transform="translate(14 195) scale(.68)" color="white"/>
+   <use href="#glow" transform="translate(263 95) scale(.89)" color="#fff9ce"/>
+  </g>
+ </svg>
+ <svg class="comet" viewBox="0 0 390 365">
+  <g class="drift">
+   <g fill="none" opacity=".8" transform="translate(118 235) rotate(-9)"><use href="#rainbow"/></g>
+   <path d="M99 113Q151 47 250 7" fill="none" stroke="#fff7ef" stroke-width="4" stroke-dasharray="3 16"/>
+   <use href="#glow" color="#fffacc" transform="translate(72 110) scale(.84)"/>
+   <use href="#glow" color="#fff" transform="translate(235 217) scale(.89)"/>
+   <use href="#smile" transform="translate(31 157) rotate(-14 81 81) scale(1.63)"/>
+  </g>
+ </svg>
+ <svg class="cloudbank" viewBox="0 0 1200 300" preserveAspectRatio="none">
+  <path fill="#fce7f8" opacity=".62" d="M0 10Q80-2 100 72 170 42 226 121 307 103 380 226 Q472 189 554 252 Q692 195 800 226 Q850 101 966 145 993 62 1096 76 1120 2 1200 2V301H0Z"/>
+  <path fill="#fff2f4" d="M0 82Q91 51 135 145 227 97 286 203 341 138 448 271H752Q832 168 890 198 938 118 1010 147 1040 68 1120 96 1151 54 1200 74V301H0Z"/>
+  <path fill="#eadcfb" d="M0 123Q85 91 123 174 222 139 256 230 338 173 402 251Q467 216 520 270L700 276Q765 206 834 239 934 145 991 210 1050 137 1102 164 1140 105 1200 115V301H0Z"/>
+  <path fill="url(#cloud)" d="M0 177Q53 153 89 205 194 180 216 262 284 215 358 270 411 228 486 275 605 225 716 284 766 236 827 266 895 204 952 254 990 183 1062 213 1115 141 1200 181V302H0Z"/>
+ </svg>
+</div>
+<main>
+ <header>
+  <h1 aria-label="ごきげん ななめ">
+   <svg viewBox="0 0 503 62" fill="none" aria-hidden="true">
+    <defs>
+     <g id="first">
+      <path d="M44 18Q56 15 72 18 M44 34C36 50 58 49 76 46 M75 8L78 13 M86 6L89 11"/>
+      <path d="M107 20Q124 21 141 16 M106 32Q127 33 145 27 M121 10Q128 26 137 38 M110 42Q109 51 134 49"/>
+      <path d="M168 14Q163 31 168 46L172 39 M182 24Q196 25 210 22 M199 11C199 32 204 42 190 50 M208 9L210 14 M218 7L220 12"/>
+      <path d="M252 11Q242 28 233 47C244 25 257 25 256 40S271 51 277 36"/>
+     </g>
+     <g id="na">
+      <path d="M2 20L21 18 M14 10Q11 28 3 39 M30 19L40 24 M28 29L29 42C30 55 9 51 15 43 20 36 34 40 40 46"/>
+     </g>
+     <g id="last">
+      <use href="#na" x="300"/><use href="#na" x="359"/>
+      <path d="M422 15Q425 34 438 45 M448 10C446 23 434 52 423 47S420 21 439 20C462 17 468 44 448 49"/>
+     </g>
+    </defs>
+    <g stroke-width="17" stroke="#6455b1"><use href="#first"/><use href="#last"/></g>
+    <g stroke-width="9.5"><use href="#first" stroke="#fff"/><use href="#last" stroke="#fff19a"/></g>
+    <use href="#glow" transform="translate(0 18) scale(.61)" color="#fff9c1"/>
+    <use href="#glow" transform="translate(478 18) scale(.61)" color="#fff9c1"/>
+   </svg>
+  </h1>
+  <div id="progress" aria-hidden="true"></div>
+ </header>
+ <section id="play" aria-label="ごきげん ななめ">
+  <div id="frame">
+   <svg id="surface" viewBox="0 0 600 600" aria-hidden="true">
+    <rect x="10" y="10" width="580" height="580" rx="36" stroke="#eeeafb" stroke-width="3" fill="none"/>
+    <g id="grid"></g>
+    <g id="marks"></g>
+    <g id="clues"></g>
+   </svg>
+   <div id="board" role="group" aria-label="マス"></div>
+  </div>
+  <div id="prize" hidden>
+   <svg viewBox="0 0 540 540" role="img" aria-label="ぜんぶ できた">
+    <defs>
+     <radialGradient id="sun">
+      <stop offset=".28" stop-color="#fffde9"/><stop offset="1" stop-color="#fff7c5" stop-opacity="0"/>
+     </radialGradient>
+    </defs>
+    <circle cx="270" cy="270" r="300" fill="url(#sun)"/>
+    <use href="#cloudlet" transform="translate(10 303) scale(2.2 2)"/>
+    <use href="#bunny" transform="translate(118 14) scale(1.52)"/>
+    <use href="#smile" transform="translate(148 228) scale(2.44)"/>
+    <use href="#paw" transform="translate(135 313) rotate(10) scale(1.65)"/>
+    <use href="#paw" transform="translate(347 319) rotate(-12) scale(1.65)"/>
+    <g stroke="#fff8cf" stroke-width="5">
+     <use href="#star" color="#ffd168" transform="translate(13 163) rotate(-14 50 50) scale(.95)"/>
+     <use href="#star" color="#ffd168" transform="translate(442 169) rotate(18 50 50) scale(.88)"/>
+    </g>
+    <g color="#fff">
+     <use href="#glow" x="79" y="79"/><use href="#glow" x="408" y="68"/>
+     <use href="#glow" x="100" y="265"/><use href="#glow" x="414" y="271"/>
+    </g>
+   </svg>
+  </div>
+ </section>
+ <nav aria-label="そうさ">
+  <button class="tool" id="undo" aria-label="ひとつ もどす">
+   <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="7" aria-hidden="true">
+    <path d="M21 8L7 21 21 34M10 21H34A13 13 0 0 1 34 47H23"/>
+   </svg>
+  </button>
+  <button id="check" aria-label="できた">
+   <svg viewBox="0 0 110 110" aria-hidden="true"><use href="#star" x="5" y="5"/></svg>
+  </button>
+  <button class="tool" id="reset" aria-label="この もんだいを やりなおす">
+   <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="6.7" aria-hidden="true">
+    <path d="M46 20A19 19 0 1 0 46 36M46 7V21H32"/>
+   </svg>
+  </button>
+  <button class="tool" id="again" aria-label="もういちど" hidden>
+   <svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="6.7" aria-hidden="true">
+    <path d="M46 20A19 19 0 1 0 46 36M46 7V21H32"/>
+   </svg>
+  </button>
+ </nav>
+</main>
+<div id="shower" aria-hidden="true"></div>
+<template id="finger">
+ <svg id="hint" viewBox="0 0 80 92" aria-hidden="true">
+  <path d="M19 57L8 19C5 7 20 1 24 14L33 41C31 29 45 27 48 36 48 28 60 28 63 37 68 32 76 38 76 52L74 64Q74 75 64 80L46 86Q37 90 29 83L5 64C-3 57 5 45 13 52Z" stroke="#a57365" fill="#ffdfb5" stroke-width="4"/>
+ </svg>
+</template>
+<script>
+'use strict';
+const PROBLEMS = [
+  {"w":3,"h":3,"points":{
+    "0,0":1, "1,0":1, "2,0":0, "3,0":1,
+    "0,1":0, "1,1":2, "2,1":4, "3,1":0,
+    "0,2":1, "1,2":3, "2,2":1, "3,2":1,
+    "0,3":1, "1,3":0, "2,3":1, "3,3":1
+  },"solution":[[0,0,1],[1,1,0],[1,0,0]]},
+  {"w":4,"h":4,"points":{
+    "0,0":0, "1,0":2, "2,0":1, "3,0":0, "4,0":1,
+    "0,1":1, "1,1":2, "2,1":1, "3,1":3, "4,1":1,
+    "0,2":1, "1,2":1, "2,2":4, "3,2":1, "4,2":1,
+    "0,3":1, "1,3":3, "2,3":1, "3,3":2, "4,3":1,
+    "0,4":1, "1,4":0, "2,4":1, "3,4":2, "4,4":0
+  },"solution":[[1,0,0,1],[1,0,1,1],[1,1,0,1],[1,0,0,1]]},
+  {"w":4,"h":4,"points":{
+    "0,0":1, "1,0":1, "4,0":1,
+    "0,1":0, "2,1":1, "3,1":4, "4,1":0,
+    "0,2":1, "1,2":1, "2,2":3, "3,2":1, "4,2":2,
+    "2,3":2, "3,3":2, "4,3":1,
+    "0,4":0, "4,4":0
+  },"solution":[[0,0,0,1],[1,0,1,0],[1,1,1,1],[0,1,1,1]]},
+  {"w":5,"h":5,"points":{
+    "0,0":0, "2,0":0, "3,0":2, "4,0":0,
+    "0,1":1, "1,1":1, "3,1":1, "5,1":0,
+    "0,2":2, "1,2":1, "4,2":1, "5,2":2,
+    "0,3":1, "1,3":3, "4,3":2, "5,3":0,
+    "0,4":0, "2,4":4, "4,4":2, "5,4":1,
+    "1,5":1, "2,5":0, "3,5":1, "5,5":1
+  },"solution":[[1,0,1,0,1],[1,1,1,1,0],[0,1,1,1,1],[0,0,1,0,0],[1,1,0,0,0]]},
+  {"w":5,"h":5,"points":{
+    "2,0":2, "5,0":1,
+    "0,1":1, "3,1":4, "4,1":1,
+    "2,2":2, "4,2":2,
+    "0,3":1, "1,3":3, "4,3":2,
+    "0,4":1, "1,4":2, "2,4":1, "5,4":0,
+    "1,5":1, "2,5":2, "3,5":1, "5,5":1
+  },"solution":[[0,1,0,1,1],[0,1,1,0,1],[0,1,1,0,1],[0,0,0,0,1],[0,0,1,1,0]]},
+  {"w":6,"h":6,"points":{
+    "4,0":2, "5,0":1,
+    "0,1":0, "1,1":2, "2,1":2, "3,1":3,
+    "0,2":2, "3,2":2, "4,2":1, "6,2":1,
+    "0,3":0, "1,3":2, "2,3":4, "3,3":2,
+    "1,4":1, "2,4":2, "3,4":2, "5,4":3,
+    "0,5":1, "1,5":3, "2,5":1, "5,5":2,
+    "1,6":1, "4,6":2, "6,6":0
+  },"solution":[[0,0,0,1,0,0],[1,1,1,1,0,1],[0,0,1,1,1,1],[1,1,0,0,0,1],[0,1,0,0,0,0],[0,0,0,0,1,1]]}
+];
+
+const $ = id => document.getElementById(id);
+const board = $('board');
+const steps = $('progress');
+const frame = $('frame');
+const svgNS = 'http://www.w3.org/2000/svg';
+function svg(parent, tag, attrs) {
+  const node = document.createElementNS(svgNS,tag);
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name,value);
+  parent.append(node);
+  return node;
+}
+function icon(parent, shape, color) {
+  const size = shape === 'glow' ? 40 : 100;
+  const s = svg(parent, 'svg', {viewBox:'0 0 '+size+' '+size});
+  if (color) s.style.color = color;
+  svg(s,'use',{href:'#'+shape});
+  return s;
+}
+
+// A fixed sky keeps the decorations clear of the play area.
+for (const [x,y,r] of [
+  [5,37,2.6],[14,21,1.5],[23,12,3],[28,28,1.8],[3,56,1.6],[20,64,3.9],
+  [12,73,1.6],[24,81,2.4],[29,69,1.3],[75,12,2.4],[84,8,1.5],[77,29,1.5],
+  [76,60,3.1],[93,52,2],[87,70,3.4],[96,66,1.6],[78,77,1.8],[68,89,2.1]
+]) {
+  const spark = icon($('lights'),'glow', r > 3 ? '#fff6b7' : '#fff');
+  Object.assign(spark.style,{left:x+'%',top:y+'%',width:r+'vmin',animationDelay:-(x%7)+'s'});
+}
+for (let k=0;k<58;k++) {
+  const x=(37*k+2)%101, y=(13*k*k+17*k+9)%84;
+  if (y<19 && (x<17 || (x>28 && x<72))) continue;
+  const dot = svg($('lights'),'svg',{viewBox:'0 0 10 10'});
+  svg(dot,'circle',{cx:5,cy:5,r:4.5,fill:'#fffefa'});
+  Object.assign(dot.style,{left:x+'%',top:y+'%',
+    width:(.32+.16*(k%4))+'vmin',animationDelay:-(k%8)+'s'});
+}
+PROBLEMS.forEach(()=>icon(steps,'star'));
+
+const pips = [
+  [], [[0,0]], [[-.36,0],[.36,0]],
+  [[0,-.39],[-.38,.27],[.38,.27]],
+  [[-.34,-.34],[.34,-.34],[-.34,.34],[.34,.34]]
+];
+let index = 0, answered = false, correct = false;
+let cells, vertices, moves, lines;
+let helped = false;
+const filled = () => cells.filter(d=>d!==-1).length;
+const key = (x,y) => x + ',' + y;
+
+function start(i) {
+  index = i;
+  const {w,h,points} = PROBLEMS[i];
+  cells = Array(w*h).fill(-1);
+  moves = [];
+  vertices = new Map();
+  lines = [];
+  answered = correct = false;
+  frame.className = '';
+  board.replaceChildren();
+  for (const id of ['grid','marks','clues']) $(id).replaceChildren();
+  const margin = [0,0,0,57,50,46,43][w];
+  const pitch = (600 - 2*margin)/w;
+  const pos = k => margin + pitch*k;
+  const r = [0,0,0,30,27,25,23][w];
+  board.style.setProperty('--n',w);
+  board.style.inset = margin/6+'%';
+
+  svg($('grid'),'rect',{x:margin,y:margin,width:pitch*w,height:pitch*h,rx:6});
+  for (let k=1;k<w;k++) {
+    svg($('grid'),'path',{d:'M'+pos(k)+' '+margin+'V'+pos(h)+'M'+margin+' '+pos(k)+'H'+pos(w)});
+  }
+  for (let y=0;y<=h;y++) for (let x=0;x<=w;x++) {
+    const id=key(x,y), n=points[id];
+    const group=svg($('clues'),'g',{transform:'translate('+pos(x)+' '+pos(y)+')','data-point':id});
+    const dots=[];
+    if (n!==undefined) {
+      if (n>0) svg(group,'circle',{r,cy:3.5,class:'seat'});
+      svg(group,'circle',{r:n ? r : r*.48,class:'rim'});
+      const dotRadius = r * (n===1 ? .31 : n===2 ? .25 : .225);
+      for (const [dx,dy] of pips[n]) {
+        dots.push(svg(group,'circle',{cx:dx*r,cy:dy*r,r:dotRadius,class:'pip'}));
+      }
+    }
+    vertices.set(id,{n,group,dots,adj:[]});
+  }
+  cells.forEach((_,i) => {
+    const x=i%w,y=Math.floor(i/w);
+    const a=pos(x),b=pos(y),c=pos(x+1),d=pos(y+1);
+    const button=document.createElement('button');
+    button.className='cell';
+    button.dataset.x=x;
+    button.dataset.y=y;
+    button.addEventListener('click',()=>{
+      if (correct) return;
+      helped = true;
+      $('hint')?.remove();
+      edit(i);
+    });
+    const path=svg($('marks'),'path',{class:'strand'});
+    const tile=svg($('marks'),'rect',{x:a+4,y:b+4,width:pitch-8,height:pitch-8,rx:12,fill:'none'});
+    lines.push({button,path,tile,
+      endpoints:[[key(x,y),key(x+1,y+1)],[key(x+1,y),key(x,y+1)]],
+      strokes:['M'+a+' '+b+'L'+c+' '+d,'M'+a+' '+d+'L'+c+' '+b]});
+    board.append(button);
+  });
+  if (!helped && i===0) board.firstChild.append($('finger').content.cloneNode(true));
+  render();
+}
+
+// Removing an edge leaves a path between its ends exactly when it belongs to a loop.
+function inLoop(i) {
+  const [start,end] = lines[i].endpoints[cells[i]];
+  const seen = new Set([start]);
+  for (const p of seen) {
+    for (const [edge,next] of vertices.get(p).adj) {
+      if (edge === i) continue;
+      if (next === end) return true;
+      seen.add(next);
+    }
+  }
+  return false;
+}
+
+function render(changed=-1) {
+  for (const v of vertices.values()) {
+    v.adj.length = 0;
+    v.open = 0;
+  }
+  const {w} = PROBLEMS[index];
+  cells.forEach((d,i)=>{
+    const {endpoints,button,path,strokes,tile} = lines[i];
+    if (d===-1) {
+      for (const ends of endpoints) for (const p of ends) vertices.get(p).open++;
+      path.removeAttribute('d');
+    } else {
+      const [a,b] = endpoints[d];
+      vertices.get(a).adj.push([i,b]);
+      vertices.get(b).adj.push([i,a]);
+      path.setAttribute('d',strokes[d]);
+    }
+    path.setAttribute('class','strand'+(i===changed && d!==-1 ? ' draw' : ''));
+    tile.classList.toggle('empty',d===-1);
+    button.dataset.value=d;
+    button.setAttribute('aria-label',(Math.floor(i/w)+1)+'ぎょう '+(i%w+1)+'れつ '+['から','みぎさがり','みぎあがり'][d+1]);
+  });
+
+  let valid = filled()===cells.length;
+  for (const {n,adj,open,group,dots} of vertices.values()) {
+    if (n===undefined) continue;
+    if (adj.length!==n) valid = false;
+    const enough = adj.length===n && (n>0 || open===0);
+    const status = adj.length>n ? 'over' : enough ? 'match' : answered && adj.length+open<n ? 'short' : '';
+    group.setAttribute('class','clue '+status+(n===0 ? ' zero' : ''));
+    dots.forEach((dot,k)=>dot.classList.toggle('on',k<adj.length));
+  }
+  // Test the player's board, independently of the stored solution.
+  if (answered) cells.forEach((d,i)=>{
+    if (d!==-1 && inLoop(i)) {
+      lines[i].path.classList.add('loop');
+      valid = false;
+    }
+  });
+  correct = answered && valid;
+  for (const {button} of lines) button.disabled=correct;
+  $('undo').disabled=correct || !moves.length;
+  $('reset').disabled=correct || !filled();
+  $('check').disabled=correct;
+  $('check').classList.toggle('ready',!answered && filled()===cells.length);
+  [...steps.children].forEach((s,k)=>{
+    s.setAttribute('class',k<index || (k===index && correct) ? 'earned' : k===index ? 'current' : '');
+  });
+}
+
+function edit(action) {
+  if (correct) return;
+  if (action==='undo') {
+    if (!moves.length) return;
+    cells=moves.pop();
+  } else {
+    moves.push(cells.slice());
+    if (action==='reset') cells.fill(-1);
+    else cells[action]=cells[action]===1 ? -1 : cells[action]+1;
+  }
+  answered=false;
+  frame.className='';
+  render(action);
+}
+$('undo').onclick=()=>edit('undo');
+$('reset').onclick=()=>edit('reset');
+$('check').onclick=()=>{
+  if (correct) return;
+  answered=true;
+  frame.className='';
+  render();
+  if (!correct) {
+    void frame.offsetWidth;
+    frame.className='retry';
+    return;
+  }
+  frame.className='won';
+  setTimeout(()=>{
+    if (index+1<PROBLEMS.length) start(index+1);
+    else celebrate();
+  },1050);
+};
+
+function showPrize(on) {
+  frame.hidden=on;
+  $('prize').hidden=!on;
+  $('again').hidden=!on;
+  for (const id of ['undo','check','reset']) $(id).hidden=on;
+}
+function celebrate() {
+  showPrize(true);
+  const colors=['#ffe468','#ff96b0','#fff','#6aead4','#b29cf7'];
+  for (let k=0;k<40;k++) {
+    const s=icon($('shower'),k%3 ? 'star' : 'glow',colors[k%colors.length]);
+    Object.assign(s.style,{left:((k*37)%100-4)+'%',width:(2.2+k%4)+'vmin',
+        animationDelay:(k%11)*.16+'s',animationDuration:(2.3+k%4*.35)+'s'});
+    s.addEventListener('animationend',()=>s.remove(),{once:true});
+  }
+}
+$('again').onclick=()=>{
+  $('shower').replaceChildren();
+  showPrize(false);
+  start(0);
+};
+
+start(0);
+window.__MOCK__ = {
+  id:'gokigen', problems:PROBLEMS,
+  state:()=>({answered, correct, index, filled:filled(), total:cells.length})
+};
+</script>
+</body>
+</html>
