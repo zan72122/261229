@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 540" width="960" height="540">
+  <title>丘の駅に向かう赤い汽車</title>
+  <defs>
+    <g id="wheel">
+      <circle r="15" fill="#103E41"/>
+      <circle r="6" fill="#FFCE59"/>
+    </g>
+    <g id="car">
+      <use xlink:href="#wheel" x="28" y="-15"/>
+      <use xlink:href="#wheel" x="102" y="-15"/>
+      <rect width="130" height="62" y="-83" rx="8" fill="#F15040"/>
+      <rect x="-4" y="-90" width="138" height="13" rx="6.5" fill="#103E41"/>
+      <g fill="#F1F7B2">
+        <rect x="12" y="-69" width="29" height="27" rx="5"/>
+        <rect x="50" y="-69" width="29" height="27" rx="5"/>
+        <rect x="88" y="-69" width="29" height="27" rx="5"/>
+      </g>
+      <path fill="#FFCE59" d="M0 -34H130V-28H0Z"/>
+    </g>
+  </defs>
+  <rect width="960" height="540" fill="#A9E9D5"/>
+  <path fill="#F1F7B2" d="M-8 95V63Q0 53 20 60C35 22 88 27 98 64Q128 56 140 79H160A8 8 0 0 1 160 95Z"/>
+  <path fill="#83D36A" d="M0 132Q109 132 225 217L472 200Q569 112 742 146Q817 162 881 121Q924 93 960 96V372H0Z"/>
+  <path fill="#39AD69" d="M0 160Q87 155 169 225H616Q792 134 960 147V332H0Z"/>
+
+  <!-- 小さな駅舎と時計 -->
+  <path fill="#167551" d="M683 193Q682 157 711 150L729 193ZM867 187C880 111 908 94 918 134Q924 78 960 72V198Z"/>
+  <path fill="#FFCE59" d="M705 127H908V198H705Z"/>
+  <path fill="#103E41" d="M685 133Q677 133 682 124L711 87Q715 82 723 82H895Q901 82 906 89L930 124Q935 133 927 133Z"/>
+  <path fill="#F1F7B2" d="M745 118L797 65L847 118V197H745Z"/>
+  <path fill="#167551" d="M730 120Q724 120 729 113L789 54Q797 47 805 54L865 113Q870 120 864 120H846L797 73L748 120Z"/>
+  <circle cx="797" cy="109" r="17" fill="#103E41"/>
+  <path fill="none" stroke="#F1F7B2" stroke-width="4" stroke-linecap="round" d="M797 98V109L805 113"/>
+  <path fill="#167551" d="M776 193V156Q776 136 797 136Q818 136 818 156V193ZM715 146H736V170H715ZM857 145H874V169H857ZM881 145H898V169H881Z"/>
+  <path fill="#103E41" d="M779 189V158Q779 143 797 143Q815 143 815 158V189Z"/>
+
+  <!-- 築堤の上の線路 -->
+  <path fill="#167551" d="M0 224L660 190H960V444H0Z"/>
+  <path fill="#103E41" d="M0 224L660 189.4H960V198H660L0 233Z"/>
+  <path fill="#39AD69" d="M0 244L660 209H960V252Q853 236 745 248Q536 272 366 318L0 335Z"/>
+
+  <!-- 汽車 -->
+  <g transform="translate(26 223.5) rotate(-3)">
+    <path fill="#103E41" d="M227 -37H509V-27H227Z"/>
+    <use xlink:href="#car" x="136"/>
+    <use xlink:href="#car" x="282"/>
+    <path fill="#103E41" d="M451 -61H613L640 -9H600L588 -23H451Z"/>
+    <path fill="#103E41" d="M529 -63V-83A14 14 0 0 1 557 -83V-63ZM579 -63L573 -100H611L605 -63Z"/>
+    <rect x="567" y="-111" width="50" height="14" rx="6" fill="#103E41"/>
+    <path fill="#F15040" d="M428 -111H513V-80H595Q623 -80 623 -51V-28H428Z"/>
+    <rect x="417" y="-121" width="105" height="17" rx="8" fill="#103E41"/>
+    <rect x="445" y="-94" width="49" height="39" rx="7" fill="#F1F7B2"/>
+    <path fill="#FFCE59" d="M584 -80H595V-31H584ZM428 -42H513V-35H428Z"/>
+    <path fill="#103E41" d="M617 -71Q628 -71 628 -61V-35Q628 -27 618 -27H612V-71Z"/>
+    <circle fill="#FFCE59" cx="625" cy="-65" r="10"/>
+    <rect x="418" y="-31" width="213" height="10" rx="4" fill="#103E41"/>
+    <g fill="#103E41">
+      <circle cx="463" cy="-24" r="24"/>
+      <circle cx="524" cy="-24" r="24"/>
+    </g>
+    <g fill="#FFCE59">
+      <circle cx="463" cy="-24" r="12"/>
+      <circle cx="524" cy="-24" r="12"/>
+      <rect x="463" y="-28" width="61" height="8"/>
+    </g>
+    <use xlink:href="#wheel" x="588" y="-15"/>
+  </g>
+  <path transform="translate(26 -3)" fill="#F1F7B2" d="M579 74C565 76 558 68 556 56Q527 62 516 45C479 57 463 38 470 24C478 7 516 8 529 21Q563 13 572 40C598 40 603 69 579 74ZM433 39C414 39 408 18 429 17C451 14 458 39 433 39Z"/>
+
+  <!-- 線路を回り込む丘 -->
+  <path fill="#167551" d="M0 276C248 267 279 347 487 282Q720 211 960 233V451H0Z"/>
+  <path fill="#83D36A" d="M0 297Q118 260 304 366L482 441H0Z"/>
+  <path fill="#39AD69" d="M0 320C177 316 369 425 607 366Q882 287 960 275V460H0Z"/>
+  <path fill="#167551" d="M0 405Q157 324 350 385Q547 439 769 392Q887 363 960 316V455H0Z"/>
+  <path fill="#103E41" d="M0 409V337Q26 327 47 349Q55 332 80 336L113 389V409ZM690 413Q690 356 754 363Q766 311 816 324Q823 268 892 289Q904 262 960 259V423Z"/>
+  <path fill="#167551" d="M740 412Q751 355 817 370Q849 311 913 337Q920 309 960 311V420Z"/>
+  <path fill="#83D36A" d="M145 413Q276 353 569 386Q704 399 826 381Q897 362 960 367V540H145Z"/>
+
+  <!-- 踏切 -->
+  <path fill="#103E41" d="M83 223H102V412H83Z"/>
+  <path fill="#FFCE59" d="M83 309L102 319V342L83 332ZM83 354L102 364V387L83 377Z"/>
+  <g transform="translate(92 234)">
+    <g transform="rotate(-32)">
+      <rect x="-61" y="-10" width="122" height="20" rx="3" fill="#FFCE59"/>
+      <path fill="#103E41" d="M-46 -10H-26V10H-46ZM26 -10H46V10H26Z"/>
+    </g>
+    <g transform="rotate(32)">
+      <rect x="-61" y="-10" width="122" height="20" rx="3" fill="#FFCE59"/>
+      <path fill="#103E41" d="M-46 -10H-26V10H-46ZM26 -10H46V10H26Z"/>
+    </g>
+    <rect x="-46" y="44" width="92" height="40" rx="20" fill="#103E41"/>
+    <circle cx="-24" cy="64" r="13" fill="#F15040"/>
+    <circle cx="24" cy="64" r="13" fill="#167551"/>
+  </g>
+  <g transform="translate(92 360) rotate(-5)">
+    <rect width="211" y="-9" height="18" rx="5" fill="#FFCE59"/>
+    <path fill="#103E41" d="M34 -9H60L51 9H25ZM88 -9H114L105 9H79ZM142 -9H168L159 9H133ZM196 -9H206Q211 -9 211 -4V4Q211 9 206 9H187Z"/>
+  </g>
+  <rect x="71" y="340" width="43" height="73" rx="8" fill="#103E41"/>
+  <circle cx="92" cy="360" r="11" fill="#FFCE59"/>
+
+  <!-- 線路脇の草地 -->
+  <path fill="#F1F7B2" d="M0 402Q171 392 331 410C604 439 726 386 960 398V540H0Z"/>
+  <g fill="#39AD69">
+    <path d="M130 409Q109 403 109 379Q128 378 139 399Q135 384 152 373Q164 380 151 400Q170 383 189 390Q178 414 130 409ZM56 431Q32 432 26 414Q46 413 56 431Q55 414 73 409Q77 425 56 431Z"/>
+    <path d="M803 419Q781 415 761 387Q793 387 797 403Q778 373 792 351Q813 370 810 400Q816 358 838 355Q846 381 825 401Q850 382 870 392Q849 423 803 419Z"/>
+  </g>
+  <path fill="#83D36A" d="M889 429Q867 428 862 411Q882 411 889 429Q892 409 911 408Q911 426 889 429Z"/>
+</svg>
