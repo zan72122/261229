@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  * { margin:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#FFE8AD }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs>
+    <g id="puff">
+      <path d="M-67 2 Q-70-24 -45-24 C-41-52 0-60 13-34 Q42-44 46-19 Q68-20 68 2Z"/>
+    </g>
+    <g id="berry">
+      <path fill="#FF384C" d="M0-17C22-30 38-6 12 19Q0 31-12 19C-38-6-22-30 0-17"/>
+      <ellipse fill="#FFDA7D" cx="-10" cy="-4" rx="2" ry="3.8"/>
+      <ellipse fill="#FFDA7D" cx="10" cy="-4" rx="2" ry="3.8"/>
+      <ellipse fill="#FFDA7D" cx="0" cy="8" rx="2" ry="3.8"/>
+      <path fill="#179765" d="M-3-18Q-13-29-23-15L-10-13Q-17-3-5-8L1-12Q12-4 15-7L11-14Q29-12 21-19Q16-26 4-19L9-28Q5-34 1-31Z"/>
+    </g>
+    <g id="daisy">
+      <g transform="translate(0 0) rotate(0) scale(1 1)">
+        <ellipse fill="#FFF8D7" cx="0" cy="-15" rx="11" ry="14"/>
+      </g>
+      <g transform="translate(0 0) rotate(72) scale(1 1)">
+        <ellipse fill="#FFF8D7" cx="0" cy="-15" rx="11" ry="14"/>
+      </g>
+      <g transform="translate(0 0) rotate(144) scale(1 1)">
+        <ellipse fill="#FFF8D7" cx="0" cy="-15" rx="11" ry="14"/>
+      </g>
+      <g transform="translate(0 0) rotate(216) scale(1 1)">
+        <ellipse fill="#FFF8D7" cx="0" cy="-15" rx="11" ry="14"/>
+      </g>
+      <g transform="translate(0 0) rotate(288) scale(1 1)">
+        <ellipse fill="#FFF8D7" cx="0" cy="-15" rx="11" ry="14"/>
+      </g>
+      <circle fill="#FFB51D" cx="0" cy="0" r="11"/>
+    </g>
+    <g id="sweet">
+      <path fill="#CE6539" d="M-44-33H44L34 12Q32 21 21 21H-21Q-32 21-34 12Z"/>
+      <rect fill="#F6AB4A" x="-54" y="-53" width="108" height="55" rx="23"/>
+      <path fill="#32B9B2" d="M-53-25H53L41 27Q40 35 30 35H-30Q-40 35-41 27Z"/>
+      <path fill="#168F98" d="M-32-17H-21L-16 27H-26ZM-5-17H5V27H-5ZM32-17H21L16 27H26Z"/>
+      <rect fill="#75DCCE" x="-57" y="-31" width="114" height="17" rx="8"/>
+      <path fill="#FFFDF0" d="M-59-38Q-60-53-46-58Q-51-72-28-78Q-30-96 2-96Q29-98 34-79Q56-78 51-57Q69-48 56-33Q43-21 28-34Q14-19 0-32Q-14-20-29-33Q-47-17-59-38"/>
+      <g transform="translate(-34 -55) rotate(-32) scale(1 1)">
+        <rect fill="#FF6B7D" x="-3" y="-6" width="6" height="12" rx="3"/>
+      </g>
+      <g transform="translate(28 -62) rotate(35) scale(1 1)">
+        <rect fill="#FA8E24" x="-3" y="-6" width="6" height="12" rx="3"/>
+      </g>
+      <g transform="translate(12 -45) rotate(-34) scale(1 1)">
+        <rect fill="#FF9391" x="-3" y="-6" width="6" height="12" rx="3"/>
+      </g>
+      <g transform="translate(-9 -68) rotate(16) scale(1 1)">
+        <rect fill="#FFB914" x="-3" y="-6" width="6" height="12" rx="3"/>
+      </g>
+      <use href="#berry" transform="translate(0 -98) rotate(10) scale(0.98 0.98)"/>
+    </g>
+  </defs>
+  <rect fill="#A6EAF8" x="0" y="0" width="960" height="540" rx="0"/>
+  <g id="clouds">
+    <use href="#puff" transform="translate(38 83) rotate(0) scale(1.16 1.16)" fill="#EEFEFF"/>
+    <use href="#puff" transform="translate(260 56) rotate(0) scale(0.75 0.75)" fill="#EEFEFF"/>
+    <use href="#puff" transform="translate(409 163) rotate(0) scale(1.5 1.5)" fill="#EEFEFF"/>
+  </g>
+  <path fill="#68CFB6" d="M0 240Q59 154 168 214Q298 112 397 210H960V437H0Z"/>
+  <path fill="#32B77A" d="M0 267Q57 233 114 279Q182 197 251 248Q281 209 371 252V386H0Z"/>
+  <path fill="#A2DF6E" d="M0 340Q190 317 379 350V540H0Z"/>
+  <path fill="#FFDA8D" d="M0 393Q126 364 358 387V520Q215 483 0 523Z"/>
+  <g transform="translate(32 368) rotate(0) scale(0.73 0.73)">
+    <path fill="#49B652" d="M-22 0 Q-42-33-8-11 Q-16-61 5-13 Q43-45 21 0Z"/>
+    <use href="#daisy" transform="translate(0 -29) rotate(0) scale(0.74 0.74)"/>
+  </g>
+  <g transform="translate(64 351) rotate(0) scale(0.4 0.4)">
+    <path fill="#49B652" d="M-22 0 Q-42-33-8-11 Q-16-61 5-13 Q43-45 21 0Z"/>
+    <use href="#daisy" transform="translate(0 -29) rotate(0) scale(0.74 0.74)"/>
+  </g>
+  <g transform="translate(287 366) rotate(0) scale(0.56 0.56)">
+    <path fill="#49B652" d="M-22 0 Q-42-33-8-11 Q-16-61 5-13 Q43-45 21 0Z"/>
+    <use href="#daisy" transform="translate(0 -29) rotate(0) scale(0.74 0.74)"/>
+  </g>
+  <g transform="translate(264 497) rotate(0) scale(0.7 0.7)">
+    <path fill="#49B652" d="M-22 0 Q-42-33-8-11 Q-16-61 5-13 Q43-45 21 0Z"/>
+    <use href="#daisy" transform="translate(0 -29) rotate(0) scale(0.74 0.74)"/>
+  </g>
+  <g transform="translate(57 502) rotate(0) scale(0.56 0.56)">
+    <path fill="#49B652" d="M-22 0 Q-42-33-8-11 Q-16-61 5-13 Q43-45 21 0Z"/>
+    <use href="#daisy" transform="translate(0 -29) rotate(0) scale(0.74 0.74)"/>
+  </g>
+  <g transform="translate(14 516) rotate(0) scale(0.42 0.42)">
+    <path fill="#49B652" d="M-22 0 Q-42-33-8-11 Q-16-61 5-13 Q43-45 21 0Z"/>
+    <use href="#daisy" transform="translate(0 -29) rotate(0) scale(0.74 0.74)"/>
+  </g>
+  <rect fill="#E2844B" x="318" y="5" width="604" height="438" rx="20"/>
+  <rect fill="#FFF0CF" x="343" y="35" width="555" height="262" rx="0"/>
+  <rect fill="#FDC783" x="363" y="38" width="515" height="216" rx="15"/>
+  <rect fill="#FFDA9B" x="381" y="68" width="27" height="155" rx="13"/>
+  <rect fill="#FFDA9B" x="446" y="68" width="27" height="155" rx="13"/>
+  <rect fill="#FFDA9B" x="511" y="68" width="27" height="155" rx="13"/>
+  <rect fill="#FFDA9B" x="576" y="68" width="27" height="155" rx="13"/>
+  <rect fill="#FFDA9B" x="641" y="68" width="27" height="155" rx="13"/>
+  <rect fill="#FFDA9B" x="706" y="68" width="27" height="155" rx="13"/>
+  <rect fill="#FFDA9B" x="771" y="68" width="27" height="155" rx="13"/>
+  <rect fill="#FFDA9B" x="836" y="68" width="27" height="155" rx="13"/>
+  <rect fill="#CD6340" x="300" y="211" width="632" height="42" rx="12"/>
+  <rect fill="#FC9052" x="294" y="210" width="651" height="18" rx="8"/>
+  <g id="baker">
+    <ellipse fill="#B86339" cx="0" cy="81" rx="88" ry="63"/>
+    <rect fill="#FFFBE6" x="-57" y="45" width="114" height="100" rx="21"/>
+    <g id="bakerHead">
+      <circle fill="#AC5532" cx="-67" cy="-43" r="32"/>
+      <circle fill="#AC5532" cx="67" cy="-43" r="32"/>
+      <circle fill="#76352A" cx="-67" cy="-43" r="17"/>
+      <circle fill="#76352A" cx="67" cy="-43" r="17"/>
+      <ellipse fill="#B96339" cx="0" cy="0" rx="89" ry="78"/>
+      <ellipse fill="#FFE09F" cx="0" cy="26" rx="40" ry="28"/>
+      <g id="shopEyes">
+        <ellipse fill="#3F2030" cx="-37" cy="0" rx="7" ry="9"/>
+        <ellipse fill="#3F2030" cx="37" cy="0" rx="7" ry="9"/>
+      </g>
+      <ellipse fill="#4B242B" cx="0" cy="16" rx="13" ry="9"/>
+      <path fill="#612D2B" d="M-15 29Q0 40 15 29Q0 49-15 29"/>
+      <ellipse fill="#F59268" cx="-60" cy="21" rx="12" ry="8"/>
+      <ellipse fill="#F59268" cx="60" cy="21" rx="12" ry="8"/>
+      <g transform="translate(2 1) rotate(-5) scale(0.88 0.88)">
+        <rect fill="#FFFDF2" x="-47" y="-87" width="94" height="43" rx="8"/>
+        <circle fill="#FFFDF2" cx="-35" cy="-83" r="24"/>
+        <circle fill="#FFFDF2" cx="36" cy="-83" r="24"/>
+        <circle fill="#FFFDF2" cx="0" cy="-97" r="29"/>
+        <rect fill="#F16669" x="-49" y="-62" width="98" height="15" rx="5"/>
+      </g>
+    </g>
+  </g>
+  <path fill="#F65363" d="M299-10h72V38a36 31 0 0 1-72 0Z"/>
+  <path fill="#FFF6D7" d="M371-10h72V38a36 31 0 0 1-72 0Z"/>
+  <path fill="#F65363" d="M443-10h72V38a36 31 0 0 1-72 0Z"/>
+  <path fill="#FFF6D7" d="M515-10h72V38a36 31 0 0 1-72 0Z"/>
+  <path fill="#F65363" d="M587-10h72V38a36 31 0 0 1-72 0Z"/>
+  <path fill="#FFF6D7" d="M659-10h72V38a36 31 0 0 1-72 0Z"/>
+  <path fill="#F65363" d="M731-10h72V38a36 31 0 0 1-72 0Z"/>
+  <path fill="#FFF6D7" d="M803-10h72V38a36 31 0 0 1-72 0Z"/>
+  <path fill="#F65363" d="M875-10h72V38a36 31 0 0 1-72 0Z"/>
+  <rect fill="#FF8F56" x="301" y="253" width="659" height="312" rx="27"/>
+  <rect fill="#FFE8AD" x="290" y="240" width="686" height="287" rx="23"/>
+  <rect fill="#FFD087" x="291" y="515" width="693" height="22" rx="10"/>
+  <rect fill="#DF7141" x="291" y="532" width="693" height="31" rx="0"/>
+  <rect fill="#28999A" x="344" y="243" width="222" height="86" rx="40"/>
+  <rect fill="#98ECE3" x="352" y="249" width="206" height="74" rx="36"/>
+  <ellipse fill="#D99756" cx="455" cy="504" rx="106" ry="19"/>
+  <ellipse fill="#FFFDF0" cx="455" cy="498" rx="104" ry="21"/>
+  <g id="shelf0">
+    <ellipse fill="#E98946" cx="455" cy="232" rx="82" ry="13"/>
+    <ellipse fill="#FFF9DD" cx="455" cy="228" rx="82" ry="13"/>
+  </g>
+  <g id="bakeryPaw0">
+    <rect fill="#B96339" x="-27" y="-21" width="54" height="46" rx="22"/>
+  </g>
+  <rect fill="#28999A" x="695" y="243" width="222" height="86" rx="40"/>
+  <rect fill="#98ECE3" x="703" y="249" width="206" height="74" rx="36"/>
+  <ellipse fill="#D99756" cx="806" cy="504" rx="106" ry="19"/>
+  <ellipse fill="#FFFDF0" cx="806" cy="498" rx="104" ry="21"/>
+  <g id="shelf1">
+    <ellipse fill="#E98946" cx="806" cy="232" rx="82" ry="13"/>
+    <ellipse fill="#FFF9DD" cx="806" cy="228" rx="82" ry="13"/>
+  </g>
+  <g id="bakeryPaw1">
+    <rect fill="#B96339" x="-27" y="-21" width="54" height="46" rx="22"/>
+  </g>
+  <g id="princess">
+    <g id="hair">
+      <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+      <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+    </g>
+    <g id="shoes">
+      <g id="shoeL">
+        <path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z"/>
+        <path fill="#3643A5" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253Z"/>
+      </g>
+      <g id="shoeR">
+        <path fill="#FFE8CD" d="M5 233 H33 V261 H5Z"/>
+        <path fill="#3643A5" d="M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253Z"/>
+      </g>
+    </g>
+    <g id="dress">
+      <path fill="#3578E8" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+      <path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+      <circle cy="155" r="5.8" fill="#FFCA39"/>
+    </g>
+    <g id="head">
+      <g fill="#FFBD80">
+        <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+        <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+      </g>
+      <path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+      <g id="look" fill="#301E2B">
+        <g id="eyes">
+          <ellipse cx="-24" rx="6.9" ry="9.8"/>
+          <ellipse cx="24" rx="6.9" ry="9.8"/>
+        </g>
+        <path id="mouth" fill="#702D34"/>
+      </g>
+      <path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+      <path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+      <g fill="#FFCE34">
+        <circle cy="5" r="5"/>
+        <circle cx="-33.5" cy="14.5" r="4.7"/>
+        <circle cx="33.5" cy="14.5" r="4.7"/>
+      </g>
+      <path fill="#3643A5" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+    </g>
+    <g>
+      <path id="leftArm" fill="#FFCB89"/>
+      <g id="leftSleeve" fill="#3578E8">
+        <path d="M-13 -7C-17 6 -14 20 0 21C14 20 17 6 13 -7Q0 -15 -13 -7Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="leftHand" fill="#FFCB89">
+        <ellipse rx="11" ry="12"/>
+        <circle cx="8" cy="-2" r="4.8"/>
+      </g>
+    </g>
+    <g>
+      <path id="rightArm" fill="#FFCB89"/>
+      <g id="rightSleeve" fill="#3578E8">
+        <path d="M-13 -7C-17 6 -14 20 0 21C14 20 17 6 13 -7Q0 -15 -13 -7Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="rightHand" fill="#FFCB89">
+        <ellipse rx="11" ry="12"/>
+        <circle cx="8" cy="-2" r="4.8"/>
+      </g>
+    </g>
+  </g>
+  <g id="bag">
+    <path fill="#CE2952" d="M-44-24Q-17-41 0-35Q27-41 44-24Q82 45 30 48H-30Q-82 45-44-24"/>
+    <ellipse fill="#7F2B43" cx="0" cy="-28" rx="48" ry="12"/>
+    <path fill="#FE6380" d="M-45-26Q0-12 45-26Q74 40 29 43H-29Q-74 40-45-26"/>
+    <use href="#daisy" transform="translate(0 9) rotate(0) scale(0.74 0.74)"/>
+    <circle fill="#FEB433" cx="-36" cy="-41" r="10"/>
+    <circle fill="#FEB433" cx="36" cy="-41" r="10"/>
+  </g>
+  <g id="coin0">
+    <circle fill="#AB502B" cx="0" cy="0" r="42"/>
+    <circle fill="#F28C4F" cx="0" cy="0" r="35"/>
+    <g transform="translate(0 0) rotate(0) scale(0.91 0.91)">
+      <g transform="translate(0 0) rotate(0) scale(1 1)">
+        <ellipse fill="#BF572B" cx="0" cy="-15" rx="11" ry="14"/>
+      </g>
+      <g transform="translate(0 0) rotate(72) scale(1 1)">
+        <ellipse fill="#BF572B" cx="0" cy="-15" rx="11" ry="14"/>
+      </g>
+      <g transform="translate(0 0) rotate(144) scale(1 1)">
+        <ellipse fill="#BF572B" cx="0" cy="-15" rx="11" ry="14"/>
+      </g>
+      <g transform="translate(0 0) rotate(216) scale(1 1)">
+        <ellipse fill="#BF572B" cx="0" cy="-15" rx="11" ry="14"/>
+      </g>
+      <g transform="translate(0 0) rotate(288) scale(1 1)">
+        <ellipse fill="#BF572B" cx="0" cy="-15" rx="11" ry="14"/>
+      </g>
+      <circle fill="#F9B165" cx="0" cy="0" r="11"/>
+    </g>
+  </g>
+  <g id="coin1">
+    <path fill="#D98111" fill-rule="evenodd" d="M-35 0a35 35 0 1 0 70 0a35 35 0 1 0-70 0M-10 0a10 10 0 1 0 20 0a10 10 0 1 0-20 0"/>
+    <path fill="#FFCF2B" fill-rule="evenodd" d="M-29 0a29 29 0 1 0 58 0a29 29 0 1 0-58 0M-14 0a14 14 0 1 0 28 0a14 14 0 1 0-28 0"/>
+  </g>
+  <g id="coin2">
+    <path fill="#D98111" fill-rule="evenodd" d="M-35 0a35 35 0 1 0 70 0a35 35 0 1 0-70 0M-10 0a10 10 0 1 0 20 0a10 10 0 1 0-20 0"/>
+    <path fill="#FFCF2B" fill-rule="evenodd" d="M-29 0a29 29 0 1 0 58 0a29 29 0 1 0-58 0M-14 0a14 14 0 1 0 28 0a14 14 0 1 0-28 0"/>
+  </g>
+  <g id="cup0">
+    <use href="#sweet" transform="translate(0 0) rotate(0) scale(1 1)"/>
+  </g>
+  <g id="cup1">
+    <use href="#sweet" transform="translate(0 0) rotate(0) scale(1 1)"/>
+  </g>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const duration=16.9;
+  const get = id => document.getElementById(id);
+  const set = (id,name,value) => get(id).setAttribute(name, value);
+  const tr = (id,value) => set(id,'transform',value);
+  const move = (id,x,y,a=0,s=1,sy=s) =>
+    tr(id,`translate(${x} ${y}) rotate(${a}) scale(${s} ${sy})`);
+  const visible = (id,on) => set(id,'display',on?'inline':'none');
+  const mix = (a,b,u) => a+(b-a)*u;
+  const clamp = v => Math.max(0,Math.min(1,v));
+  const ramp = (t,a,b) => clamp((t-a)/(b-a));
+  const ease = u => u*u*(3-2*u);
+  const step = (t,a,b) => ease(ramp(t,a,b));
+  const hold = (t,a,b,c,d) => step(t,a,b)-step(t,c,d);
+  const arc = u => 4*u*(1-u);
+  const bump = (t,a,b) => arc(step(t,a,b));
+  function keys(t,points) {
+    let [a,v] = points[0];
+    for (let i=1; i<points.length; i++) {
+      let [b,w] = points[i];
+      if (t<=b) return mix(v,w,step(t,a,b));
+      a=b; v=w;
+    }
+    return v;
+  }
+  function blink(t,...at) {
+    return 1 - .94*Math.max(0,...at.map(b=>hold(t,b-.11,b-.018,b+.018,b+.12)));
+  }
+
+  // Coordinates for hands are relative to the top of the crown.
+  function arm(side,[x,y]) {
+    const id=side<0?'left':'right', ax=side*36, ay=158;
+    const a=Math.atan2(ax-x,y-ay)*180/Math.PI;
+    const len=Math.hypot(x-ax,y-ay)||1;
+    const dx=9*(y-ay)/len, dy=9*(ax-x)/len;
+    const ex=(x+ax)/2, ey=(ay+y)/2+Math.min(9,len*.12);
+    set(id+'Arm','d',`M${ax+dx} ${ay+dy} Q${ex+dx} ${ey+dy} ${x+dx} ${y+dy}
+        L${x-dx} ${y-dy} Q${ex-dx} ${ey-dy} ${ax-dx} ${ay-dy}Z`);
+    move(id+'Sleeve',ax,ay,a);
+    move(id+'Hand',x,y,a,side,1);
+  }
+  function pose({x,y,s,tilt=0,look=0,down=0,eyes=1,smile=.55,
+                 left=[-67,190],right=[67,190],stride=0,breath=0}) {
+    move('princess',x,y,0,s);
+    const nod = `translate(0 ${breath}) rotate(${tilt} 0 141)`;
+    tr('hair',nod); tr('head',nod);
+    move('look',look,down);
+    move('eyes',0,101,0,1,eyes);
+    const w=9+5*smile, y0=123-2*smile, depth=1+12*smile;
+    set('mouth','d',`M${-w} ${y0} q${w} ${depth} ${2*w} 0 a1.9 1.9 0 0 1 2.8 2.6
+       Q0 ${y0+depth+5} ${-w-2.8} ${y0+2.6} a1.9 1.9 0 0 1 2.8 -2.6Z`);
+    move('shoeL',-8*stride,-10*Math.max(0,stride));
+    move('shoeR', 8*stride, 10*Math.min(0,stride));
+    arm(-1,left); arm(1,right);
+  }
+
+  const wave = (t,n=1,offset=0) => Math.sin(2*Math.PI*(t*n/duration+offset));
+  const at = (t,poses) => [1,2].map(j=>keys(t,poses.map(p=>[p[0],p[j]])));
+  function draw(t){
+    const k=p=>keys(t,p);
+    move('clouds',17*wave(t),0);
+    const point1=hold(t,1.46,1.83,3.65,4.41);
+    const point2=hold(t,6.36,7.01,9.74,10.14);
+    const see1=bump(t,11.66,12.89), see2=bump(t,12.87,14.11);
+    const both=bump(t,14.52,15.27);
+    const receive=bump(t,3.48,4.23)+bump(t,9.17,10.01)+both;
+    const joy=hold(t,14.01,14.56,15.95,16.87);
+    const lift1=hold(t,.66,1.55,2.24,3.42),lift2=hold(t,5.57,6.67,7.71,9.14);
+    const reach=lift1+lift2;
+    const x=140+6*reach,y=94-11*both,s=1.37;
+    const right=at(t,[[0,59,190],[.69,23,169],[1.55,77,158],[2.27,77,158],[2.84,89,129],[3.59,67,174],
+      [4.45,75,163],[5.29,57,134],[5.78,23,170],[6.68,81,158],[7.73,81,158],[8.27,89,120],[9.23,73,166],
+      [10.59,74,161],[11.46,58,129],[12.68,52,133],[13.83,74,150],[14.58,82,119],[15.67,82,119],[16.88,59,190]]);
+    pose({x,y,s,right,left:[-34,188],
+      tilt:k([[0,2],[.68,-7],[1.6,6],[3.59,-4],[4.72,6],[5.32,11],[6.65,3],[8.79,-6],[10.7,3],[11.63,11],[12.28,4],[13.38,-6],[14.35,3],[14.98,-6],[16.89,2]]),
+      breath:1.3*wave(t,5)+2.95*(see1+see2),
+      eyes:blink(t,.45,2.42,4.14,5.82,7.21,9.09,11.08,13.01,14.85,15.68),
+      look:6+2*see2-3*lift1,down:5-5*reach-8*bump(t,2.24,3.5)-9*bump(t,7.62,9.16)+2*(see1+see2),
+      smile:.44+.34*bump(t,4.09,5.42)-.32*point2-.27*hold(t,11.18,11.6,12.6,13.41)+.15*see2+.69*joy});
+    const bagX=x-2,bagY=y+1.37*202;
+    move('bag',bagX,bagY,3+3*reach,1.01);
+    move('baker',630,166+6*receive);
+    move('bakerHead',0,5*receive,-7*point1+7*point2+3*see2-3*see1);
+    move('shopEyes',-4*point1+4*point2,2,0,1,blink(t,1.79,3.85,6.81,9.6,12.65,14.87));
+    // The baker keeps each payment beside its own serving.
+    for(let i=0;i<3;i++){
+      const pair=i>0, delay=i===2?.31:0;
+      const take=step(t,pair?5.87+delay:.77,pair?6.52+delay:1.51);
+      const send=step(t,pair?7.65+delay:2.23,pair?8.95+delay:3.46);
+      const ping=pair?see2:see1;
+      const bounce=bump(t,pair?8.95+delay:3.46,pair?9.23+delay:3.76);
+      const px=pair?273+(i===1?-32:37):260;
+      const py=pair?270:268;
+      const placed=pair?(i===1?764:848):455;
+      const X=mix(mix(bagX,px,1-(1-take)**2),placed,send);
+      const Y=mix(mix(bagY-28,py,take)-18*arc(take),286,send)-(pair?36:82)*arc(send)-5*bounce;
+      const size=(pair?.85:.86)*take*(1+.105*ping+.095*both);
+      move('coin'+i,X,Y,-30*arc(take)+32*arc(send),size*(1-.44*arc(send)),size);
+    }
+    for(let i=0;i<2;i++){
+      const side=i?1:-1, cx=i?806:455;
+      const start=i?9.62:3.94;
+      const gift=step(t,start,start+1.41);
+      const push=hold(t,start-.33,start+.47,start+.88,start+1.73);
+      const bob=bump(t,start+1.32,start+1.75);
+      const echo=i?see2:see1;
+      move('bakeryPaw'+i,630+side*(76+21*push),231+17*push+3*receive,-34*side,1,1+.8*push);
+      move('cup'+i,cx+side*100*arc(gift),mix(201,467,gift)-47*arc(gift)-6*bob-11*echo-18*both,
+        side*9*arc(gift),mix(.79,.895,gift));
+    }
+  }
+
+  let start=performance.now(), last=start, paused=document.hidden ? start : null;
+  function tick() {
+    if (paused !== null) return;
+    last=performance.now();
+    draw(((last-start)*.001)%duration);
+  }
+  function frame() {
+    tick();
+    requestAnimationFrame(frame);
+  }
+  document.addEventListener("visibilitychange",()=>{
+    if (document.hidden) paused=performance.now();
+    else if (paused!==null) {
+      start+=performance.now()-paused;
+      paused=null;
+      tick();
+    }
+  });
+  draw(0);
+  requestAnimationFrame(frame);
+  setInterval(()=>{if(performance.now()-last>100) tick()},60);
+})();
+</script>
+</body>
+</html>
