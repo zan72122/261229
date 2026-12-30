@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#dff6ef}
+svg{display:block;width:100%;max-width:177.777778vh;height:100%;margin:auto;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+<script>
+'use strict';
+const stage = document.querySelector('svg');
+const pi=Math.PI, rad=pi/180, {sin,cos}=Math;
+const clamp=u=>Math.max(0,Math.min(1,u)), mix=(a,b,u)=>a+(b-a)*u;
+const ramp=(t,a,b)=>clamp((t-a)/(b-a));
+function ease(t,a,b){const u=ramp(t,a,b);return u*u*(3-2*u)}
+const hold=(t,a,b,c,d)=>ease(t,a,b)-ease(t,c,d);
+const hop=(t,a,b)=>sin(pi*ramp(t,a,b));
+const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const tr=(x,y,r=0,s=1,h=s)=>'translate('+x+' '+y+') rotate('+r+') scale('+s+' '+h+')';
+const g=(a,x=0,y=0,r=0,s=1,h=s)=>'<g transform="'+tr(x,y,r,s,h)+'">'+a+'</g>';
+const part=(id,a)=>'<g id="'+id+'">'+a+'</g>';
+const use=id=>'<use href="#'+id+'"/>';
+const p=(d,f)=>'<path fill="'+f+'" d="'+d+'"/>';
+const line=(d,f,w,more='')=>'<path fill="none" stroke="'+f+'" stroke-width="'+w+'" d="'+d+'" '+more+'/>';
+const b=(x,y,w,h,r,f)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+f+'"/>';
+const e=(x,y,w,h,f)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="'+h+'" fill="'+f+'"/>';
+const c=(x,y,r,f)=>e(x,y,r,r,f);
+const el=id=>document.getElementById(id);
+function set(id,k,v){const o=el(id);if(o.getAttribute(k)!==String(v))o.setAttribute(k,v)}
+const move=(id,...args)=>set(id,'transform',tr(...args));
+const show=(id,on)=>set(id,'display',on?'inline':'none');
+const sky=(top,ground)=>b(0,-6000,960,12000,0,ground)+b(0,-6000,960,6300,0,top);
+function cloud(x,y,s,col){
+  return g(p('M-97 0A10 10 0 0 1 -97 -20H-82Q-74 -50 -44 -38C-26 -84 31 -73 38 -28Q64 -44 78 -20H88A10 10 0 0 1 88 0Z',col),x,y,0,s);
+}
+const blossom=(x,y,s,col,heart='#ffd04c',rot=0)=>g(
+  p('M-18 -24C-19 -49 18 -51 19 -24C45 -31 54 5 28 11C43 34 12 54 0 31C-14 54 -44 32 -28 10C-55 3 -43 -31 -18 -24Z',col)+c(0,0,13,heart),x,y,rot,s);
+function sprig(x,y,s,col,rot=0){
+ return g(p('M-4 0H4V120A4 4 0 0 1 -4 120Z M-3 97C-38 94 -50 76 -53 53Q-13 52 -3 90Z M3 85Q10 46 51 49Q45 79 3 90Z','#12674a')+blossom(0,0,1,col,col==='#ffd04c'?'#fffde1':'#ffd04c',rot),x,y,rot,s);
+}
+// A three-quarter view, articulated at the shoulders, neck and waist.
+function princess(blue=false){
+ const silk=blue?'#6eb9ff':'#ff7772',dress=blue?'#3778e8':'#f5445d',sash=blue?'#3544a4':'#bd214b';
+ const skin='#ffd798',ink='#291a26',gold='#ffce34';
+ const arm=(id,right)=>part(id,
+   p('M-10 17Q-9 34 -13 45C-17 57 -12 64 -5 64Q2 64 4 58C8 63 15 59 12 53Q8 46 10 20Z','#ffcb89')+
+   p('M-14 21L-13 31Q0 36 13 31L15 22Z',sash)+
+   p('M-16 9C-16 -5 -9 -11 0 -11C12 -11 17 1 17 12C17 24 12 29 0 29C-12 29 -16 21 -16 9',right?dress:silk));
+ const foot=(id)=>part(id,b(-13,-37,26,30,5,'#ffe8cd')+
+   p('M-14 -18Q-1 -13 11 -18C21 -22 32 -15 32 -7Q32 0 23 0H-9Q-14 0 -14 -5Z',sash));
+ const crown=p('M-34 14L-17 22Q-14 23 -12 20L0 4L13 20Q15 23 17 22L34 14L28 39Q0 32 -28 39Z',gold)+
+   p('M-29.5 33Q0 26 29.5 33L28 39Q0 32 -28 39','#f49b21')+
+   c(0,5,5,gold)+c(-33.5,14.5,4.7,gold)+c(33.5,14.5,4.7,gold)+
+   p('M6 15Q18 23 6 31Q-6 23 6 15',sash);
+ const back=p('M-70 92C-70 47 -42 24 -4 24C36 24 70 52 70 95Q67 135 77 137C78 167 34 165 22 159H-30C-59 171 -79 153 -78 137Q-68 135 -70 92','#743337')+
+   p('M-70 91C-70 46 -42 24 -4 24C36 24 70 52 70 95Q67 135 78 137Q70 163 47 153L41 106H-42L-48 154Q-70 159 -79 137Q-68 135 -70 91','#a34b31');
+ const head=p('M-44 90C-41 37 53 29 61 84C71 128 45 146 13 146C-19 145 -47 129 -44 90',skin)+
+   p('M-69 89C-70 46 -42 24 -4 24C34 24 67 50 69 93Q46 76 35 53C16 72 -12 73 -29 77Q-35 83 -37 102L-49 110Z','#a34b31')+
+   p('M-70 90C-70 51 -43 24 -4 24Q23 24 38 38C26 64 0 68 -31 70Q-59 71 -70 90Z','#b75730')+
+   e(-39,104,11,12,'#ffbd80')+e(-19,116,8,5,'#ff9f78')+e(51,116,7,5,'#ff9f78')+
+   part('brows',line('M-19 82Q-12 74 -4 80 M31 80Q39 74 45 82','#753d32',3.1))+
+   part('eyes',e(-12,0,6.9,12.4,ink)+e(33,0,6.6,12.4,ink))+
+   '<path id="smile" fill="none" stroke="#632d32" stroke-width="3.5"/>'+g(crown,0,0);
+ const gown=p('M-27 144Q-2 135 29 145Q34 161 25 179C46 192 63 215 67 233Q9 255 -68 234C-64 214 -49 190 -23 179Z',dress)+
+   p('M-5 178C-8 200 -17 221 -21 243Q22 249 53 237C49 206 35 193 19 178Z',silk)+
+   p('M-67 231Q1 247 67 230Q71 239 60 241Q4 257 -63 241Q-71 239 -67 231 M-25 169Q1 174 28 169L25 180Q3 184 -24 180Z',sash)+
+   p('M-13 139Q-13 169 13 158Q35 167 25 139Z','#fff8df')+c(13,155,5.8,'#ffca39');
+ return part('girl',foot('shoeR')+foot('shoeL')+part('upper',
+   part('hair',back)+arm('far',true)+gown+part('head',head)+arm('near',false)));
+}
+function pose(t,{x=154,y=490,s=1.52,tilt=0,lean=0,up=0,reach=30,hand=30,smile=0.6,joy=0,dx=0,dy=0,raise=0,step=0}={}){
+ const breath=sin(2.9*t), nod=tilt+1.2*breath;
+ move('girl',x,y-270*s-up,0,s);
+ move('shoeR',20-step,270,0);
+ move('shoeL',-30+step,270-Math.abs(step)*.28,-step*.33);
+ set('upper','transform','rotate('+lean+' 0 230) translate(0 '+breath*1.25+')');
+ for(const id of ['hair','head'])set(id,'transform','rotate('+nod+' 5 144)');
+ move('near',-30,155,hand+1.6*breath);
+ move('far',30,155,-reach+1.1*breath, -1,1);
+ move('brows',dx*.5,-raise*3+dy*.3);
+ const blink=Math.max(0,1-Math.abs(((t+1.6)%3.64)-1.82)/.093);
+ move('eyes',dx,100+dy,0,1,Math.max(.08,(1-blink)*(1-joy*.72)));
+ const w=11+smile*4, Y=123-smile*2;
+ set('smile','d','M'+(14-w+dx*.6)+' '+Y+'q'+w+' '+(smile*14)+' '+2*w+' 0');
+}
+const duration=16.8;
+const green='#177855';
+function orchard(){
+ const mint='#daf7e9';
+ return sky('#b9efda','#94db88')+
+  part('clouds',cloud(379,73,.76,'#f6ffe0')+cloud(588,95,.47,'#f6ffe0'))+
+  p('M0 133Q142 54 381 117T960 89V350H0','#87d774')+
+  p('M87 194Q103 111 97 66Q68 66 38 36L51 30Q70 53 101 51V0H131V68Q158 65 176 38L190 46Q172 78 133 89Q124 125 145 192','#12674a')+
+  p('M0 -58Q153 -89 238 0C261 50 231 74 195 54Q159 84 116 42Q90 68 52 49Q31 71 0 67','#41b665')+
+  p('M0 -58Q114 -80 197 0Q179 42 126 23Q101 51 60 21Q15 52 0 38','#87d774')+
+  p('M0 141Q130 85 288 151Q400 181 598 131T960 159V356H0','#41b665')+
+  p('M0 182Q180 142 340 183T680 166Q814 132 960 183V346H0','#72cc76')+
+  p('M0 238C292 170 671 258 960 199V366H0','#94db88')+
+  p('M0 382Q362 310 612 388Q792 430 960 354V600H0','#dbf29a')+b(0,540,960,5000,0,'#dbf29a')+
+  sprig(935,317,.69,'#ff7386',-6)+sprig(896,355,.52,'#f6ffe0',9)+
+  b(14,133,653,358,53,'#50baa8')+b(14,120,653,355,53,mint)+
+  rep(2,i=>g(b(-16,0,32,355,0,'#b4ecdb'),i?612:70,120))+
+  b(14,421,653,23,0,'#b4ecdb');
+}
+function fruit(){
+ const red='#f95248';
+ return p('M0 -19C-19 -28 -35 -15 -29 4Q-25 21 -8 32Q0 38 8 32Q25 21 29 4C35 -15 19 -28 0 -19',red)+
+  p('M-3 -16Q-13 -28 -24 -22Q-19 -15 -11 -13Q-18 -7 -19 -2Q-8 -4 0 -10Q9 -4 19 -3Q18 -9 11 -13Q19 -15 24 -22Q9 -28 3 -16L4 -28Q0 -34 -5 -28Z',green)+
+  rep(3,j=>e((j-1)*14,4,2.6,3.3,'#ffe894'))+e(-7,17,2.6,3.3,'#ffe894')+e(7,17,2.6,3.3,'#ffe894');
+}
+function basket(j){
+ const base=p('M-138 2H138L126 32Q123 40 108 40H-108Q-123 40 -126 32Z','#d58137')+
+   b(-145,-28,290,51,25,'#ffb946')+
+   rep(5,i=>e((i-2)*55,-3,24,20,'#a6512b'));
+ const rim=b(-140,10,280,14,7,'#ffc859')+
+  rep(7,i=>b(-107+34*i,24,11,14,3,'#f7a042'));
+ const handle=line('M-112 -5C-107 -104 107 -104 112 -5','#bb672d',12);
+ return part('box'+j,part('handle'+j,handle)+base)+part('rim'+j,rim);
+}
+const spots=[[81,218],[139,316],[184,170],[239,264],[298,195]];
+const little=[[441,175],[487,163],[538,169],[579,192],[454,216],[498,207],[542,214],[474,257],[521,254]];
+stage.innerHTML='<defs>'+part('berry',fruit())+'</defs>'+orchard()+
+ rep(3,basket)+rep(14,i=>part('fruit'+i,use('berry')))+
+ g(princess(true),960,0,0,-1,1);
+stage.appendChild(el('rim0'));
+stage.insertBefore(el('rim1'),el('fruit9'));
+stage.appendChild(el('rim2'));
+function draw(t){
+ move('clouds',16*sin(t*2*pi/duration),0);
+ const spread=hold(t,1.77,3.05,6.15,7.27);
+ const squeeze=hold(t,4.01,4.92,5.19,6.07);
+ const guess=hold(t,7.49,8.41,10.68,11.5);
+ const carry=hold(t,11.91,12.96,14.04,14.79);
+ const shelf=84*(1-hold(t,1,1.77,7.78,8.96));
+ for(let j=0;j<3;j++){
+  const time=j===1?8.29:8.82;
+  const inView=j?hold(t,time,time+.79,15.37,16.57):1;
+  const bounce=j?hop(t,11.4+j*.21,11.96+j*.21):hop(t,7.21,7.68);
+  const x=j?504:177;
+  const y=(j===1?324-81*carry:j===2?419-34*carry:398-shelf)-6*bounce;
+  move('handle'+j,0,0,0,1,j?carry:shelf/84);
+  for(const layer of ['box','rim'])move(layer+j,x,y+31*(1-inView),0,.3+.7*inView,inView);
+ }
+ // One familiar basketful spreads out, then comes back together.
+ for(let i=0;i<5;i++){
+  const [a,d]=spots[i], k=(i%2)*.08;
+  const f=hold(t,1.77+k,3.05+k,6.15+k,7.27+k);
+  const x=mix(177+(i-2)*55,mix(a,182+(a-182)*.67,squeeze),f);
+  const y=mix(386-shelf,mix(d,226+(d-226)*.67,squeeze),f)-29*sin(pi*f)-6*hop(t,7.21,7.68);
+  move('fruit'+i,x,y,(-19+i*11)*f,.845);
+ }
+ // The smaller harvest almost fills two identical baskets.
+ for(let i=0;i<9;i++){
+  const [a,d]=little[i], j=i<4?1:2;
+  const col=i<4?i:[0,2,4,1,3][i-4];
+  const k=j===1?.36:0;
+  const f=hold(t,10.23+k,11.48+k,14.82+k*.6,16.1+k*.6);
+  const x=mix(a,504+(col-2)*55,f);
+  const y=mix(d,(j===1?312-81*carry:407-34*carry),f)-6*hop(t,11.4+j*.21,11.96+j*.21)-13*sin(pi*f);
+  move('fruit'+(i+5),x,y,mix([6,-16,14,24,-14,7,17,-10,12][i],0,f),.615);
+ }
+ const answer=hold(t,11.98,12.9,14.63,15.55);
+ const consider=hop(t,3.05,5.97)+hop(t,7.54,9.82);
+ pose(t,{x:147,y:487,s:1.51,dx:3+spread,dy:3-4*guess+answer,tilt:6*consider-4*guess+6*hop(t,13.64,14.37),
+  lean:2*consider,hand:23+58*answer,reach:38+44*guess+15*spread+44*answer,
+  smile:.53-.66*consider+.46*answer,raise:guess+spread,joy:.85*hop(t,12.51,13.91),up:15*hop(t,12.7,13.6)});
+}
+// Keep the story in place when the app is hidden.
+let elapsed=0, previous;
+function frame(now){
+ if(previous!==undefined) elapsed=(elapsed+Math.max(0,now-previous)/1000)%duration;
+ previous=now;
+ draw(elapsed);
+ requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange',()=>{previous=undefined});
+draw(0);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
