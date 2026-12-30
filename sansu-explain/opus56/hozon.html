@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>りょうの ほぞん</title>
+<style>html,body{margin:0;height:100%;background:#E2F4FD;overflow:hidden}
+svg{display:block;width:100vw;height:100vh;overflow:visible}</style></head>
+<body><svg id="stage" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="りょうの ほぞん"></svg>
+<script>
+// ---- 共通：描画ヘルパー／お姫様／再生ループ（各HTMLに埋め込まれる） ----
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,f)=>a+(b-a)*f;
+const sm=f=>{f=clamp(f);return f*f*(3-2*f)};
+const seg=(t,a,b)=>sm((t-a)/(b-a));
+const lin=(t,a,b)=>clamp((t-a)/(b-a));
+const backOut=f=>{f=clamp(f);const c=1.9;return 1+(c+1)*Math.pow(f-1,3)+c*Math.pow(f-1,2)};
+const bump=(t,a,b)=>(t>a&&t<b)?Math.sin(Math.PI*(t-a)/(b-a)):0;
+const n2=v=>Math.round(v*100)/100;
+const C=(x,y,r,f,e='')=>`<circle cx="${n2(x)}" cy="${n2(y)}" r="${n2(Math.max(0,r))}" fill="${f}" ${e}/>`;
+const E=(x,y,rx,ry,f,e='')=>`<ellipse cx="${n2(x)}" cy="${n2(y)}" rx="${n2(Math.max(0,rx))}" ry="${n2(Math.max(0,ry))}" fill="${f}" ${e}/>`;
+const R=(x,y,w,h,r,f,e='')=>`<rect x="${n2(x)}" y="${n2(y)}" width="${n2(Math.max(0,w))}" height="${n2(Math.max(0,h))}" rx="${r}" fill="${f}" ${e}/>`;
+const P=(d,f,e='')=>`<path d="${d}" fill="${f}" ${e}/>`;
+const L=(d,c,w,e='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${e}/>`;
+const G=(tr,inner,e='')=>`<g transform="${tr}" ${e}>${inner}</g>`;
+const T=(x,y,s=1,r=0)=>`translate(${n2(x)} ${n2(y)}) rotate(${n2(r)}) scale(${n2(s)})`;
+const O=(o,inner)=>o>=0.999?inner:o<=0.001?'':`<g opacity="${o.toFixed(3)}">${inner}</g>`;
+
+// 4つの光の粒（気づきの合図）。記号ではなく光の表現。
+function sparkle(x,y,s,c='#FFE14D'){
+  if(s<=0.01)return '';
+  return G(T(x,y,s),P('M0 -40 Q6 -6 40 0 Q6 6 0 40 Q-6 6 -40 0 Q-6 -6 0 -40Z',c));
+}
+function aha(x,y,f){ // f: 0..1 の進み
+  if(f<=0||f>=1)return '';
+  const k=Math.sin(Math.PI*f);
+  return [[-110,-30,0.9],[0,-95,1.15],[110,-30,0.9],[-70,-80,0.55],[75,-82,0.6]]
+    .map(([dx,dy,s])=>sparkle(x+dx*(0.7+0.3*f),y+dy*(0.7+0.3*f),s*k)).join('');
+}
+function heart(x,y,s,c='#FF6F91'){
+  return G(T(x,y,s),P('M0 30 C-40 0 -38 -32 -16 -32 C-6 -32 0 -24 0 -16 C0 -24 6 -32 16 -32 C38 -32 40 0 0 30Z',c));
+}
+
+// ---- お姫様（確定デザイン ref_princess_01/02 を基準座標 900x900 で写したもの） ----
+// 原点：足元中央 (450,785)。o.x,o.y は世界座標での足元、o.s は縮尺。
+const PAL={
+  pink:{skirt:'#F4475E',light:'#FF7A74',deep:'#C21E4B',jewel:'#C21E4B',hair:'#A44A2E',fringe:'#B85A31'},
+  blue:{skirt:'#3B7BE3',light:'#6DB8FF',deep:'#3A3FA0',jewel:'#3A3FA0',hair:'#A44A2E',fringe:'#B85A31'},
+  queen:{skirt:'#8C5BD8',light:'#B28CF2',deep:'#5C3A9E',jewel:'#5C3A9E',hair:'#6E3A2A',fringe:'#80462F'}
+};
+function princess(o){
+  const p=PAL[o.pal||'pink'],mood=o.mood||'smile',lk=o.look||[0,0];
+  const la=o.la||[300,600],ra=o.ra||[600,600];
+  const skin='#FDD69B',hand='#FCC889',ink='#2A1A22',mouthC='#5A2A2A';
+  const lx=lk[0]*9,ly=lk[1]*7;
+  // 体
+  let body='';
+  body+=E(450,786,140,16,'rgba(40,90,140,0.16)');
+  body+=R(375,700,62,52,10,'#FFF1DC')+R(463,700,62,52,10,'#FFF1DC');
+  body+=P('M342 742 h96 v26 a18 18 0 0 1 -18 18 h-62 a18 18 0 0 1 -18 -18Z',p.deep);
+  body+=P('M462 742 h96 v26 a18 18 0 0 1 -18 18 h-62 a18 18 0 0 1 -18 -18Z',p.deep);
+  body+=P('M362 552 L538 552 C585 610 612 660 614 700 C540 726 360 726 286 700 C288 660 315 610 362 552Z',p.skirt);
+  body+=P('M402 552 L498 552 C522 615 540 672 546 712 C482 720 418 720 354 712 C360 672 378 615 402 552Z',p.light);
+  body+=P('M286 700 C360 726 540 726 614 700 L612 712 C612 726 600 734 590 736 C520 752 380 752 310 736 C298 734 288 726 288 712Z',p.deep);
+  body+=R(386,478,128,92,30,p.light);
+  body+=R(386,544,128,28,12,p.deep);
+  body+=P('M392 482 Q450 470 508 482 Q500 522 450 524 Q400 522 392 482Z','#FFF6DC');
+  body+=C(450,510,12,'#FFC933');
+  // 腕（肩→手の太い帯）
+  const arm=(sx,sy,h)=>L(`M${sx} ${sy} L${h[0]} ${h[1]}`,hand,34)+E(h[0],h[1],27,24,hand);
+  const arms=arm(366,532,la)+arm(534,532,ra)+C(352,520,42,p.light)+C(548,520,42,p.light)+
+    P('M318 548 Q352 580 386 548 L386 566 Q352 590 318 566Z',p.deep)+P('M514 548 Q548 580 582 548 L582 566 Q548 590 514 566Z',p.deep);
+  // 頭
+  let head='';
+  head+=P('M268 470 C258 330 300 214 450 210 C600 214 642 330 632 470 C630 506 602 514 582 498 L318 498 C298 514 270 506 268 470Z',p.hair);
+  head+=P('M268 470 C270 500 298 512 318 498 L340 498 C310 500 286 492 276 468Z','#7A2E2A');
+  head+=C(318,388,24,'#FBC48A')+C(582,388,24,'#FBC48A');
+  head+=E(450,368,134,124,skin);
+  head+=P('M300 370 C292 262 360 222 450 220 C548 222 606 266 604 344 C572 310 528 282 500 244 C462 306 384 330 300 370Z',p.fringe);
+  // 顔
+  const by=(mood==='wonder'?-12:0)+(o.brow||0);
+  head+=L(`M366 ${330+by} Q385 ${318+by} 404 ${330+by}`,'#7A3B2E',7)+L(`M496 ${330+by} Q515 ${318+by} 534 ${330+by}`,'#7A3B2E',7);
+  head+=E(358+lx*0.3,418,21,12,'#FFA28C')+E(542+lx*0.3,418,21,12,'#FFA28C');
+  const ex=[390+lx,510+lx],ey=382+ly;
+  if(mood==='joy'||o.blink){
+    const dy=mood==='joy'?-1:1;
+    ex.forEach(x=>{head+=L(`M${x-17} ${ey+(dy<0?6:-2)} Q${x} ${ey+(dy<0?-16:12)} ${x+17} ${ey+(dy<0?6:-2)}`,ink,8)});
+  }else{
+    const big=mood==='wonder'?1.15:1;
+    ex.forEach(x=>{head+=E(x,ey,15*big,21*big,ink)+C(x-5,ey-9,5,'#FFFFFF')});
+  }
+  if(mood==='joy')head+=P('M410 428 Q450 482 490 428 Q450 440 410 428Z',mouthC)+E(450,454,14,8,'#F07A7A');
+  else if(mood==='wonder')head+=E(450,442,13,17,mouthC);
+  else if(mood==='think')head+=L('M430 442 Q452 436 472 440',mouthC,7);
+  else if(mood==='effort')head+=L('M420 444 Q450 432 480 444',mouthC,7);
+  else head+=L('M414 432 Q450 458 486 432',mouthC,7);
+  // 冠
+  const cs=o.pal==='queen'?1.12:1;
+  head+=G(`translate(450 230) scale(${cs}) translate(-450 -230)`,
+    P('M375 232 L364 178 L410 204 L450 156 L490 204 L536 178 L525 232Z','#FFCC33')+
+    R(373,212,154,22,6,'#F4A124')+C(366,172,11,'#FFCC33')+C(450,150,11,'#FFCC33')+C(534,172,11,'#FFCC33')+
+    E(450,196,11,17,p.jewel));
+  const tilt=o.tilt||0;
+  const headG=G(`rotate(${n2(tilt)} 450 500)`,head);
+  const bob=o.bob||0;
+  const inner=body+headG+arms;
+  return G(`translate(${n2(o.x)} ${n2(o.y+bob)}) scale(${n2(o.s*(o.flip?-1:1))} ${n2(o.s)}) translate(-450 -785)`,inner);
+}
+// 世界座標→お姫様の局所座標（手の位置を物に合わせるため）
+const toLocal=(o,wx,wy)=>[450+(wx-o.x)/o.s,785+(wy-o.y-(o.bob||0))/o.s];
+
+// ---- 再生ループ ----
+function play(draw,D,bg){
+  const svg=document.getElementById('stage');
+  let start=null,frozen=null;
+  window.__freeze=t=>{frozen=t;svg.innerHTML=draw(t)};
+  window.__duration=D;
+  function frame(now){
+    if(start===null)start=now;
+    const t=frozen!==null?frozen:((now-start)/1000)%D;
+    if(frozen===null)svg.innerHTML=draw(t);
+    requestAnimationFrame(frame);
+  }
+  svg.innerHTML=draw(0);
+  requestAnimationFrame(frame);
+}
+// ループの継ぎ目：最初と最後に短い白っぽいフェード
+function seam(t,D,c){
+  const o=Math.max(1-lin(t,0,0.45),lin(t,D-0.5,D));
+  return o>0.001?R(-2000,-1000,5600,2900,0,c,`opacity="${o.toFixed(3)}"`):'';
+}
+
+// hozon：同じ量のジュース2杯。細長いコップに移すと高く見えるが、戻すと同じ。足すと増え、飲むと減る。
+const D=17, BG='#E2F4FD';
+const TOP=700;                 // 台所カウンターの天板
+const PY=905,PS=0.86;          // お姫様（カウンターの向こうから顔を出す）
+const JUICE='#FFA53A';
+const CUPS={
+  A:{x:250,w:140,h:170},
+  B:{x:840,w:140,h:170},
+  T:{x:590,w:70,h:250},
+  P:{x:-300,w:130,h:170,pitcher:true}
+};
+const BSPOT=420;               // 1回目のあと、BはAのとなりへ置かれる
+const V0=140*75;
+const P1=[2.0,3.3],P2=[5.9,7.1],P3=[9.8,10.6],P4=[12.6,13.4];
+function vols(t){
+  const f1=sm(lin(t,...P1)),f2=sm(lin(t,...P2)),f3=sm(lin(t,...P3)),f4=sm(lin(t,...P4));
+  const add=140*40,drink=140*75;
+  return {A:V0,B:V0*(1-f1)+V0*f2+add*f3-drink*f4,T:V0*f1-V0*f2,P:130*120-add*f3};
+}
+function rot([x,y],a){const r=a*Math.PI/180;return [x*Math.cos(r)-y*Math.sin(r),x*Math.sin(r)+y*Math.cos(r)];}
+function poseFor(c,dir,lip,ang){const l=rot([dir*c.w/2,-c.h],dir*ang);return [lip[0]-l[0],lip[1]-l[1]];}
+// 母（ピッチャー係）の位置
+const queenX=t=>lerp(-260,175,seg(t,9.0,9.6))-435*seg(t,10.9,11.5);
+// お姫様の位置
+const princessX=t=>lerp(lerp(1180,880,seg(t,1.2,1.9)),770,seg(t,3.3,3.9));
+// [容器, dir, 開始, 注ぎ開始, 注ぎ終わり, 終わり, 注ぎ口の目標, 角度, 戻り先x]
+const MOVES=[
+  ['B',-1,1.3,P1[0],P1[1],3.9,()=>[CUPS.T.x+6,TOP-CUPS.T.h-36],[45,105],BSPOT],
+  ['T',-1,5.3,P2[0],P2[1],7.7,()=>[BSPOT+8,TOP-CUPS.B.h-40],[50,112],CUPS.T.x],
+  ['B',1,12.0,P4[0],P4[1],13.9,t=>[princessX(t)-10,PY-PS*343+8],[40,80],BSPOT]
+];
+function homeOf(key,t){
+  if(key==='B')return t<3.3?CUPS.B.x:BSPOT;
+  return CUPS[key].x;
+}
+function cupPose(key,t){
+  const c=CUPS[key];let pos=[homeOf(key,t),TOP],ang=0,dir=1,hand=false,pouring=false;
+  if(key==='P'){ // 母が持って入り、Bへ注いで出ていく
+    const qx=queenX(t),rest=[qx+250,TOP-30];
+    const lip=[BSPOT-6,TOP-CUPS.B.h-48];
+    const up=seg(t,9.4,9.8),down=seg(t,10.6,11.0);
+    const a=lerp(40,72,sm(lin(t,...P3)));
+    const pp=poseFor(c,1,lip,t<P3[0]?40:t<P3[1]?a:72);
+    const f=up*(1-down);
+    ang=lerp(0,t<P3[0]?40:t<P3[1]?a:72,f);
+    pos=[lerp(rest[0],pp[0],f),lerp(rest[1],pp[1],f)];
+    return {pos,ang,dir:1,hand:t>8.9&&t<11.6,pouring:t>P3[0]&&t<P3[1],c,who:'queen'};
+  }
+  for(const [k,d,a,b,e,z,lipF,[a0,a1],back] of MOVES){
+    if(k!==key||t<a||t>z)continue;
+    dir=d;const lip=lipF(t),from=k==='B'&&a<2?CUPS.B.x:homeOf(k,a);
+    if(t<b){const f=sm(lin(t,a,b));ang=lerp(0,a0,f);const p=poseFor(c,d,lip,a0);pos=[lerp(from,p[0],f),lerp(TOP,p[1],f)-40*Math.sin(Math.PI*f)];}
+    else if(t<e){ang=lerp(a0,a1,sm(lin(t,b,e)));pos=poseFor(c,d,lip,ang);pouring=true;}
+    else{const f=sm(lin(t,e,z));const p=poseFor(c,d,lip,a1);ang=lerp(a1,0,f);pos=[lerp(p[0],back,f),lerp(p[1],TOP,f)-30*Math.sin(Math.PI*f)];}
+    hand=true;
+  }
+  return {pos,ang:dir*ang,dir,hand,pouring,c,who:'princess'};
+}
+function innerPoly(c,pos,ang){
+  return [[-c.w/2,0],[c.w/2,0],[c.w/2,-c.h],[-c.w/2,-c.h]].map(p=>{const q=rot(p,ang);return [q[0]+pos[0],q[1]+pos[1]];});
+}
+function clipBelow(poly,Y){
+  const out=[];
+  for(let i=0;i<poly.length;i++){
+    const a=poly[i],b=poly[(i+1)%poly.length],ia=a[1]>=Y,ib=b[1]>=Y;
+    if(ia)out.push(a);
+    if(ia!==ib){const f=(Y-a[1])/(b[1]-a[1]);out.push([lerp(a[0],b[0],f),Y]);}
+  }
+  return out;
+}
+function area(p){let s=0;for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length];s+=a[0]*b[1]-b[0]*a[1];}return Math.abs(s)/2;}
+// 傾いた容器の内側を水平線で切り、切り口より下の面積が量と等しくなる高さを二分探索で求める
+function liquid(c,pos,ang,V){
+  if(V<=1)return {d:'',Y:pos[1]};
+  const poly=innerPoly(c,pos,ang);
+  let lo=Math.min(...poly.map(p=>p[1])),hi=Math.max(...poly.map(p=>p[1]));
+  for(let i=0;i<30;i++){const m=(lo+hi)/2;area(clipBelow(poly,m))>V?lo=m:hi=m;}
+  const pts=clipBelow(poly,(lo+hi)/2);
+  return {d:'M'+pts.map(p=>n2(p[0])+' '+n2(p[1])).join(' L')+'Z',Y:(lo+hi)/2};
+}
+function vessel(key,t,V){
+  const cp=cupPose(key,t),{pos,ang,c}=cp;
+  const tr=`translate(${n2(pos[0])} ${n2(pos[1])}) rotate(${n2(ang)})`;
+  let body,rim;
+  if(c.pitcher){
+    body=L(`M${-c.w/2-6} ${-c.h+30} C${-c.w/2-70} ${-c.h+30} ${-c.w/2-70} -40 ${-c.w/2-6} -40`,'#7FC6E6',22)+
+      R(-c.w/2-10,-c.h-6,c.w+20,c.h+16,22,'#FFFFFF')+R(-c.w/2-10,-4,c.w+20,14,7,'#BFE6F6');
+    rim=R(-c.w/2-14,-c.h-14,c.w+28,16,8,'#7FC6E6')+P(`M${c.w/2+14} ${-c.h-10} l26 -14 l-10 22Z`,'#7FC6E6');
+  }else{
+    body=R(-c.w/2-10,-c.h-6,c.w+20,c.h+16,16,'#FFFFFF')+R(-c.w/2-10,-4,c.w+20,14,7,'#BFE6F6');
+    rim=R(-c.w/2-13,-c.h-14,c.w+26,14,7,'#9AD6EE');
+  }
+  const liq=liquid(c,pos,ang,V);
+  return {svg:G(tr,body)+(liq.d?P(liq.d,JUICE):'')+G(tr,rim),liq,cp};
+}
+const lipWorld=(c,pos,ang,dir)=>{const l=rot([dir*c.w/2,-c.h],ang);return [pos[0]+l[0],pos[1]+l[1]];};
+const gripWorld=(c,pos,ang)=>{const g=rot([0,-c.h*0.58],ang);return [pos[0]+g[0],pos[1]+g[1]];};
+const guide=(y,x0,x1,o)=>o>0?O(o,R(x0,y-6,x1-x0,12,6,'#FFD43B')):'';
+function draw(t){
+  let s='';
+  // 台所の壁：棚と窓
+  s+=R(1010,250,300,220,40,'#FFFFFF')+R(1026,266,268,188,30,'#A7E6F8')+P('M1026 400 Q1100 360 1170 390 T1294 380 V454 H1026Z','#79D1ED');
+  s+=R(-2000,880,5600,1000,0,'#CFE8F6');
+  const V=vols(t);
+  const parts={};
+  ['A','B','T','P'].forEach(k=>{parts[k]=vessel(k,t,V[k]);});
+  const px=princessX(t),qx=queenX(t);
+  const pr={x:px,y:PY,s:PS},qu={x:qx,y:PY,s:0.9,pal:'queen',look:[1,0.5],mood:'smile'};
+  let holdP=null,holdQ=null;
+  for(const k of ['B','T','P']){
+    const cp=parts[k].cp;if(!cp.hand)continue;
+    const g=gripWorld(cp.c,cp.pos,cp.ang);
+    if(cp.who==='queen')holdQ=g;else holdP=g;
+  }
+  // 表情と視線
+  let mood='smile',look=[-0.6,0.6],tilt=0,bob=0,blink=false;
+  if(t<1.3){look=[lerp(-1,-0.3,lin(t,0.2,1.2)),0.8];}
+  else if(t<3.9){look=[-1,0.2];}
+  else if(t<5.3){mood='wonder';look=[t<4.6?-1.1:-0.5,0.3];tilt=t>4.6?-5:0;}
+  else if(t<7.7){look=[-1,0.5];}
+  else if(t<9.0){mood=t<8.0?'wonder':'joy';look=[-1,0.8];bob=-18*bump(t,8.0,8.6);}
+  else if(t<11.0){look=[-1.1,0.4];mood=t>10.4?'wonder':'smile';}
+  else if(t<12.0){mood='wonder';look=[-1,0.8];}
+  else if(t<13.9){blink=t>12.5&&t<13.5;look=[0,0];}
+  else if(t<14.8){mood='think';look=[-1,0.8];tilt=-5;}
+  else{mood='joy';bob=-20*Math.abs(Math.sin((t-14.8)*4.5))*(t<16.3?1:0);}
+  Object.assign(pr,{mood,look,tilt,bob,blink});
+  pr.la=holdP?toLocal(pr,...holdP):t>14.8?[275,450]:[330,600];
+  pr.ra=t>14.8?[625,450]:[570,600];
+  if(holdQ)qu.ra=toLocal(qu,...holdQ);
+  if(qx>-250)s+=princess(qu);
+  s+=princess(pr);
+  if(t>7.9&&t<9.1)s+=aha(px,PY-PS*560,lin(t,7.9,9.1));
+  // カウンター
+  s+=R(-2000,TOP,5600,44,0,'#FFD98A')+R(-2000,TOP+36,5600,400,0,'#F4C574')+R(140,TOP+110,560,14,7,'#E8B462')+R(900,TOP+110,560,14,7,'#E8B462');
+  // 注ぎの流れ
+  for(const k of ['B','T','P']){
+    const cp=parts[k].cp;if(!cp.pouring)continue;
+    if(k==='B'&&t>12)continue; // 飲む時は流れなし
+    const lip=lipWorld(cp.c,cp.pos,cp.ang,cp.dir);
+    const dst=k==='B'?'T':'B',ly=parts[dst].liq.Y||TOP;
+    s+=R(lip[0]-8,lip[1],16,Math.max(0,ly-lip[1]),8,JUICE);
+  }
+  // 置いてある器→持っている器の順
+  ['A','T','B'].concat(t>8.9&&t<11.6?['P']:[]).sort((x,y)=>(parts[x].cp.hand?1:0)-(parts[y].cp.hand?1:0)).forEach(k=>{s+=parts[k].svg;});
+  const hand=(w,sc)=>E(w[0],w[1],27*sc,24*sc,'#FCC889');
+  if(holdP)s+=hand(holdP,PS);
+  if(holdQ)s+=hand(holdQ,0.9);
+  // くらべの光の帯（Aの水面の高さ）
+  const yA=parts.A.liq.Y;
+  s+=guide(yA,160,930,bump(t,0.3,1.3));       // はじめ：AとBは同じ
+  s+=guide(yA,160,640,bump(t,4.0,5.3)*0.9);   // 細長いコップ：高く見える
+  s+=guide(yA,160,510,bump(t,7.8,9.0));       // 戻すと同じ
+  s+=guide(yA,160,510,bump(t,11.0,12.0));     // 足すと本当に多い
+  s+=guide(yA,160,510,bump(t,13.9,14.9));     // 飲むと本当に少ない
+  if(t>7.8&&t<9.0)s+=sparkle(CUPS.A.x,yA-70,0.45*bump(t,7.8,9.0))+sparkle(BSPOT,yA-70,0.45*bump(t,7.9,9.0));
+  return R(-2000,-1000,5600,2900,0,BG)+G('translate(640 720) scale(1.3) translate(-615 -720)',s)+seam(t,D,BG);
+}
+
+play(draw,D,BG);
+</script></body></html>
