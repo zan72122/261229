@@ -1,31 +1,22 @@
 /**
  * js/textures.js
  * OKLCH Gamut-Mapped Color Engine (LUT-accelerated for fast startup on iPad/Desktop)
- * + 14 Distinct Runtime Canvas 2D Procedural PBR Texture Generators
+ * + 14 Distinct Runtime Canvas 2D Procedural PBR Texture Generators + Material BRDF Shader Hooks (v3)
  *
- * Generators (>= 512x512; floor & aged oak planks 1024x1024):
- *  1. castleStone       (1024x1024) - Castle flagstone floor, carved window stone & mortar
- *  2. wallBrick         (512x512)   - Castle masonry stone/brick & soot mortar
- *  3. oakWood           (1024x1024) - 7 unique aged oak planks (varied ring freq 3.6-7.4, asymmetric spring/latewood, edge patina, cutlery scratches & cup rings, repeat 1x1)
- *  4. quiltedCloth      (512x512)   - Soft curved quilt stitching (bedQuiltMat ONLY)
- *  5. linenWeave        (512x512)   - Fine plain-weave slub linen/cotton & gentle folds (zero waffle grid)
- *  6. velvetSatin       (512x512)   - Anisotropic brushed velvet & glossy satin twill sheen (zero waffle grid)
- *  7. characterSkin     (512x512)   - Storybook skin pores, warm subsurface blood-flow mottling & sebum sheen
- *  8. softFurHair       (512x512)   - Mouse fur, giant flowing beard, feather barbs & hay strands
- *  9. hammeredMetal     (512x512)   - Brushed & hammered gold, brass, copper & silver cutlery
- * 10. waterSoap         (512x512)   - Ultra-smooth soap film, tea surface, ruby & mirror sheen
- * 11. cheeseRindPaste   (512x512)   - Creamy dairy cheese paste with lactic crystals & aged wax rind
- * 12. crystalSugarCandy (512x512)   - Polyhedral Voronoi sugar crystal facets, honey glaze & cellophane
- * 13. porcelainGlaze    (512x512)   - Wheel-thrown concentric ivory porcelain glaze
- * 14. charcoalWax       (512x512)   - Dry charcoal chalk streak grain & beeswax surface
- *
- * Every generator derives coherent map, bumpMap, and roughnessMap from the same procedural field,
- * and MaterialRegistry binds map + bumpMap + roughnessMap + calibrated envMapIntensity on every physical material.
+ * Key v3 Enhancements:
+ * - Oak Wood (`generateOakWoodSet`): Eliminated zebra alternating plank lightness (ΔL <= 0.028 across single log cut),
+ *   softened bevel seam & patina, replaced horizontal parallel sine stripes with per-plank elliptical domain-warped
+ *   cathedral/quarter-sawn grain flow, oak vessel pores, medullary rays, and beeswax center wipe polish (roughness 0.34..0.44).
+ * - Thin-Film Breath Bubble (`attachThinFilmBubbleShader` & `sleepBubbleMat`): Ultra-thin membrane (center alpha 0.010,
+ *   rim max alpha 0.34, broad soft window/candle specular lobes, subtle 25% sakura/gold interference over milky sky tint).
+ * - Distinct Surface BRDF Responses:
+ *   * Subsurface peach-red wrap scattering on skin (`giantSkinMat`, `giantNoseBlushMat`, `giantCheekBlushMat`, `mousePinkMat`)
+ *   * Micro-nap grazing rim sheen on fur & velvet (`mouseFurMat`, `mouseBellyMat`, `giantWaistcoatMat`, `windowCurtainMat`, `royalTapestryMat`, `slipperPlushMat`)
+ *   * Sharp clearcoat porcelain glaze (`roughness: 0.08`), creamy cheese paste vs glossy wax rind, and deeper nocturnal castle masonry (`L=0.38`).
  */
 (function (global) {
   'use strict';
 
-  // Precomputed 4096-entry linear-to-sRGB LUT + 3600-entry trig LUT for fast startup
   const LIN_LUT_SIZE = 4096;
   const LIN_TO_SRGB_LUT = new Uint8Array(LIN_LUT_SIZE);
   for (let i = 0; i < LIN_LUT_SIZE; i++) {
@@ -266,7 +257,7 @@
         height[idx] = mortarMask * (0.60 + grain * 0.36) + (1 - mortarMask) * (0.10 + grain * 0.10);
         rough[idx] = mortarMask * (0.56 + (1 - grain) * 0.28) + (1 - mortarMask) * 0.95;
 
-        const L = mortarMask * (0.54 + (blockSeed - 0.5) * 0.10 + (grain - 0.5) * 0.08) + (1 - mortarMask) * 0.22;
+        const L = mortarMask * (0.52 + (blockSeed - 0.5) * 0.10 + (grain - 0.5) * 0.08) + (1 - mortarMask) * 0.18;
         const C = mortarMask * (0.028 + blockSeed * 0.018) + (1 - mortarMask) * 0.015;
         const i4 = idx << 2;
         oklchWriteRgb(L, C, 65 + blockSeed * 30, data, i4);
@@ -320,7 +311,7 @@
         height[idx] = brick * (0.58 + g * 0.38) + (1 - brick) * (0.12 + g * 0.09);
         rough[idx] = brick * (0.76 + (1 - g) * 0.18) + (1 - brick) * 0.96;
 
-        const L = brick * (0.52 + (bId - 0.5) * 0.09 + (g - 0.5) * 0.09) + (1 - brick) * 0.25;
+        const L = brick * (0.50 + (bId - 0.5) * 0.09 + (g - 0.5) * 0.09) + (1 - brick) * 0.20;
         const i4 = idx << 2;
         oklchWriteRgb(L, 0.036 + bId * 0.015, 255 + bId * 38, data, i4);
         data[i4 + 3] = 255;
@@ -330,7 +321,7 @@
     return buildMapsFromField(size, canvas, height, rough, 2, 2, 'wallBrick');
   }
 
-  // 3. Aged 7-Plank Oak Wood with Patina, Asymmetric Growth Rings, Cutlery Scratches & Cup Rings (1024x1024, repeat 1x1)
+  // 3. Harmonious Single-Log Aged Oak Planks (1024x1024, repeat 1x1 — ZERO zebra stripes!)
   function generateOakWoodSet() {
     const size = 1024;
     const inv = 1 / size;
@@ -346,40 +337,44 @@
     const nLow = makeTileNoise(10, 301);
     const nMid = makeTileNoise(28, 302);
     const nFiber = makeTileNoise(112, 303);
+    const nRay = makeTileNoise(64, 306);
     const nScratchA = makeTileNoise(96, 304);
     const nScratchB = makeTileNoise(84, 305);
 
     const planks = 7;
+    // Harmonious boards milled from the same oak log: ΔL <= 0.028, zero alternating pattern
+    const presetL = [0.542, 0.530, 0.554, 0.546, 0.526, 0.550, 0.536];
+    const presetC = [0.070, 0.075, 0.066, 0.072, 0.077, 0.068, 0.073];
+    const presetH = [56, 54, 58, 56, 53, 57, 55];
+    // Per-plank non-parallel milling centers (u0, v0), ellipse aspect, and slope -> cathedral arches & rift-sawn flows
+    const presetU0 = [0.34, 0.72, 0.46, 0.22, 0.64, 0.80, 0.41];
+    const presetV0 = [0.46, -0.28, 0.54, 1.24, 0.38, -0.32, 0.62];
+    const presetAspect = [0.46, 0.26, 0.52, 0.24, 0.42, 0.28, 0.38];
+    const presetSlope = [0.08, -0.11, -0.05, 0.13, 0.07, -0.09, 0.06];
+    const presetFreq = [5.4, 6.6, 4.8, 7.1, 5.7, 6.3, 5.1];
+
     const plankSpecs = [];
-    // Hand-tuned + seeded per-plank diversity across 7 oak boards (ΔL up to 0.11, ringFreq 3.6..7.4)
-    const presetL = [0.58, 0.48, 0.62, 0.51, 0.60, 0.47, 0.55];
-    const presetC = [0.072, 0.088, 0.058, 0.084, 0.064, 0.091, 0.075];
-    const presetH = [58, 50, 64, 53, 61, 48, 56];
-    const presetFreq = [4.1, 6.8, 3.6, 7.3, 4.9, 6.2, 5.4];
-    const presetArch = [0.10, 0.42, 0.06, 0.50, 0.18, 0.36, 0.12]; // quarter-sawn straight vs flat-sawn cathedral arch
     for (let p = 0; p < planks; p++) {
-      const pRng = makeRng(3100 + p * 97);
+      const pRng = makeRng(3210 + p * 107);
       plankSpecs.push({
         baseL: presetL[p],
         baseC: presetC[p],
         baseH: presetH[p],
+        u0: presetU0[p],
+        v0: presetV0[p],
+        aspect: presetAspect[p],
+        grainSlope: presetSlope[p],
         ringFreq: presetFreq[p],
-        archAmp: presetArch[p],
-        archCenter: 0.32 + pRng() * 0.36,
         phase: pRng() * 6.283185,
-        grainAmp: 0.035 + pRng() * 0.010, // 0.035..0.045 low-contrast natural wood grain
-        hasKnot: (p === 1 || p === 4 || p === 6),
-        knotU: 0.24 + pRng() * 0.52,
-        knotV: 0.35 + pRng() * 0.30
+        grainAmp: 0.030 + pRng() * 0.009,
+        hasKnot: (p === 1 || p === 4),
+        knotU: p === 1 ? 0.29 : 0.71,
+        knotV: p === 1 ? 0.44 : 0.56
       });
     }
 
-    // 3 faint cup-ring stain circles from giant's mugs/goblets
-    const cupStains = [
-      { u: 0.28, v: 0.34, r: 0.062, w: 0.009 },
-      { u: 0.67, v: 0.61, r: 0.054, w: 0.008 },
-      { u: 0.44, v: 0.78, r: 0.048, w: 0.007 }
-    ];
+    // Single faint, realistic mug stain contained strictly inside plank 2 (never crossing planks)
+    const faintStain = { u: 0.63, v: 2.52 / planks, r: 0.019, w: 0.0045 };
 
     for (let y = 0; y < size; y++) {
       const v = y * inv;
@@ -389,100 +384,102 @@
       const sp = plankSpecs[pIdx];
 
       const seam = pf < 0.5 ? pf : 1.0 - pf;
-      const grooveMask = smoothstep(0.006, 0.022, seam);
-      // Patina darkening near plank seams (seam < 0.06)
-      const seamPatina = 1.0 - smoothstep(0.012, 0.075, seam);
+      // Fine bevel groove & very subtle edge patina so zero horizontal zebra bands appear
+      const grooveMask = smoothstep(0.003, 0.011, seam);
+      const seamPatina = 1.0 - smoothstep(0.006, 0.032, seam);
       const knotDy = pf - sp.knotV;
       const rowBase = y * size;
+      const pOff = pIdx * 0.317;
 
       for (let x = 0; x < size; x++) {
         const u = x * inv;
 
-        // End patina darkening at longitudinal board ends (u < 0.12 or u > 0.88)
         const endDist = u < 0.5 ? u : 1.0 - u;
-        const endPatina = 1.0 - smoothstep(0.015, 0.13, endDist);
+        const endPatina = 1.0 - smoothstep(0.010, 0.095, endDist);
 
-        // Optional organic wood knot swirl on select planks only
         let knotSwirl = 0.0;
         let knotDark = 0.0;
         if (sp.hasKnot) {
-          const kdx = (u - sp.knotU) * 2.4;
-          const kdy = knotDy * 0.85;
+          const kdx = (u - sp.knotU) * 2.8;
+          const kdy = knotDy * 0.92;
           const kDist = Math.sqrt(kdx * kdx + kdy * kdy);
-          if (kDist < 0.24) {
-            const kt = 1.0 - kDist / 0.24;
-            knotSwirl = kt * kt * 0.55;
-            if (kDist < 0.065) {
-              knotDark = (1.0 - kDist / 0.065) * 0.085;
+          if (kDist < 0.21) {
+            const kt = 1.0 - kDist / 0.21;
+            knotSwirl = kt * kt * 0.42;
+            if (kDist < 0.052) {
+              knotDark = (1.0 - kDist / 0.052) * 0.068;
             }
           }
         }
 
-        // Quarter-sawn linear vs flat-sawn cathedral arch growth-ring coordinate
-        const duArch = u - sp.archCenter;
-        const cathedral = sp.archAmp * (duArch * duArch * 2.2);
-        const warp = (nLow(u * 0.8 + pIdx * 0.31, v * 1.4) - 0.5) * 0.18;
-        const ringCoord = (pf + cathedral + warp + knotSwirl) * sp.ringFreq + sp.phase;
+        // 2-octave domain warp + elliptical growth-ring distance field -> organic cathedral & rift grain
+        const warpLow = (nLow(u * 0.85 + pOff, pf * 0.65 + pOff) - 0.5) * 0.21;
+        const warpMid = (nMid(u * 2.2 + pOff, pf * 1.45 - pOff) - 0.5) * 0.075;
+        const dxRing = (u - sp.u0) * sp.aspect;
+        const dyRing = (pf - sp.v0) + (u - 0.5) * sp.grainSlope + warpLow + warpMid + knotSwirl;
+        const ringCoord = Math.hypot(dxRing, dyRing) * sp.ringFreq + sp.phase;
 
-        // Asymmetric real-oak profile: wide bright springwood, narrow dark latewood vessel line
         const rawWave = 0.5 + 0.5 * Math.sin(ringCoord * 6.283185);
-        const latewoodLine = Math.pow(rawWave, 2.4);
-        const springProfile = 1.0 - latewoodLine; // 1 in wide springwood, 0 in narrow autumn pores
+        const latewoodLine = Math.pow(rawWave, 2.5);
+        const springProfile = 1.0 - latewoodLine;
 
-        // Fine elongated oak vessel pores & medullary rays
-        const poreFine = nFiber(u * 0.42 + pIdx * 0.19, v * 4.2);
-        const midVar = nMid(u * 1.3 + pIdx * 0.23, v * 1.7) - 0.5;
+        // Short anisotropic oak vessel pores + silver medullary ray flecks (虎斑)
+        const poreFine = nFiber(u * 0.48 + pOff, v * 5.4);
+        const rayRaw = nRay(u * 3.8 + pOff, (pf + u * 0.12) * 0.9);
+        const medullaryRay = rayRaw > 0.74 ? (rayRaw - 0.74) * 1.8 : 0.0;
+        const midVar = nMid(u * 1.2 + pOff, v * 1.5) - 0.5;
 
-        // Fine cutlery surface scratches (high-frequency anisotropic diagonal micro-scratches)
+        // Subtle fine cutlery micro-scratches
         const sc1 = nScratchA(u * 2.8 + v * 0.35, v * 22.0 - u * 1.4);
         const sc2 = nScratchB(u * 2.4 - v * 0.45, v * 19.0 + u * 1.7);
-        const scratchMask = (sc1 > 0.905 ? (sc1 - 0.905) * 10.5 : 0.0) + (sc2 > 0.915 ? (sc2 - 0.915) * 11.5 : 0.0);
+        const scratchMask = (sc1 > 0.915 ? (sc1 - 0.915) * 9.5 : 0.0) + (sc2 > 0.925 ? (sc2 - 0.925) * 10.0 : 0.0);
         const scratchClamped = scratchMask > 1.0 ? 1.0 : scratchMask;
 
-        // Subtle cup ring stains
         let stainDrop = 0.0;
-        for (let s = 0; s < cupStains.length; s++) {
-          const cs = cupStains[s];
-          const dx = u - cs.u;
-          const dy = (v - cs.v) * 0.72;
-          const d = Math.sqrt(dx * dx + dy * dy);
-          const ringDiff = Math.abs(d - cs.r);
-          if (ringDiff < cs.w) {
-            const st = 1.0 - ringDiff / cs.w;
-            stainDrop += st * st * 0.036;
+        if (pIdx === 2) {
+          const sdx = u - faintStain.u;
+          const sdy = (v - faintStain.v) * 0.85;
+          const sd = Math.sqrt(sdx * sdx + sdy * sdy);
+          const rDiff = Math.abs(sd - faintStain.r);
+          if (rDiff < faintStain.w) {
+            const st = 1.0 - rDiff / faintStain.w;
+            stainDrop = st * st * 0.013;
           }
         }
 
-        const woodSignal = springProfile * 0.72 + poreFine * 0.28;
-        const patinaDrop = seamPatina * 0.075 + endPatina * 0.105;
+        const woodSignal = springProfile * 0.68 + poreFine * 0.24 + medullaryRay * 0.08;
+        const patinaDrop = seamPatina * 0.016 + endPatina * 0.026;
 
-        // Height field: smooth plank surface with shallow vessel pores & cutlery scratches (-0.08)
-        let hVal = grooveMask * (0.58 + woodSignal * 0.24 - scratchClamped * 0.08) + (1.0 - grooveMask) * 0.08;
+        // Height field: smooth plank face with fine oak pores & shallow bevel seam
+        let hVal = grooveMask * (0.60 + woodSignal * 0.22 - (1.0 - poreFine) * 0.05 - scratchClamped * 0.06) + (1.0 - grooveMask) * 0.26;
         if (hVal < 0) hVal = 0; else if (hVal > 1) hVal = 1;
 
-        // Roughness field: well-wiped center 0.36..0.46, seams/ends/scratches dry 0.64..0.86
-        const edgeWear = Math.min(1.0, seamPatina * 0.75 + endPatina * 0.85 + scratchClamped * 0.8 + stainDrop * 6.0);
-        const centerRough = 0.36 + (1.0 - springProfile) * 0.07 + (1.0 - poreFine) * 0.04;
-        const rVal = grooveMask * (centerRough * (1.0 - edgeWear) + (0.68 + (1.0 - poreFine) * 0.16) * edgeWear) + (1.0 - grooveMask) * 0.88;
+        // Roughness: wiped beeswax sheen across tabletop center (0.34..0.44), drier near board ends/edges (0.58..0.74)
+        const tableRad = Math.hypot((u - 0.5) * 1.42, (v - 0.5) * 1.48);
+        const edgeDry = smoothstep(0.16, 0.88, tableRad);
+        const centerRough = 0.34 + (1.0 - springProfile) * 0.055 + (1.0 - poreFine) * 0.042 - medullaryRay * 0.03;
+        const outerRough = 0.58 + (1.0 - poreFine) * 0.11 + endPatina * 0.05;
+        const surfaceRough = centerRough * (1.0 - edgeDry) + outerRough * edgeDry + scratchClamped * 0.10;
+        const rVal = grooveMask * Math.min(0.76, Math.max(0.32, surfaceRough)) + (1.0 - grooveMask) * 0.78;
 
-        // OKLCH color: low-contrast wood grain (0.034..0.046), rich plank-to-plank variety, aged patina
-        // Raised slightly (+0.11) to compensate cleanly for oakFurnitureMat warm tint multiplier so final albedo sits at L=0.45..0.58
-        const plankL = (sp.baseL + 0.11)
-          + (woodSignal - 0.62) * sp.grainAmp
-          + midVar * 0.024
+        // OKLCH color: compensated (+0.10) for oakFurnitureMat tint so tabletop sits naturally around L=0.52..0.55, groove L=0.36
+        const plankL = (sp.baseL + 0.10)
+          + (woodSignal - 0.60) * sp.grainAmp
+          + medullaryRay * 0.014
+          + midVar * 0.016
           - patinaDrop
           - knotDark
           - stainDrop
-          - scratchClamped * 0.022;
+          - scratchClamped * 0.016;
 
-        const finalL = grooveMask * plankL + (1.0 - grooveMask) * 0.18;
-        const finalC = grooveMask * (sp.baseC * (1.0 - patinaDrop * 1.4)) + (1.0 - grooveMask) * 0.025;
+        const finalL = grooveMask * plankL + (1.0 - grooveMask) * 0.43;
+        const finalC = grooveMask * (sp.baseC * (1.0 - patinaDrop * 0.8)) + (1.0 - grooveMask) * 0.042;
 
         const idx = rowBase + x;
         height[idx] = hVal;
         rough[idx] = rVal;
         const i4 = idx << 2;
-        oklchWriteRgb(finalL, finalC, sp.baseH - patinaDrop * 22, data, i4);
+        oklchWriteRgb(finalL, finalC, sp.baseH - patinaDrop * 12, data, i4);
         data[i4 + 3] = 255;
       }
     }
@@ -490,7 +487,7 @@
     return buildMapsFromField(size, canvas, height, rough, 1, 1, 'oakWood');
   }
 
-  // 4. Quilted Bed Duvet Cloth ONLY (512x512 - gentle curved stitch lines, soft loft, <= 0.07 ΔL)
+  // 4. Quilted Bed Duvet Cloth ONLY (512x512)
   function generateQuiltedClothSet() {
     const size = 512;
     const inv = 1 / size;
@@ -510,7 +507,6 @@
       const rowBase = y * size;
       for (let x = 0; x < size; x++) {
         const u = x * inv;
-        // Soft curved quilting stitch channels (gentle wave, narrow stitch seam)
         const curveWarp = Math.sin(u * 6.283185) * 0.035 + Math.cos(v * 6.283185) * 0.035;
         const q1 = Math.abs((((u + v + curveWarp) * 2.0) % 1 + 1) % 1 - 0.5) * 2.0;
         const q2 = Math.abs((((u - v + curveWarp + 2.0) * 2.0) % 1 + 1) % 1 - 0.5) * 2.0;
@@ -533,7 +529,7 @@
     return buildMapsFromField(size, canvas, height, rough, 2, 2, 'quiltedCloth');
   }
 
-  // 5. Plain-Weave Slub Linen & Cotton (512x512 - ZERO diamond/waffle grid!)
+  // 5. Plain-Weave Slub Linen & Cotton (512x512)
   function generateLinenWeaveSet() {
     const size = 512;
     const inv = 1 / size;
@@ -561,14 +557,13 @@
           ? warpWave * 0.65 + weftWave * 0.35
           : weftWave * 0.65 + warpWave * 0.35;
 
-        // Subtle anisotropic linen slub threads + soft low-frequency fabric crease shading
         const slub = nSlubX(u * 0.35, v * 3.8) * 0.5 + nSlubY(u * 3.8, v * 0.35) * 0.5;
         const softCrease = nFold(u * 1.5, v * 1.5);
 
         const hVal = 0.38 + plainWeave * 0.24 + slub * 0.20 + softCrease * 0.18;
         const idx = rowBase + x;
         height[idx] = hVal;
-        rough[idx] = 0.84 + (1.0 - plainWeave) * 0.11;
+        rough[idx] = 0.88 + (1.0 - plainWeave) * 0.09;
 
         const i4 = idx << 2;
         oklchWriteRgb(0.79 + (softCrease - 0.5) * 0.045 + (slub - 0.5) * 0.035, 0.018, 82, data, i4);
@@ -579,7 +574,7 @@
     return buildMapsFromField(size, canvas, height, rough, 2, 2, 'linenWeave');
   }
 
-  // 6. Brushed Velvet & Satin Twill Sheen (512x512 - ZERO diamond/waffle grid!)
+  // 6. Brushed Velvet & Satin Twill Sheen (512x512)
   function generateVelvetSatinSet() {
     const size = 512;
     const inv = 1 / size;
@@ -600,7 +595,6 @@
       const rowBase = y * size;
       for (let x = 0; x < size; x++) {
         const u = x * inv;
-        // Fine diagonal satin twill micro-ridges + velvety anisotropic nap sheen
         const twill = 0.5 + 0.5 * Math.sin((u * 160.0 + v * 80.0) * 6.283185);
         const nap = nNap(u * 1.2, v * 3.2);
         const brushSheen = nSheen(u * 1.4, v * 1.8);
@@ -608,7 +602,7 @@
         const hVal = 0.42 + brushSheen * 0.28 + nap * 0.18 + twill * 0.12;
         const idx = rowBase + x;
         height[idx] = hVal;
-        rough[idx] = 0.68 + (1.0 - brushSheen) * 0.14;
+        rough[idx] = 0.72 + (1.0 - brushSheen) * 0.14;
 
         const i4 = idx << 2;
         oklchWriteRgb(0.77 + (brushSheen - 0.5) * 0.08 + (nap - 0.5) * 0.025, 0.022, 80, data, i4);
@@ -644,20 +638,17 @@
         const mottle = nMottle(u, v);
         const pore = nPore(u, v);
 
-        // Micro-pore dimples + fine vellus down
         let micro = 0.62 + (pore - 0.5) * 0.24 + (mottle - 0.5) * 0.14;
         if (micro < 0) micro = 0; else if (micro > 1) micro = 1;
 
         const idx = rowBase + x;
         height[idx] = micro;
-        // Subtle natural sebum highlight variation (0.46..0.64)
-        rough[idx] = 0.46 + (1.0 - sub * 0.5 - pore * 0.5) * 0.18;
+        rough[idx] = 0.48 + (1.0 - sub * 0.5 - pore * 0.5) * 0.18;
 
-        // Warm blood-flow subsurface mottle: hue 36..54 deg, chroma 0.065..0.105
         const warmth = (1.0 - sub) * 0.6 + (1.0 - mottle) * 0.4;
         const L = 0.78 - warmth * 0.045 + (pore - 0.5) * 0.022;
         const C = 0.065 + warmth * 0.040;
-        const h = 54.0 - warmth * 18.0; // shifts toward rosy peach 36° in warm zones
+        const h = 54.0 - warmth * 18.0;
 
         const i4 = idx << 2;
         oklchWriteRgb(L, C, h, data, i4);
@@ -695,7 +686,7 @@
 
         const idx = rowBase + x;
         height[idx] = hVal;
-        rough[idx] = 0.70 + (1 - hVal) * 0.24;
+        rough[idx] = 0.72 + (1 - hVal) * 0.22;
 
         const i4 = idx << 2;
         oklchWriteRgb(0.76 + (hVal - 0.5) * 0.14, 0.020, 76, data, i4);
@@ -769,7 +760,7 @@
         rough[idx] = 0.03 + (1 - ripple) * 0.07;
 
         const i4 = idx << 2;
-        oklchWriteRgb(0.85, 0.035, 205 + ripple * 75 + swirl * 40, data, i4);
+        oklchWriteRgb(0.85, 0.030, 212 + ripple * 45 + swirl * 25, data, i4);
         data[i4 + 3] = 255;
       }
     }
@@ -777,7 +768,7 @@
     return buildMapsFromField(size, canvas, height, rough, 1, 1, 'waterSoap');
   }
 
-  // 11. Creamy Dairy Cheese Paste & Aged Wax Rind (512x512 - NO dark fake craters; micro lactic crystals & pores)
+  // 11. Creamy Dairy Cheese Paste & Aged Wax Rind (512x512)
   function generateCheeseRindPasteSet() {
     const size = 512;
     const inv = 1 / size;
@@ -802,14 +793,13 @@
         const butter = nButter(u, v);
         const pore = nPore(u, v);
         const crystalRaw = nCrystal(u, v);
-        // Tiny sparkling white tyrosine/lactic crystals embedded in creamy paste
         const crystalSpeck = crystalRaw > 0.87 ? (crystalRaw - 0.87) * 7.6 : 0.0;
         const microPin = pore < 0.14 ? (0.14 - pore) * 2.2 : 0.0;
 
         const hVal = Math.max(0.1, Math.min(1.0, 0.56 + (butter - 0.5) * 0.18 + crystalSpeck * 0.28 - microPin * 0.26));
         const idx = rowBase + x;
         height[idx] = hVal;
-        rough[idx] = 0.48 + (1.0 - butter) * 0.14 - crystalSpeck * 0.12;
+        rough[idx] = 0.42 + (1.0 - butter) * 0.12 - crystalSpeck * 0.10;
 
         const i4 = idx << 2;
         oklchWriteRgb(0.83 + (butter - 0.5) * 0.04 + crystalSpeck * 0.05 - microPin * 0.04, 0.032, 86, data, i4);
@@ -820,7 +810,7 @@
     return buildMapsFromField(size, canvas, height, rough, 1, 1, 'cheeseRindPaste');
   }
 
-  // 12. Polyhedral Crystal Sugar, Honey Biscuit Glaze & Sparkling Candy (512x512 - Voronoi crystal facets)
+  // 12. Polyhedral Crystal Sugar, Honey Biscuit Glaze & Sparkling Candy (512x512)
   function generateCrystalSugarCandySet() {
     const size = 512;
     const inv = 1 / size;
@@ -833,7 +823,6 @@
     const height = new Float32Array(size * size);
     const rough = new Float32Array(size * size);
 
-    // Fast tiled 24x24 jittered Voronoi cellular grid for polyhedral sugar crystal facets!
     const cells = 24;
     const rng = makeRng(1011);
     const jx = new Float32Array(cells * cells);
@@ -886,7 +875,6 @@
 
         const idx = rowBase + x;
         height[idx] = facetHeight;
-        // Sparkling crystal facet roughness 0.14..0.34
         rough[idx] = 0.14 + (1.0 - bestTone) * 0.14 + (1.0 - edge) * 0.06;
 
         const i4 = idx << 2;
@@ -920,14 +908,13 @@
         const u = x * inv;
         const dx = u - 0.5;
         const rad = Math.sqrt(dx * dx + dy * dy);
-        // Ultra-shallow concentric potter's wheel rings + warm ivory glaze pooling
         const wheelRing = 0.5 + 0.5 * Math.sin(rad * 46.0 * 6.283185);
         const pool = nGlaze(u, v);
 
         const hVal = 0.50 + wheelRing * 0.16 + pool * 0.14;
         const idx = rowBase + x;
         height[idx] = hVal;
-        rough[idx] = 0.10 + (1.0 - pool) * 0.06;
+        rough[idx] = 0.06 + (1.0 - pool) * 0.05;
 
         const i4 = idx << 2;
         oklchWriteRgb(0.86 + (pool - 0.5) * 0.024, 0.020, 88, data, i4);
@@ -938,7 +925,7 @@
     return buildMapsFromField(size, canvas, height, rough, 1, 1, 'porcelainGlaze');
   }
 
-  // 14. Dry Charcoal Chalk Streak Grain & Beeswax (512x512 - NO brick mortar joints!)
+  // 14. Dry Charcoal Chalk Streak Grain & Beeswax (512x512)
   function generateCharcoalWaxSet() {
     const size = 512;
     const inv = 1 / size;
@@ -976,45 +963,101 @@
   }
 
   /**
-   * Apply custom Fresnel Thin-Film iridescence shader hook onto sleepBubbleMat
-   * Center alpha = 0.035 (96.5% transparent so Giant's nose/eyes show cleanly without glass-ball milkiness),
-   * Rim rises to 0.74 via pow(1 - N·V, 3.6) with cyan/sakura/gold thin-film tint + sharp key specular glint.
+   * Ultra-thin breath soap-film Fresnel shader (v3):
+   * - Center alpha = 0.010 (99% transparent so skin tones & closed eyelids stay crystal clear)
+   * - Rim alpha rises softly to 0.34 via pow(1 - N·V, 3.3)
+   * - Broad soft candle/window highlights (pow 32 * 0.42 + pow 18 * 0.18, max alpha 0.48) instead of hard glass-ball dot
+   * - Pale milky sky-blue base with delicate 25% sakura/pale-gold thin-film interference along the rim
    */
   function attachThinFilmBubbleShader(material) {
     material.onBeforeCompile = function (shader) {
-      shader.vertexShader = 'varying float vBubbleHeight;\n' + shader.vertexShader.replace(
+      shader.vertexShader = 'varying float vBubbleAxial;\n' + shader.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvBubbleHeight = position.y;'
+        '#include <begin_vertex>\nvBubbleAxial = dot( position, vec3( 0.5623, 0.3414, 0.7531 ) );'
       );
 
-      shader.fragmentShader = 'varying float vBubbleHeight;\n' + shader.fragmentShader.replace(
+      shader.fragmentShader = 'varying float vBubbleAxial;\n' + shader.fragmentShader.replace(
         '#include <tonemapping_fragment>',
         [
           'vec3 nBub = normalize( vNormal );',
           'vec3 vBub = normalize( vViewPosition );',
           'float ndv = clamp( abs( dot( nBub, vBub ) ), 0.0, 1.0 );',
-          'float fresnel = pow( 1.0 - ndv, 3.6 );',
+          'float fresnel = pow( 1.0 - ndv, 3.3 );',
           'vec3 reflDir = reflect( -vBub, nBub );',
-          'float keySpec = pow( max( dot( reflDir, normalize( vec3( -0.45, 0.72, 0.52 ) ) ), 0.0 ), 96.0 );',
-          'float moonSpec = pow( max( dot( reflDir, normalize( vec3( 0.25, 0.52, -0.82 ) ) ), 0.0 ), 72.0 ) * 0.48;',
-          'vec3 filmCyan = vec3( 0.40, 0.84, 1.00 );',
-          'vec3 filmSakura = vec3( 1.00, 0.56, 0.78 );',
-          'vec3 filmGold = vec3( 1.00, 0.90, 0.54 );',
-          'float filmT = clamp( ( 1.0 - ndv ) * 1.35 + vBubbleHeight * 0.30, 0.0, 1.0 );',
-          'vec3 filmColor = mix( filmCyan, filmSakura, smoothstep( 0.14, 0.60, filmT ) );',
-          'filmColor = mix( filmColor, filmGold, smoothstep( 0.60, 0.96, filmT ) );',
-          'float rimAlpha = mix( 0.035, 0.74, fresnel );',
+          'float keySpec = pow( max( dot( reflDir, normalize( vec3( -0.44, 0.70, 0.56 ) ) ), 0.0 ), 32.0 ) * 0.42;',
+          'float moonSpec = pow( max( dot( reflDir, normalize( vec3( 0.25, 0.52, -0.82 ) ) ), 0.0 ), 18.0 ) * 0.18;',
+          'vec3 milkyBlue = vec3( 0.74, 0.88, 0.98 );',
+          'vec3 filmSakura = vec3( 0.98, 0.72, 0.84 );',
+          'vec3 filmGold = vec3( 0.98, 0.91, 0.68 );',
+          'float filmT = clamp( ( 1.0 - ndv ) * 1.15 + vBubbleAxial * 0.45, 0.0, 1.0 );',
+          'vec3 iridColor = mix( filmSakura, filmGold, smoothstep( 0.42, 0.92, filmT ) );',
+          'vec3 filmColor = mix( milkyBlue, iridColor, 0.25 * smoothstep( 0.28, 0.94, fresnel ) );',
+          'float rimAlpha = mix( 0.010, 0.34, fresnel );',
           'float specWeight = clamp( keySpec + moonSpec, 0.0, 1.0 );',
-          'float outAlpha = clamp( max( rimAlpha, specWeight * 0.90 ), 0.035, 0.90 );',
-          'vec3 outRgb = mix( gl_FragColor.rgb * 0.25 + filmColor * 0.38, filmColor * 1.15, fresnel );',
-          'outRgb += vec3( 1.0, 0.98, 0.94 ) * ( keySpec * 1.85 + moonSpec * 1.10 );',
+          'float outAlpha = clamp( max( rimAlpha, specWeight * 0.85 ), 0.010, 0.48 );',
+          'vec3 outRgb = mix( gl_FragColor.rgb * 0.18 + milkyBlue * 0.20, filmColor * 0.82, fresnel );',
+          'outRgb += vec3( 1.0, 0.97, 0.92 ) * ( keySpec * 0.95 + moonSpec * 0.72 );',
           'gl_FragColor = vec4( outRgb, outAlpha );',
           '#include <tonemapping_fragment>'
         ].join('\n')
       );
     };
     material.customProgramCacheKey = function () {
-      return 'thin-film-fresnel-bubble-v2';
+      return 'thin-film-fresnel-bubble-v3';
+    };
+  }
+
+  /**
+   * Lightweight Subsurface Wrap-Scattering Hook for Skin Materials:
+   * Softly wraps warm blood-flow peach-red vec3(0.22, 0.05, 0.03) across the N·L light-shadow terminator
+   * so sleeping cheeks, nose, hands, and mouse ears read as living translucent skin rather than plaster/clay.
+   */
+  function attachSubsurfaceSkinShader(material, strength, cacheId) {
+    const strLit = (strength !== undefined ? strength : 0.36).toFixed(3);
+    material.onBeforeCompile = function (shader) {
+      shader.vertexShader = 'varying vec3 vSssKeyDir;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvSssKeyDir = normalize( ( viewMatrix * vec4( -0.46, 0.74, 0.49, 0.0 ) ).xyz );'
+      );
+      shader.fragmentShader = 'varying vec3 vSssKeyDir;\n' + shader.fragmentShader.replace(
+        '#include <tonemapping_fragment>',
+        [
+          'float sssNdl = dot( normalize( normal ), normalize( vSssKeyDir ) );',
+          'float sssTerm = exp( -pow( ( sssNdl + 0.06 ) * 2.5, 2.0 ) );',
+          'float sssWrap = smoothstep( -0.62, 0.22, sssNdl ) * ( 1.0 - smoothstep( 0.08, 0.68, sssNdl ) );',
+          'float sssAmt = clamp( sssTerm * 0.65 + sssWrap * 0.45, 0.0, 1.0 );',
+          `gl_FragColor.rgb += vec3( 0.22, 0.05, 0.03 ) * ( sssAmt * ${strLit} );`,
+          '#include <tonemapping_fragment>'
+        ].join('\n')
+      );
+    };
+    material.customProgramCacheKey = function () {
+      return 'skin-subsurface-wrap-v3-' + (cacheId || strLit);
+    };
+  }
+
+  /**
+   * Micro-Nap Grazing Rim-Sheen Hook for Fur & Brushed Velvet Materials:
+   * Keeps facing surfaces rich & matte while grazing silhouettes catch warm candlelight / cool moonlight rim sheen.
+   */
+  function attachVelvetFurRimShader(material, sheenVec, cacheId) {
+    const r = sheenVec[0].toFixed(3);
+    const g = sheenVec[1].toFixed(3);
+    const b = sheenVec[2].toFixed(3);
+    material.onBeforeCompile = function (shader) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <tonemapping_fragment>',
+        [
+          'float ndvNap = clamp( abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 0.0, 1.0 );',
+          'float napRim = pow( 1.0 - ndvNap, 3.2 ) * 0.22;',
+          'float napGate = clamp( dot( gl_FragColor.rgb, vec3( 0.3333 ) ) * 3.4 + 0.10, 0.0, 1.0 );',
+          `gl_FragColor.rgb += ( gl_FragColor.rgb * 0.62 + vec3( ${r}, ${g}, ${b} ) * 0.38 ) * ( napRim * napGate );`,
+          '#include <tonemapping_fragment>'
+        ].join('\n')
+      );
+    };
+    material.customProgramCacheKey = function () {
+      return 'velvet-fur-rim-v3-' + cacheId;
     };
   }
 
@@ -1087,91 +1130,114 @@
       return mat;
     }
 
-    // --- Architecture, Furniture & Drapery Materials (low envMapIntensity on matte surfaces preserves deep darks!) ---
-    registerMat('castleFloorMat', 'castleStone', [0.60, 0.032, 70], { roughness: 0.78, metalness: 0.03, bumpScale: 0.045, envMapIntensity: 0.26 });
-    registerMat('castleWallMat', 'wallBrick', [0.50, 0.042, 272], { roughness: 0.88, metalness: 0.02, bumpScale: 0.042, envMapIntensity: 0.25 });
-    registerMat('carvedStoneMat', 'castleStone', [0.62, 0.028, 258], { roughness: 0.76, metalness: 0.02, bumpScale: 0.030, envMapIntensity: 0.28 });
-    registerMat('oakFurnitureMat', 'oakWood', [0.84, 0.035, 62], { roughness: 0.44, metalness: 0.03, bumpScale: 0.016, envMapIntensity: 0.34 });
-    registerMat('darkTimberMat', 'oakWood', [0.46, 0.055, 50], { roughness: 0.60, metalness: 0.03, bumpScale: 0.018, envMapIntensity: 0.28 });
-    registerMat('royalTapestryMat', 'velvetSatin', [0.48, 0.165, 20], { roughness: 0.74, metalness: 0.03, bumpScale: 0.022, envMapIntensity: 0.34, side: THREE.DoubleSide });
-    registerMat('windowCurtainMat', 'velvetSatin', [0.34, 0.110, 258], { roughness: 0.76, metalness: 0.03, bumpScale: 0.024, envMapIntensity: 0.30, side: THREE.DoubleSide });
-    registerMat('bedQuiltMat', 'quiltedCloth', [0.56, 0.125, 248], { roughness: 0.86, metalness: 0.01, bumpScale: 0.028, envMapIntensity: 0.30, side: THREE.DoubleSide });
-    registerMat('pillowLinenMat', 'linenWeave', [0.84, 0.032, 84], { roughness: 0.88, metalness: 0.01, bumpScale: 0.018, envMapIntensity: 0.28, side: THREE.DoubleSide });
-    registerMat('napkinClothMat', 'linenWeave', [0.80, 0.085, 52], { roughness: 0.88, metalness: 0.01, bumpScale: 0.018, envMapIntensity: 0.28, side: THREE.DoubleSide });
-    registerMat('bookCoverMat', 'linenWeave', [0.82, 0.025, 82], { roughness: 0.78, metalness: 0.02, bumpScale: 0.018, envMapIntensity: 0.30 });
+    // --- Architecture, Furniture & Drapery Materials (deepened wall & floor darks preserve OKLCH L < 0.12 room corners!) ---
+    registerMat('castleFloorMat', 'castleStone', [0.46, 0.030, 70], { roughness: 0.80, metalness: 0.02, bumpScale: 0.045, envMapIntensity: 0.18 });
+    registerMat('castleWallMat', 'wallBrick', [0.38, 0.038, 270], { roughness: 0.90, metalness: 0.02, bumpScale: 0.042, envMapIntensity: 0.18 });
+    registerMat('carvedStoneMat', 'castleStone', [0.54, 0.028, 258], { roughness: 0.78, metalness: 0.02, bumpScale: 0.030, envMapIntensity: 0.22 });
+    registerMat('oakFurnitureMat', 'oakWood', [0.84, 0.035, 60], { roughness: 0.44, metalness: 0.03, bumpScale: 0.015, envMapIntensity: 0.34 });
+    registerMat('darkTimberMat', 'oakWood', [0.44, 0.055, 48], { roughness: 0.62, metalness: 0.03, bumpScale: 0.018, envMapIntensity: 0.24 });
 
-    // --- Giant Character Materials ---
-    registerMat('giantSkinMat', 'characterSkin', [0.82, 0.055, 50], { roughness: 0.56, metalness: 0.01, bumpScale: 0.014, envMapIntensity: 0.32 });
-    registerMat('giantNoseBlushMat', 'characterSkin', [0.72, 0.115, 34], { roughness: 0.50, metalness: 0.01, bumpScale: 0.014, envMapIntensity: 0.34 });
-    registerMat('giantCheekBlushMat', 'characterSkin', [0.74, 0.105, 32], { roughness: 0.54, metalness: 0.01, bumpScale: 0.012, envMapIntensity: 0.32 });
-    registerMat('giantBeardMat', 'softFurHair', [0.85, 0.030, 80], { roughness: 0.82, metalness: 0.01, bumpScale: 0.038, envMapIntensity: 0.28, side: THREE.DoubleSide });
-    registerMat('giantShirtMat', 'linenWeave', [0.83, 0.035, 86], { roughness: 0.88, metalness: 0.01, bumpScale: 0.018, envMapIntensity: 0.28, side: THREE.DoubleSide });
-    registerMat('giantWaistcoatMat', 'velvetSatin', [0.48, 0.115, 152], { roughness: 0.74, metalness: 0.02, bumpScale: 0.022, envMapIntensity: 0.34, side: THREE.DoubleSide });
-    registerMat('giantNightcapMat', 'linenWeave', [0.56, 0.125, 266], { roughness: 0.86, metalness: 0.01, bumpScale: 0.018, envMapIntensity: 0.28 });
+    const royalTapestryMat = registerMat('royalTapestryMat', 'velvetSatin', [0.48, 0.165, 20], { roughness: 0.78, metalness: 0.02, bumpScale: 0.022, envMapIntensity: 0.28, side: THREE.DoubleSide });
+    attachVelvetFurRimShader(royalTapestryMat, [0.88, 0.42, 0.36], 'tapestry');
 
-    const bubbleMat = registerMat('sleepBubbleMat', 'waterSoap', [0.86, 0.045, 212], {
+    const windowCurtainMat = registerMat('windowCurtainMat', 'velvetSatin', [0.32, 0.110, 258], { roughness: 0.82, metalness: 0.02, bumpScale: 0.024, envMapIntensity: 0.24, side: THREE.DoubleSide });
+    attachVelvetFurRimShader(windowCurtainMat, [0.48, 0.66, 0.96], 'curtain');
+
+    registerMat('bedQuiltMat', 'quiltedCloth', [0.55, 0.120, 248], { roughness: 0.86, metalness: 0.01, bumpScale: 0.028, envMapIntensity: 0.26, side: THREE.DoubleSide });
+    registerMat('pillowLinenMat', 'linenWeave', [0.84, 0.032, 84], { roughness: 0.92, metalness: 0.01, bumpScale: 0.018, envMapIntensity: 0.24, side: THREE.DoubleSide });
+    registerMat('napkinClothMat', 'linenWeave', [0.80, 0.085, 52], { roughness: 0.92, metalness: 0.01, bumpScale: 0.018, envMapIntensity: 0.24, side: THREE.DoubleSide });
+    registerMat('bookCoverMat', 'linenWeave', [0.82, 0.025, 82], { roughness: 0.76, metalness: 0.02, bumpScale: 0.018, envMapIntensity: 0.26 });
+
+    // --- Giant Character Materials (with Subsurface Wrap & Sebum/Velvet Differentiation) ---
+    const giantSkinMat = registerMat('giantSkinMat', 'characterSkin', [0.82, 0.055, 50], { roughness: 0.60, metalness: 0.01, bumpScale: 0.013, envMapIntensity: 0.30 });
+    attachSubsurfaceSkinShader(giantSkinMat, 0.34, 'giantSkin');
+
+    const giantNoseBlushMat = registerMat('giantNoseBlushMat', 'characterSkin', [0.72, 0.115, 34], { roughness: 0.42, metalness: 0.01, bumpScale: 0.013, envMapIntensity: 0.36 });
+    attachSubsurfaceSkinShader(giantNoseBlushMat, 0.44, 'giantNose');
+
+    const giantCheekBlushMat = registerMat('giantCheekBlushMat', 'characterSkin', [0.74, 0.105, 32], { roughness: 0.42, metalness: 0.01, bumpScale: 0.012, envMapIntensity: 0.36 });
+    attachSubsurfaceSkinShader(giantCheekBlushMat, 0.40, 'giantCheek');
+
+    registerMat('giantBeardMat', 'softFurHair', [0.85, 0.030, 80], { roughness: 0.82, metalness: 0.01, bumpScale: 0.038, envMapIntensity: 0.26, side: THREE.DoubleSide });
+    registerMat('giantShirtMat', 'linenWeave', [0.83, 0.035, 86], { roughness: 0.90, metalness: 0.01, bumpScale: 0.018, envMapIntensity: 0.25, side: THREE.DoubleSide });
+
+    const giantWaistcoatMat = registerMat('giantWaistcoatMat', 'velvetSatin', [0.46, 0.115, 152], { roughness: 0.80, metalness: 0.02, bumpScale: 0.022, envMapIntensity: 0.30, side: THREE.DoubleSide });
+    attachVelvetFurRimShader(giantWaistcoatMat, [0.44, 0.82, 0.56], 'waistcoat');
+
+    registerMat('giantNightcapMat', 'linenWeave', [0.56, 0.125, 266], { roughness: 0.86, metalness: 0.01, bumpScale: 0.018, envMapIntensity: 0.26 });
+
+    const bubbleMat = registerMat('sleepBubbleMat', 'waterSoap', [0.86, 0.035, 214], {
       physical: true,
       transparent: true,
-      opacity: 0.5,
+      opacity: 0.32,
       depthWrite: false,
-      roughness: 0.03,
+      roughness: 0.05,
       metalness: 0.0,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.02,
-      bumpScale: 0.0015,
-      envMapIntensity: 0.50,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.05,
+      bumpScale: 0.0004,
+      envMapIntensity: 0.20,
       side: THREE.FrontSide
     });
     attachThinFilmBubbleShader(bubbleMat);
 
     // --- Mouse & Cozy Burrow Materials ---
-    registerMat('mouseFurMat', 'softFurHair', [0.60, 0.052, 255], { roughness: 0.80, metalness: 0.01, bumpScale: 0.032, envMapIntensity: 0.28 });
-    registerMat('mouseBellyMat', 'softFurHair', [0.82, 0.032, 78], { roughness: 0.82, metalness: 0.01, bumpScale: 0.025, envMapIntensity: 0.28 });
-    registerMat('mousePinkMat', 'characterSkin', [0.76, 0.125, 18], { roughness: 0.54, metalness: 0.01, bumpScale: 0.012, envMapIntensity: 0.32, side: THREE.DoubleSide });
-    registerMat('darkEyeMat', 'waterSoap', [0.18, 0.020, 260], { physical: true, roughness: 0.08, metalness: 0.04, clearcoat: 0.98, bumpScale: 0.003, envMapIntensity: 0.95 });
-    registerMat('burrowHayMat', 'softFurHair', [0.76, 0.135, 84], { roughness: 0.84, metalness: 0.01, bumpScale: 0.040, envMapIntensity: 0.28 });
+    const mouseFurMat = registerMat('mouseFurMat', 'softFurHair', [0.60, 0.052, 255], { roughness: 0.80, metalness: 0.01, bumpScale: 0.032, envMapIntensity: 0.28 });
+    attachVelvetFurRimShader(mouseFurMat, [0.78, 0.84, 0.96], 'mouseFur');
+
+    const mouseBellyMat = registerMat('mouseBellyMat', 'softFurHair', [0.82, 0.032, 78], { roughness: 0.84, metalness: 0.01, bumpScale: 0.025, envMapIntensity: 0.26 });
+    attachVelvetFurRimShader(mouseBellyMat, [0.95, 0.90, 0.80], 'mouseBelly');
+
+    const mousePinkMat = registerMat('mousePinkMat', 'characterSkin', [0.76, 0.125, 18], { roughness: 0.48, metalness: 0.01, bumpScale: 0.012, envMapIntensity: 0.32, side: THREE.DoubleSide });
+    attachSubsurfaceSkinShader(mousePinkMat, 0.42, 'mousePink');
+
+    registerMat('darkEyeMat', 'waterSoap', [0.16, 0.020, 260], { physical: true, roughness: 0.06, metalness: 0.04, clearcoat: 1.0, bumpScale: 0.002, envMapIntensity: 1.05 });
+    registerMat('burrowHayMat', 'softFurHair', [0.76, 0.130, 84], { roughness: 0.86, metalness: 0.01, bumpScale: 0.036, envMapIntensity: 0.26 });
 
     // --- 6 Treasure Types & Varied Artisanal Food/Metal Materials ---
-    registerMat('agedCheeseMat', 'cheeseRindPaste', [0.83, 0.155, 86], { roughness: 0.54, metalness: 0.01, bumpScale: 0.015, envMapIntensity: 0.36 });
-    registerMat('goudaCheeseMat', 'cheeseRindPaste', [0.78, 0.165, 74], { roughness: 0.50, metalness: 0.01, bumpScale: 0.015, envMapIntensity: 0.38 });
-    registerMat('cheeseRindMat', 'cheeseRindPaste', [0.46, 0.165, 32], { physical: true, roughness: 0.34, metalness: 0.02, clearcoat: 0.35, bumpScale: 0.014, envMapIntensity: 0.58 });
-    registerMat('amberRindMat', 'cheeseRindPaste', [0.50, 0.145, 56], { physical: true, roughness: 0.36, metalness: 0.02, clearcoat: 0.32, bumpScale: 0.014, envMapIntensity: 0.55 });
-    registerMat('sugarCubeMat', 'crystalSugarCandy', [0.86, 0.020, 88], { physical: true, roughness: 0.24, metalness: 0.02, clearcoat: 0.68, bumpScale: 0.022, envMapIntensity: 0.78 });
-    registerMat('roseSugarMat', 'crystalSugarCandy', [0.78, 0.092, 20], { physical: true, roughness: 0.24, metalness: 0.02, clearcoat: 0.68, bumpScale: 0.022, envMapIntensity: 0.78 });
+    registerMat('agedCheeseMat', 'cheeseRindPaste', [0.83, 0.155, 86], { roughness: 0.44, metalness: 0.01, bumpScale: 0.015, envMapIntensity: 0.40 });
+    registerMat('goudaCheeseMat', 'cheeseRindPaste', [0.78, 0.165, 74], { roughness: 0.44, metalness: 0.01, bumpScale: 0.015, envMapIntensity: 0.40 });
+    registerMat('cheeseRindMat', 'cheeseRindPaste', [0.46, 0.165, 32], { physical: true, roughness: 0.28, metalness: 0.02, clearcoat: 0.45, bumpScale: 0.014, envMapIntensity: 0.62 });
+    registerMat('amberRindMat', 'cheeseRindPaste', [0.50, 0.145, 56], { physical: true, roughness: 0.28, metalness: 0.02, clearcoat: 0.45, bumpScale: 0.014, envMapIntensity: 0.60 });
+    registerMat('sugarCubeMat', 'crystalSugarCandy', [0.86, 0.020, 88], { physical: true, roughness: 0.22, metalness: 0.02, clearcoat: 0.72, bumpScale: 0.022, envMapIntensity: 0.82 });
+    registerMat('roseSugarMat', 'crystalSugarCandy', [0.78, 0.092, 20], { physical: true, roughness: 0.22, metalness: 0.02, clearcoat: 0.72, bumpScale: 0.022, envMapIntensity: 0.82 });
     registerMat('honeyBiscuitMat', 'crystalSugarCandy', [0.66, 0.145, 66], { physical: true, roughness: 0.38, metalness: 0.01, clearcoat: 0.28, bumpScale: 0.018, envMapIntensity: 0.46 });
-    registerMat('goldTreasureMat', 'hammeredMetal', [0.81, 0.155, 82], { roughness: 0.19, metalness: 0.92, bumpScale: 0.024, envMapIntensity: 1.55 });
-    registerMat('silverCutleryMat', 'hammeredMetal', [0.84, 0.015, 245], { roughness: 0.16, metalness: 0.94, bumpScale: 0.014, envMapIntensity: 1.50 });
-    registerMat('strawberryCandyMat', 'crystalSugarCandy', [0.54, 0.210, 18], { physical: true, roughness: 0.07, metalness: 0.02, clearcoat: 1.0, bumpScale: 0.008, envMapIntensity: 0.98 });
-    registerMat('raspberryCandyMat', 'crystalSugarCandy', [0.56, 0.200, 350], { physical: true, roughness: 0.07, metalness: 0.02, clearcoat: 1.0, bumpScale: 0.008, envMapIntensity: 0.98 });
-    registerMat('milkSwirlMat', 'porcelainGlaze', [0.86, 0.032, 86], { physical: true, roughness: 0.10, metalness: 0.01, clearcoat: 0.95, bumpScale: 0.005, envMapIntensity: 0.88 });
+    registerMat('goldTreasureMat', 'hammeredMetal', [0.81, 0.155, 82], { roughness: 0.18, metalness: 0.93, bumpScale: 0.024, envMapIntensity: 1.58 });
+    registerMat('silverCutleryMat', 'hammeredMetal', [0.84, 0.015, 245], { roughness: 0.15, metalness: 0.95, bumpScale: 0.014, envMapIntensity: 1.52 });
+    registerMat('strawberryCandyMat', 'crystalSugarCandy', [0.54, 0.210, 18], { physical: true, roughness: 0.06, metalness: 0.02, clearcoat: 1.0, bumpScale: 0.008, envMapIntensity: 1.02 });
+    registerMat('raspberryCandyMat', 'crystalSugarCandy', [0.56, 0.200, 350], { physical: true, roughness: 0.06, metalness: 0.02, clearcoat: 1.0, bumpScale: 0.008, envMapIntensity: 1.02 });
+    registerMat('milkSwirlMat', 'porcelainGlaze', [0.86, 0.032, 86], { physical: true, roughness: 0.08, metalness: 0.01, clearcoat: 0.98, bumpScale: 0.005, envMapIntensity: 0.95 });
     registerMat('candyCellophaneMat', 'crystalSugarCandy', [0.86, 0.018, 225], {
       physical: true,
       transparent: true,
       opacity: 0.42,
       depthWrite: false,
-      roughness: 0.09,
+      roughness: 0.08,
       metalness: 0.04,
       clearcoat: 1.0,
       bumpScale: 0.009,
-      envMapIntensity: 1.05,
+      envMapIntensity: 1.08,
       side: THREE.DoubleSide
     });
-    registerMat('rubyGemMat', 'waterSoap', [0.52, 0.215, 20], { physical: true, roughness: 0.06, metalness: 0.08, clearcoat: 1.0, bumpScale: 0.008, envMapIntensity: 1.55 });
+    registerMat('rubyGemMat', 'waterSoap', [0.52, 0.215, 20], { physical: true, roughness: 0.05, metalness: 0.08, clearcoat: 1.0, bumpScale: 0.008, envMapIntensity: 1.58 });
 
     // --- Prank Tools, Tableware, Candlesticks & Hiding Spot Materials ---
-    registerMat('charcoalDoodleMat', 'charcoalWax', [0.18, 0.018, 260], { roughness: 0.94, metalness: 0.01, bumpScale: 0.022, envMapIntensity: 0.25 });
+    registerMat('charcoalDoodleMat', 'charcoalWax', [0.17, 0.018, 260], { roughness: 0.95, metalness: 0.01, bumpScale: 0.022, envMapIntensity: 0.20 });
     registerMat('candleWaxMat', 'charcoalWax', [0.84, 0.052, 84], { roughness: 0.46, metalness: 0.01, bumpScale: 0.010, envMapIntensity: 0.36 });
-    registerMat('ribbonClothMat', 'velvetSatin', [0.58, 0.195, 16], { roughness: 0.34, metalness: 0.06, bumpScale: 0.014, envMapIntensity: 0.65, side: THREE.DoubleSide });
-    registerMat('whiteFeatherMat', 'softFurHair', [0.86, 0.022, 92], { roughness: 0.72, metalness: 0.01, bumpScale: 0.032, envMapIntensity: 0.30, side: THREE.DoubleSide });
+    registerMat('ribbonClothMat', 'velvetSatin', [0.58, 0.195, 16], { roughness: 0.32, metalness: 0.06, bumpScale: 0.014, envMapIntensity: 0.68, side: THREE.DoubleSide });
+    registerMat('whiteFeatherMat', 'softFurHair', [0.86, 0.022, 92], { roughness: 0.74, metalness: 0.01, bumpScale: 0.032, envMapIntensity: 0.28, side: THREE.DoubleSide });
     registerMat('paperCrownMat', 'velvetSatin', [0.82, 0.145, 86], { roughness: 0.44, metalness: 0.10, bumpScale: 0.016, envMapIntensity: 0.55, side: THREE.DoubleSide });
-    registerMat('ceramicGlazeMat', 'porcelainGlaze', [0.85, 0.022, 88], { physical: true, roughness: 0.12, metalness: 0.02, clearcoat: 0.92, bumpScale: 0.005, envMapIntensity: 0.92, side: THREE.DoubleSide });
-    registerMat('teaLiquidMat', 'waterSoap', [0.46, 0.135, 52], { physical: true, transparent: true, opacity: 0.88, roughness: 0.06, metalness: 0.04, clearcoat: 1.0, bumpScale: 0.008, envMapIntensity: 0.98 });
-    registerMat('slipperPlushMat', 'velvetSatin', [0.56, 0.135, 36], { roughness: 0.78, metalness: 0.01, bumpScale: 0.024, envMapIntensity: 0.32, side: THREE.DoubleSide });
-    registerMat('leatherPouchMat', 'velvetSatin', [0.42, 0.095, 48], { roughness: 0.62, metalness: 0.03, bumpScale: 0.022, envMapIntensity: 0.36, side: THREE.DoubleSide });
+    registerMat('ceramicGlazeMat', 'porcelainGlaze', [0.86, 0.020, 88], { physical: true, roughness: 0.08, metalness: 0.02, clearcoat: 1.0, clearcoatRoughness: 0.04, bumpScale: 0.004, envMapIntensity: 1.05, side: THREE.DoubleSide });
+    registerMat('teaLiquidMat', 'waterSoap', [0.46, 0.140, 52], { physical: true, transparent: true, opacity: 0.88, roughness: 0.05, metalness: 0.04, clearcoat: 1.0, bumpScale: 0.006, envMapIntensity: 1.02 });
+
+    const slipperPlushMat = registerMat('slipperPlushMat', 'velvetSatin', [0.56, 0.135, 36], { roughness: 0.82, metalness: 0.01, bumpScale: 0.024, envMapIntensity: 0.28, side: THREE.DoubleSide });
+    attachVelvetFurRimShader(slipperPlushMat, [0.92, 0.62, 0.44], 'slipper');
+
+    registerMat('leatherPouchMat', 'velvetSatin', [0.42, 0.095, 48], { roughness: 0.62, metalness: 0.03, bumpScale: 0.022, envMapIntensity: 0.34, side: THREE.DoubleSide });
     registerMat('waxPaperMat', 'linenWeave', [0.84, 0.038, 86], { physical: true, transparent: true, opacity: 0.86, roughness: 0.46, metalness: 0.01, clearcoat: 0.35, bumpScale: 0.010, envMapIntensity: 0.42, side: THREE.DoubleSide });
-    registerMat('pepperGlassMat', 'waterSoap', [0.66, 0.055, 148], { physical: true, transparent: true, opacity: 0.72, roughness: 0.10, metalness: 0.08, clearcoat: 0.96, bumpScale: 0.010, envMapIntensity: 0.95 });
-    registerMat('brassAccentMat', 'hammeredMetal', [0.72, 0.125, 74], { roughness: 0.26, metalness: 0.86, bumpScale: 0.022, envMapIntensity: 1.42 });
-    registerMat('copperPotMat', 'hammeredMetal', [0.62, 0.135, 44], { roughness: 0.28, metalness: 0.86, bumpScale: 0.022, envMapIntensity: 1.38 });
+    registerMat('pepperGlassMat', 'waterSoap', [0.66, 0.055, 148], { physical: true, transparent: true, opacity: 0.72, roughness: 0.08, metalness: 0.08, clearcoat: 0.98, bumpScale: 0.008, envMapIntensity: 1.02 });
+    registerMat('brassAccentMat', 'hammeredMetal', [0.72, 0.125, 74], { roughness: 0.25, metalness: 0.88, bumpScale: 0.022, envMapIntensity: 1.45 });
+    registerMat('copperPotMat', 'hammeredMetal', [0.62, 0.135, 44], { roughness: 0.27, metalness: 0.87, bumpScale: 0.022, envMapIntensity: 1.40 });
     registerMat('mirrorGlassMat', 'waterSoap', [0.85, 0.018, 230], { physical: true, roughness: 0.03, metalness: 0.96, clearcoat: 1.0, bumpScale: 0.002, envMapIntensity: 1.65 });
 
     return { sets, materials, registry };
