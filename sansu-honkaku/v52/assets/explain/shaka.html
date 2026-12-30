@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+html,body,svg {margin:0; width:100%; height:100%; display:block; overflow:hidden}
+body {background:#BEEAF9; user-select:none; -webkit-user-select:none}
+</style>
+<svg id="film" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet"></svg>
+<script>
+'use strict';
+(()=>{
+const period=16.2, blue='blue'==='blue';
+const $=id=>document.getElementById(id), set=(id,key,val)=>$(id).setAttribute(key,val);
+const {sin,cos,PI,min,max,abs}=Math, tau=2*PI;
+const clamp=x=>max(0,min(1,x)), lerp=(a,b,p)=>a+(b-a)*p;
+function ease(x){x=clamp(x); return x*x*(3-2*x)}
+const ramp=(t,a,b)=>ease((t-a)/(b-a)), hump=(t,a,b)=>sin(PI*clamp((t-a)/(b-a)));
+function keys(t,...pts) {
+  for(let k=2;k<pts.length;k+=2)if(t<pts[k])return lerp(pts[k-1],pts[k+1],ramp(t,pts[k-2],pts[k]));
+  return pts[pts.length-1]
+}
+function beat(t,a,b,c,d){return ramp(t,a,b)-ramp(t,c,d)}
+const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+const tr=(x=0,y=0,s=1,deg=0,sy=s)=>'translate('+x+' '+y+') rotate('+deg+') scale('+s+' '+sy+')';
+const move=(id,...v)=>set(id,'transform',tr(...v));
+const show=(id,yes)=>set(id,'display',yes?'inline':'none');
+const group=(id,art,x=0,y=0,s=1,deg=0,sy=s)=>'<g '+(id?'id="'+id+'" ':'')+'transform="'+tr(x,y,s,deg,sy)+'">'+art+'</g>';
+const path=(d,c,id='')=>'<path '+(id?'id="'+id+'" ':'')+'d="'+d+'" fill="'+c+'"/>';
+const oval=(x,y,rx,ry,c)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+c+'"/>';
+const dot=(x,y,r,c)=>oval(x,y,r,r,c);
+const box=(x,y,w,h,r,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>';
+const use=(id,...p)=>'<use href="#'+id+'" transform="'+tr(...p)+'"/>';
+const ink='#291B26', cream='#FFFAE6', leaf='#12674A', gold='#FFD04C', coral='#FF7386';
+const flower=(c,mid=gold)=>path('M-18 -24C-19 -49 18 -51 19 -24C45 -31 54 5 28 11C43 34 12 54 0 31C-14 54 -44 32 -28 10C-55 3 -43 -31 -18 -24Z',c)+dot(0,0,12,mid);
+const stem=path('M-4 0H4V120A4 4 0 0 1 -4 120Z M-3 97C-38 94 -50 76 -53 53Q-13 52 -3 90Z M3 85Q10 46 51 49Q45 79 3 90Z',leaf);
+const cloud=c=>path('M0 0Q-17 0 -17 -13T0 -26H23C28 -55 61 -66 83 -53C107 -112 194 -98 198 -36C218 -48 244 -41 251 -23H277Q289 -23 289 -11T277 0Z',c);
+const face=(x,y,k=1)=>group('',dot(-14,-3,3.9,ink)+dot(14,-3,3.9,ink)+path('M-6 4Q0 10 6 4Q9 3 8 6Q0 15 -8 6Q-9 3 -6 4',ink),x,y,k);
+
+// 冠から靴までを同じ座標で描き、首・肩・肘を支点に動かす。
+const dress=blue?'#6EB9FF':'#FF7772', trim=blue?'#3545A6':'#BD214B';
+function princess(){
+ const arm=side=>group('arm'+side,
+   group('elbow'+side,path('M-24 -11Q-22 15 -27 34C-35 60 -22 78 -4 78Q19 78 19 58C32 65 45 48 31 34Q21 25 23 -11Z','#FFCB89'),0,68)+
+   path('M-40 42L-34 67Q0 78 34 67L40 42Z',trim)+
+   path('M-40 13C-40 -10 -23 -30 0 -30S40 -11 40 17Q41 60 0 60Q-40 60 -40 13Z',dress));
+ const shoe=sign=>group('',box(12,216,67,70,18,'#FFE8CD')+
+   path('M12 267Q48 279 79 265C110 265 128 308 90 308H26Q12 308 12 295Z',trim),0,0,sign,0,1);
+ const hair=path('M-168 -115C-168 -220 -90 -281 0 -281S168 -220 168 -115C164 -10 172 -15 185 -10C175 69 68 54 0 35C-82 55 -170 62 -185 -10C-168 -10 -164 -27 -168 -115','#A34B31')+
+   path('M-185 -10Q-153 54 -103 13L-104 -70H104L103 13Q153 54 185 -10C177 60 84 58 0 45C-84 58 -177 60 -185 -10','#743337');
+ const crown=path('M-81 -305L-37 -285L0 -332L37 -285L81 -305L67 -246Q0 -262 -67 -246Z','#FFCE34')+
+   dot(-80,-305,11.4,'#FFCE34')+dot(80,-305,11.4,'#FFCE34')+dot(0,-328,12,'#FFCE34')+
+   path('M-71 -261Q0 -277 71 -261L67 -246Q0 -262 -67 -246Z','#F49B21')+
+   path('M0 -304C-20 -291 -19 -278 0 -266C19 -278 20 -291 0 -304',trim);
+ const head=oval(-123,-92,27,28,'#FFBD80')+oval(123,-92,27,28,'#FFBD80')+
+   path('M-130 -103C-130 -196 -63 -240 0 -240S130 -196 130 -103C130 -27 69 11 0 11S-130 -27 -130 -103','#FFD798')+
+   path('M-166 -116Q-157 -164 -108 -163C-33 -168 15 -184 48 -220C77 -158 115 -161 130 -119L154 -134Q159 -268 0 -273Q-161 -270 -166 -116','#A34B31')+
+   path('M-168 -126C-168 -223 -94 -282 0 -282Q46 -281 65 -259C47 -208 -14 -183 -101 -177Q-150 -174 -168 -126','#B75730')+
+   group('eyes',group('open',oval(-58,0,16.6,29,ink)+oval(58,0,16.6,29,ink))+
+    group('happy',[-58,58].map(x=>group('',path('M-20 4Q0 -27 20 4C23 11 16 13 13 9Q0 -9 -13 9C-16 13 -23 11 -20 4',ink),x,0)).join('')))+
+   path('M-34 -48Q0 -17 34 -48','#662E33','smile')+crown;
+ const body=path('M-60 89Q-77 41 -63 -1Q0 -14 63 -1Q77 41 60 89C111 113 148 164 162 217Q168 232 147 239C76 261 -76 261 -147 239Q-168 232 -162 217C-148 164 -111 113 -60 89Z',dress)+
+   path('M-162 217Q0 252 162 217Q168 232 147 239C76 261 -76 261 -147 239Q-168 232 -162 217Z',trim)+
+   path('M-57 -6Q-59 69 0 39Q59 69 57 -6Z','#FFF8DF')+dot(0,32,14,'#FFCA39');
+ return group('girl',group('back',hair)+shoe(-1)+shoe(1)+body+group('head',head)+arm(-1)+arm(1));
+}
+function pose(t,p){
+ const {x,y,z=.63,tilt=0,dx=0,dy=0,smile=.7,blink=[],joy=0,jump=0,left=32,right=32,bend=0,far=0,lean=0}=p;
+ const breath=sin(t*2.76),neck=tilt+.75*sin(2.7*t);
+ move('girl',x+lean,y-jump,z,0,z*(1+.004*breath));
+ for(const id of ['back','head'])move(id,dx*.32,1.6*breath,1,neck);
+ const closed=max(0,...blink.map(at=>hump(t,at-.105,at+.105)));
+ move('eyes',dx,-99+dy);move('open',0,0,1,0,1-.97*closed);
+ show('open',!joy);show('happy',joy);
+ const w=23+15*abs(smile),v=smile*30;
+ set('smile','d','M'+(-w)+' -51 Q0 '+(-51+v)+' '+w+' -51 q7 -1 5 7 Q0 '+(-42+v)+' '+(-w-5)+' -44 q-2 -8 5 -7');
+ for(const s of [-1,1]){
+   set('arm'+s,'transform',tr(s*85,26,s,0,1)+' rotate('+(-(s>0?right:left)-1.5*breath)+')');
+   move('elbow'+s,0,64,1,-(s>0?bend:far));
+ }
+}
+
+// 窓辺に下げる二枚の紙飾り。四隅の色紙の間が小さな白い窓になる。
+function peek(n){
+ const fur=n?'#FBA449':'#B98768';
+ const ears=n?path('M-60 5L-58 -53Q-58 -62 -50 -58L-14 -34H14L50 -58Q58 -62 58 -53L60 5Z',fur)+
+   path('M-49 -23L-48 -46L-28 -30M49 -23L48 -46L28 -30','#FF8B7B'):
+   many(2,j=>dot(j?44:-44,-29,23,fur)+dot(j?44:-44,-29,12,'#FFB489'));
+ return ears+oval(0,0,62,45,fur)+oval(0,79,53,69,fur)+oval(0,16,n?36:28,21,'#FFE0A7')+
+  dot(-28,-4,5.5,ink)+dot(28,-4,5.5,ink)+oval(0,10,7,5,ink)+
+  path('M-13 19Q0 32 13 19Q17 18 15 23Q0 38 -15 23Q-17 18 -13 19',ink);
+}
+function bow(c){
+ return path('M-6 1L-26 39L-10 35L-4 44L0 9L8 43L15 34L29 36L5 1Z',c)+
+   path('M0 -1Q-52 -45 -44 -6Q-54 26 0 6Q53 26 44 -6Q52 -45 0 -1',c)+dot(0,0,11,gold);
+}
+
+function hanging(n,colors){
+ const aperture=n?'M0 -154L154 0L0 154L-154 0Z':'M-109 -109H109V109H-109Z';
+ return '<defs><clipPath id="card'+n+'">'+box(-154,-154,308,308,2,'white')+'</clipPath>'+
+   '<clipPath id="window'+n+'">'+path(aperture,'white')+'</clipPath></defs>'+
+   group('hanger'+n,box(-3.5,-900,7,900,3,'#317EAA')+
+   group('mat'+n,'<g clip-path="url(#card'+n+')">'+
+     box(-154,-154,308,308,0,'white')+
+     many(4,i=>group('',path('M-154 -154H0L-154 0Z',colors[i],'corner'+n+i),0,0,1,90*i))+'</g>')+
+   group('mask'+n,'<g clip-path="url(#window'+n+')">'+group('guest'+n,peek(n))+'</g>')+
+   bow(n?'#008C81':'#F5445D'));
+}
+$('film').innerHTML=box(-1200,-900,3400,2050,0,'#A7E6F8')+
+  group('',cloud('#D9F6FF'),-55,147,1.24)+group('',cloud('#D9F6FF'),712,134,1.14)+
+  path('M-1200 308H0C180 305 199 386 418 382C613 373 649 236 850 280Q950 300 1070 280H2200V660H-1200Z','#79D1ED')+
+  path('M-1200 381H-5C87 379 215 315 375 335S563 426 733 389S990 276 1100 332H2200V668H-1200Z','#51B8E2')+
+  path('M-1200 425H-5Q32 367 86 415Q168 335 241 420Q352 350 427 440Q525 389 589 434Q702 375 736 424Q838 368 876 410Q897 359 960 375H2300V700H-1200Z','#2C92C5')+
+  box(-1200,444,3400,40,0,'#FFF9E8')+box(-1200,484,3400,855,0,'#8BD9F6')+
+  path('M-1200 -960H74V-16Q78 97 6 229Q42 301 33 423Q2 439 -33 423H-1200Z','#328BBF')+
+  hanging(0,['#22608B','#00A5A0','#22608B','#00A5A0'])+
+  hanging(1,['#F35561','#FFAD31','#F35561','#FFAD31'])+princess();
+function draw(t) {
+ const shift=ramp(t,5.98,7.69), lift=beat(t,11.81,12.86,15.02,15.81);
+ for(let n=0;n<2;n++){
+   const tilt=n?0:45, h=n?154:154*Math.SQRT2;
+   const scale=n?1.09-.155*ramp(t,11.86,12.83):1-.33*shift;
+   const x=n?lerp(767,782,ramp(t,11.84,12.84)):lerp(610,447,shift);
+   let cy=n?keys(t,0,-375,6.92,-375,8.12,301,8.5,268,8.8,278):266+12*shift;
+   cy-=825*ramp(t,15.3+n*.12,16.02+n*.12);
+   if(!n)cy-=625*(1-ramp(t,0,.66));
+   const motion=sin(t*2.4+n)*1.36*(1-beat(t,4.58,5.36,5.96,6.55)-beat(t,11.2,11.74,14.95,15.5))+(n?-6:5)*hump(t,6.12,8.25);
+   move('hanger'+n,x,cy-h*scale,scale,motion);
+   move('mat'+n,0,h,1,tilt);move('mask'+n,0,h);
+   for(let j=0;j<4;j++){
+     const start=(n?8.15:.53)+j*(n?.57:.77);
+     let step=ramp(t,start,start+.72);
+     // 一枚だけ折り口がずれたまま止まる。直角の頂点がそろうまで「窓」は開かない。
+     let turn=0,skew=0;
+     if(!n&&j===3){
+       turn=23*beat(t,2.88,3.53,4.61,5.49);
+       skew=35*beat(t,2.88,3.53,4.61,5.49);
+     }
+     if(n&&j===2)step*=1-.6*beat(t,9.21,9.76,10.93,11.76);
+     set('corner'+n+j,'transform','translate('+(-77*(1-step)+skew)+' '+(-77*(1-step))+') rotate('+turn+' -154 -154)');
+   }
+   const up=lift*(n?.96:1), peekY=n?178:175;
+   move('guest'+n,0,lerp(peekY,n?13:20,up)-10*hump(t,12.82+n*.34,13.52+n*.34),n?1.09:1.21,5*sin(t*3.3+n));
+   show('guest'+n,up>0);
+ }
+ const offer=hump(t,.24,2.7)+hump(t,4.24,5.86)+hump(t,10.82,12.38);
+ const pause=beat(t,3.06,3.65,4.58,5.32)+beat(t,9.97,10.48,11.12,11.84);
+ const delight=beat(t,12.58,13.19,14.42,15.14);
+ pose(t,{x:147,y:290,z:.65,tilt:13*pause-8*delight-10*hump(t,6.49,8.3),
+    dx:14-6*delight,dy:keys(t,0,-4,1,-12,1.8,1,2.6,13,3.4,0,6,.5,7,-12,8.4,-8,10.1,12,12.1,3,15,0),
+    smile:.78-.96*pause+.27*delight,blink:[1.48,4.32,6.22,9.09,11.87,15.13],
+    right:35+50*offer+68*delight,left:31+73*delight,bend:13*offer,lean:10*pause,
+    jump:hump(t,13.06,13.71)*21,joy:t>13.22&&t<14.13});
+}
+
+
+// 休止中は時計も止め、戻ってきたときに同じ場面から続ける。
+let elapsed=0,prev;
+function play(ms){
+ if(prev!=null)elapsed=(elapsed+(ms-prev)/1000)%period;
+ prev=ms;
+ draw(elapsed);
+ requestAnimationFrame(play);
+}
+document.addEventListener('visibilitychange',()=>{prev=undefined});
+draw(0);
+requestAnimationFrame(play);
+})();
+</script>
+</html>
