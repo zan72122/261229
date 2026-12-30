@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 540" width="960" height="540">
+  <title>石灯籠のある竹林</title>
+  <defs>
+    <g id="culm">
+      <path d="M-23 -140H23V475H-23Z"/>
+      <path fill="#198258" d="M11 -140H23V475H11Z"/>
+      <g fill="#9BD967">
+        <rect x="-26" y="-26" width="52" height="10" rx="5"/>
+        <rect x="-26" y="89" width="52" height="10" rx="5"/>
+        <rect x="-26" y="204" width="52" height="10" rx="5"/>
+        <rect x="-26" y="319" width="52" height="10" rx="5"/>
+        <rect x="-26" y="434" width="52" height="10" rx="5"/>
+      </g>
+    </g>
+    <path id="leaves" d="M0 2Q44 -39 113 -37Q50 -31 3 7Z
+      M38 -19Q35 -70 100 -86Q82 -39 38 -19Z
+      M70 -30Q99 -80 166 -67Q128 -37 70 -30Z
+      M95 -35Q152 -55 202 -10Q147 -9 95 -35Z
+      M67 -29Q123 -25 146 32Q99 17 67 -29Z
+      M35 -16Q77 2 74 56Q41 32 35 -16Z"/>
+  </defs>
+  <rect width="960" height="540" fill="#C9EFAE"/>
+  <!-- 遠くの竹と鳥居 -->
+  <g fill="#9BD967">
+    <path d="M0 0H217L242 341H0Z M246 0H274L293 322H263Z M322 0H338L332 310H312Z
+      M374 0H402L384 325H351Z M548 0H570L586 315H561Z M605 0H620L632 308H615Z
+      M747 0H767L746 307H723Z M791 0H960V337H763Z"/>
+    <use xlink:href="#leaves" transform="translate(378 53) rotate(16) scale(.72)"/>
+    <use xlink:href="#leaves" transform="translate(770 15) rotate(-5) scale(-.81 .81)"/>
+  </g>
+  <path fill="#50B35C" d="M0 198Q159 129 306 216C402 278 549 247 612 210Q683 169 777 214L960 268V386H0Z"/>
+  <g transform="translate(692 145)">
+    <path fill="#E96442" d="M-46 11H-34L-39 115H-53Z M34 11H46L53 115H39Z M-61 34H61V43H-61Z
+      M-64 5Q0 16 64 5L57 17Q0 24 -57 17Z M-5 16H5V37H-5Z"/>
+    <path fill="#0B5046" d="M-71 -3Q0 9 71 -3L66 7Q0 17 -66 7Z"/>
+  </g>
+  <path fill="#198258" d="M0 230Q147 180 256 264C344 331 510 325 602 260Q671 219 731 238Q806 204 960 235V432H0Z"/>
+  <!-- 節をずらした竹の群れ -->
+  <g fill="#198258">
+    <path d="M0 0H25L85 393H0Z M132 0H154L165 397H140Z M259 0H282L246 363H217Z
+      M772 0H791L775 379H744Z M901 0H960V381H923Z"/>
+    <use xlink:href="#leaves" transform="translate(254 145) rotate(15) scale(.67)"/>
+  </g>
+  <g fill="#50B35C">
+    <use xlink:href="#culm" transform="translate(202 11) rotate(-6) scale(.82)"/>
+    <use xlink:href="#culm" transform="translate(94 -18) rotate(4) scale(1.18)"/>
+    <use xlink:href="#culm" transform="translate(822 6) rotate(-5) scale(.92)"/>
+    <use xlink:href="#culm" transform="translate(934 -46) rotate(5) scale(1.3)"/>
+  </g>
+  <g fill="#0B5046">
+    <use xlink:href="#leaves" transform="translate(89 90) rotate(1) scale(1.04)"/>
+    <use xlink:href="#leaves" transform="translate(78 226) rotate(22) scale(-.84 .84)"/>
+    <use xlink:href="#leaves" transform="translate(831 90) rotate(-5) scale(-.89 .89)"/>
+    <use xlink:href="#leaves" transform="translate(906 224) rotate(-6) scale(-.76 .76)"/>
+    <path d="M0 289Q55 274 93 338Q167 279 242 337Q272 299 324 314C410 173 567 165 647 303Q712 269 750 319Q771 273 817 278Q906 263 960 303V430H0Z"/>
+  </g>
+  <!-- 苔と土の道 -->
+  <path fill="#50B35C" d="M0 345C129 351 238 390 407 391S769 344 960 357V540H0Z"/>
+  <path fill="#9BD967" d="M0 389Q143 358 304 394T656 391Q797 364 960 388V540H0Z"/>
+  <path fill="#FFE4A3" d="M0 454C165 462 208 409 385 420S635 399 752 421Q876 452 960 428V540H0Z"/>
+  <!-- 石灯籠 -->
+  <g transform="translate(168 0)">
+    <path fill="#92B195" d="M-19 310H19Q14 365 36 382H-36Q-14 365 -19 310Z
+      M-53 403Q-51 375 -30 375H30Q51 375 53 403Z M-41 257H41V312H-41Z"/>
+    <path fill="#C9EFAE" d="M-19 310H4Q-1 365 14 382H-36Q-14 365 -19 310Z
+      M-53 403Q-51 375 -30 375H8Q26 375 29 403Z"/>
+    <rect x="-55" y="305" width="110" height="16" rx="7" fill="#C9EFAE"/>
+    <path fill="#198258" d="M-30 305V273H30V305Z"/>
+    <path fill="#FFE4A3" d="M-25 305V277H-4V305Z M3 305V277H23V305Z"/>
+    <circle cy="205" r="15" fill="#92B195"/>
+    <path fill="#92B195" d="M-73 254Q-29 242 -18 220H18Q30 242 73 254Q77 266 64 266H-64Q-77 266 -73 254Z"/>
+    <path fill="#C9EFAE" d="M-73 254Q-29 242 -18 220H5Q15 241 48 254Z"/>
+    <rect x="-23" y="216" width="46" height="9" rx="4.5" fill="#C9EFAE"/>
+  </g>
+  <path fill="#198258" d="M0 357Q34 331 66 371C103 345 152 368 158 408H0Z M960 316C911 311 902 345 895 364Q863 331 829 365Q794 345 762 399H960Z"/>
+  <path fill="#50B35C" d="M0 389Q46 364 87 397Q126 369 171 414H0Z M201 411Q210 384 240 395Q266 373 285 411Z M846 403Q859 372 895 385Q926 354 960 365V403Z"/>
+  <path fill="#92B195" d="M717 413C720 367 796 361 801 413Z M809 418C811 388 855 392 856 418Z"/>
+  <path fill="#198258" d="M709 421Q678 422 671 395Q699 394 709 421Q702 387 725 374Q733 401 709 421Z M262 424Q238 422 234 405Q254 405 262 424Q261 404 278 396Q281 414 262 424Z"/>
+</svg>
