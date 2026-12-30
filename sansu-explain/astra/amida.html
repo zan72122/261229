@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+html,body,svg {margin:0; width:100%; height:100%; display:block; overflow:hidden}
+body {background:#B9EFDA; user-select:none; -webkit-user-select:none}
+</style>
+<svg id="film" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet"></svg>
+<script>
+'use strict';
+(()=>{
+const period=17.4, blue='pink'==='blue';
+const $=id=>document.getElementById(id), set=(id,key,val)=>$(id).setAttribute(key,val);
+const {sin,cos,PI,min,max,abs}=Math, tau=2*PI;
+const clamp=x=>max(0,min(1,x)), lerp=(a,b,p)=>a+(b-a)*p;
+function ease(x){x=clamp(x); return x*x*(3-2*x)}
+const ramp=(t,a,b)=>ease((t-a)/(b-a)), hump=(t,a,b)=>sin(PI*clamp((t-a)/(b-a)));
+function keys(t,...pts) {
+  for(let k=2;k<pts.length;k+=2)if(t<pts[k])return lerp(pts[k-1],pts[k+1],ramp(t,pts[k-2],pts[k]));
+  return pts[pts.length-1]
+}
+function beat(t,a,b,c,d){return ramp(t,a,b)-ramp(t,c,d)}
+const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+const tr=(x=0,y=0,s=1,deg=0,sy=s)=>'translate('+x+' '+y+') rotate('+deg+') scale('+s+' '+sy+')';
+const move=(id,...v)=>set(id,'transform',tr(...v));
+const show=(id,yes)=>set(id,'display',yes?'inline':'none');
+const group=(id,art,x=0,y=0,s=1,deg=0,sy=s)=>'<g '+(id?'id="'+id+'" ':'')+'transform="'+tr(x,y,s,deg,sy)+'">'+art+'</g>';
+const path=(d,c,id='')=>'<path '+(id?'id="'+id+'" ':'')+'d="'+d+'" fill="'+c+'"/>';
+const oval=(x,y,rx,ry,c)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+c+'"/>';
+const dot=(x,y,r,c)=>oval(x,y,r,r,c);
+const box=(x,y,w,h,r,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>';
+const use=(id,...p)=>'<use href="#'+id+'" transform="'+tr(...p)+'"/>';
+const ink='#291B26', cream='#FFFAE6', leaf='#12674A', gold='#FFD04C', coral='#FF7386';
+const flower=(c,mid=gold)=>path('M-18 -24C-19 -49 18 -51 19 -24C45 -31 54 5 28 11C43 34 12 54 0 31C-14 54 -44 32 -28 10C-55 3 -43 -31 -18 -24Z',c)+dot(0,0,12,mid);
+const stem=path('M-4 0H4V120A4 4 0 0 1 -4 120Z M-3 97C-38 94 -50 76 -53 53Q-13 52 -3 90Z M3 85Q10 46 51 49Q45 79 3 90Z',leaf);
+const cloud=c=>path('M0 0Q-17 0 -17 -13T0 -26H23C28 -55 61 -66 83 -53C107 -112 194 -98 198 -36C218 -48 244 -41 251 -23H277Q289 -23 289 -11T277 0Z',c);
+const face=(x,y,k=1)=>group('',dot(-14,-3,3.9,ink)+dot(14,-3,3.9,ink)+path('M-6 4Q0 10 6 4Q9 3 8 6Q0 15 -8 6Q-9 3 -6 4',ink),x,y,k);
+
+// 冠から靴までを同じ座標で描き、首・肩・肘を支点に動かす。
+const dress=blue?'#6EB9FF':'#FF7772', trim=blue?'#3545A6':'#BD214B';
+function princess(){
+ const arm=side=>group('arm'+side,
+   group('elbow'+side,path('M-24 -11Q-22 15 -27 34C-35 60 -22 78 -4 78Q19 78 19 58C32 65 45 48 31 34Q21 25 23 -11Z','#FFCB89'),0,68)+
+   path('M-40 42L-34 67Q0 78 34 67L40 42Z',trim)+
+   path('M-40 13C-40 -10 -23 -30 0 -30S40 -11 40 17Q41 60 0 60Q-40 60 -40 13Z',dress));
+ const shoe=sign=>group('',box(12,216,67,70,18,'#FFE8CD')+
+   path('M12 267Q48 279 79 265C110 265 128 308 90 308H26Q12 308 12 295Z',trim),0,0,sign,0,1);
+ const hair=path('M-168 -115C-168 -220 -90 -281 0 -281S168 -220 168 -115C164 -10 172 -15 185 -10C175 69 68 54 0 35C-82 55 -170 62 -185 -10C-168 -10 -164 -27 -168 -115','#A34B31')+
+   path('M-185 -10Q-153 54 -103 13L-104 -70H104L103 13Q153 54 185 -10C177 60 84 58 0 45C-84 58 -177 60 -185 -10','#743337');
+ const crown=path('M-81 -305L-37 -285L0 -332L37 -285L81 -305L67 -246Q0 -262 -67 -246Z','#FFCE34')+
+   dot(-80,-305,11.4,'#FFCE34')+dot(80,-305,11.4,'#FFCE34')+dot(0,-328,12,'#FFCE34')+
+   path('M-71 -261Q0 -277 71 -261L67 -246Q0 -262 -67 -246Z','#F49B21')+
+   path('M0 -304C-20 -291 -19 -278 0 -266C19 -278 20 -291 0 -304',trim);
+ const head=oval(-123,-92,27,28,'#FFBD80')+oval(123,-92,27,28,'#FFBD80')+
+   path('M-130 -103C-130 -196 -63 -240 0 -240S130 -196 130 -103C130 -27 69 11 0 11S-130 -27 -130 -103','#FFD798')+
+   path('M-166 -116Q-157 -164 -108 -163C-33 -168 15 -184 48 -220C77 -158 115 -161 130 -119L154 -134Q159 -268 0 -273Q-161 -270 -166 -116','#A34B31')+
+   path('M-168 -126C-168 -223 -94 -282 0 -282Q46 -281 65 -259C47 -208 -14 -183 -101 -177Q-150 -174 -168 -126','#B75730')+
+   group('eyes',group('open',oval(-58,0,16.6,29,ink)+oval(58,0,16.6,29,ink))+
+    group('happy',[-58,58].map(x=>group('',path('M-20 4Q0 -27 20 4C23 11 16 13 13 9Q0 -9 -13 9C-16 13 -23 11 -20 4',ink),x,0)).join('')))+
+   path('M-34 -48Q0 -17 34 -48','#662E33','smile')+crown;
+ const body=path('M-60 89Q-77 41 -63 -1Q0 -14 63 -1Q77 41 60 89C111 113 148 164 162 217Q168 232 147 239C76 261 -76 261 -147 239Q-168 232 -162 217C-148 164 -111 113 -60 89Z',dress)+
+   path('M-162 217Q0 252 162 217Q168 232 147 239C76 261 -76 261 -147 239Q-168 232 -162 217Z',trim)+
+   path('M-57 -6Q-59 69 0 39Q59 69 57 -6Z','#FFF8DF')+dot(0,32,14,'#FFCA39');
+ return group('girl',group('back',hair)+shoe(-1)+shoe(1)+body+group('head',head)+arm(-1)+arm(1));
+}
+function pose(t,p){
+ const {x,y,z=.63,tilt=0,dx=0,dy=0,smile=.7,blink=[],joy=0,jump=0,left=32,right=32,bend=0,far=0,lean=0}=p;
+ const breath=sin(t*2.76),neck=tilt+.75*sin(2.7*t);
+ move('girl',x+lean,y-jump,z,0,z*(1+.004*breath));
+ for(const id of ['back','head'])move(id,dx*.32,1.6*breath,1,neck);
+ const closed=max(0,...blink.map(at=>hump(t,at-.105,at+.105)));
+ move('eyes',dx,-99+dy);move('open',0,0,1,0,1-.97*closed);
+ show('open',!joy);show('happy',joy);
+ const w=23+15*abs(smile),v=smile*30;
+ set('smile','d','M'+(-w)+' -51 Q0 '+(-51+v)+' '+w+' -51 q7 -1 5 7 Q0 '+(-42+v)+' '+(-w-5)+' -44 q-2 -8 5 -7');
+ for(const s of [-1,1]){
+   set('arm'+s,'transform',tr(s*85,26,s,0,1)+' rotate('+(-(s>0?right:left)-1.5*breath)+')');
+   move('elbow'+s,0,64,1,-(s>0?bend:far));
+ }
+}
+
+// 花の庭の水遊び。先に届いた舟を片方の手に残しておく。
+function friend(i) {
+ const fur=['#FFFDF1','#BF6943','#67CA59'][i],inner=['#FF9F98','#FFB867','#FFFDF1'][i];
+ const ears=many(2,j=>group('',i===0?oval(0,0,14,33,fur)+oval(0,0,6,23,inner):
+    dot(0,0,19,fur)+dot(0,0,i===2?12:10,inner),(j?1:-1)*(i===0?23:34),i===0?-39:i===2?-35:-24,1,j?9:-9));
+ const snout= i===2 ? [-34,34].map(x=>dot(x,-34,12,cream)+dot(x,-34,6,ink)).join('')+path('M-29 -5Q0 16 29 -5Q28 18 0 18T-29 -5','#A24043') :
+    (i===1?oval(0,7,23,16,'#FFDEA0'):'')+dot(-24,-6,5,ink)+dot(24,-6,5,ink)+oval(0,3,6,4,i?'#572D22':coral)+
+    path('M-10 9Q0 17 10 9Q13 9 12 12Q0 22 -12 12Q-13 9 -10 9',ink);
+ return group('friend'+i,oval(0,48,66,45,fur)+ears+oval(0,0,56,38,fur)+snout);
+}
+function boat(i) {
+ const c=['#F44761','#FFBB16','#7753CB'][i],fold=['#B71D48','#E57220','#5238A4'][i];
+ return path('M-52 -12L-8 1H8L52 -12L29 21H-29Z',fold)+path('M-33 2L-3 -36Q0 -40 3 -36L33 2Z',c)+
+   path('M-52 -12L-12 -3H12L52 -12L28 21H-28Z',c)+
+   path('M-48 -10L0 1L48 -10L22 8H-22Z',fold);
+}
+const lane=[395,613,831];
+function bank(x,i) {
+ return group('',path('M-47 -760H47V-20C47 40 75 83 52 150C35 219 43 245 58 288C80 357 41 374 48 446L-48 446C-35 394 -74 344 -57 282C-41 213 -68 182 -54 107C-37 51 -47 13 -47 -40Z','#87D774')+
+   group('',path('M0 0Q-35 -3 -31 -28Q-8 -28 -4 -5Q-8 -45 15 -46Q28 -28 3 -6Q15 -24 33 -18Q33 1 0 0Z','#41B665'),2,i?72:39,.91)+
+   group('',flower(i?cream:coral),7,i?79:53,.52,-14)+
+   group('',path('M0 0Q-28 1 -32 -24Q-10 -28 -1 -5Q-1 -32 26 -38Q32 -5 0 0Z','#41B665'),0,i?358:238,.92,-16),x,0)
+}
+const channel=(id,x,y)=>group(id,path('M-100 -90C-65 -90 -80 -41 -35 -41H35Q85 -42 89 -90H109V90H86Q78 41 35 41H-35Q-78 41 -88 90H-109V-90Z','#64CFEE'),x,y);
+$('film').innerHTML=
+  box(-1200,-900,3360,2200,0,'#B9EFDA')+
+  group('',cloud('#F6FFE0'),-44,104,1.13)+
+  path('M-1200 158H-120C67 157 221 104 355 159H2100V710H-1200Z','#87D774')+
+  path('M-1200 221H-44Q68 194 159 252T377 180V504H-1200Z','#41B665')+
+  path('M-1200 372H-46Q70 344 213 361T391 309H2120V1250H-1200Z','#DBF29A')+
+  group('pinkBud',stem+flower(coral),18,336,.68,-12)+
+  path('M340 -880V-35C340 55 302 101 322 187C357 307 303 342 307 419Q307 514 422 514H814Q942 514 938 394C924 301 874 275 899 190C928 80 893 52 893 -45V-880Z','#64CFEE')+
+  bank(504,0)+bank(722,1)+channel('ford0',504,136)+channel('ford1',722,242)+channel('ford2',504,347)+
+  many(3,j=>group('waves'+j,many(3,k=>group('',path('M-30 0Q-21 -3 -14 -2Q10 3 29 -1Q34 0 30 3Q9 10 -14 5Q-22 3 -31 6Q-36 3 -30 0','#B9F4F8'),0,142*k,.78)),lane[j],0))+
+  path('M275 479Q259 410 322 407Q399 390 480 401H876Q948 401 954 445L978 523H350Z','#41B665')+
+  many(3,i=>friend(i))+
+  path('M225 495Q262 465 309 477Q362 444 473 468Q573 449 701 467Q823 444 951 472L1192 463V860H245Z','#DBF29A')+
+  many(3,i=>many(2,j=>oval(lane[i]+(j?51:-51),473,18,15,['#FFFDF1','#BF6943','#67CA59'][i])))+
+  princess()+many(6,i=>group('boat'+i,boat(i%3)));
+
+// 横の流れに来た二艘だけが、互いをよける弧を通って行き違う。
+
+function sail(t,i,round,u){
+ let col=i,y=keys(u,-1,-190,0,49,.95,136,2.37,136,3.05,242,4.47,242,5.15,347,6.54,347,7.38,493);
+ if(!round && u>=4.47)y=keys(u,4.47,242,6.12,493);
+ let x=lane[i],roll=0;
+ for(let r=0;r<2+round;r++){
+   const left=r%2,st=.95+2.1*r,p=ramp(u,st,st+1.42);
+   if(col!==left&&col!==left+1)continue;
+   const sign=col===left?1:-1;
+   x+=sign*218*p;
+   y-=sign*34*sin(p*PI);
+   roll+=sign*8*sin(p*tau);
+   col+=sign;
+ }
+
+ const berth=ramp(y,383,476),settle=round?7.38:6.12;
+ x+=berth*(round?47:-47);
+ const dock=hump(u,settle,settle+.5);
+ const happy=round?0:hump(t,15.06+.16*col,15.64+.16*col);
+ const exit=ramp(t,16.6,17.33);
+ const scale=(1-.17*berth)*(1+.09*dock+.12*happy);
+ move('boat'+(round*3+i),x+2*sin(u*3+i),y+2.4*sin(u*4+i)-8*dock-5*happy+exit*210,scale,roll+3*sin(4*u+i)*(1-.75*berth));
+}
+function draw(t) {
+ const open=ramp(t,7.18,8.11)-ramp(t,16.75,17.34);
+ move('ford2',504,347,1,0,open);show('ford2',open>0);
+ for(let i=0;i<3;i++){
+   move('waves'+i,lane[i]+12*sin(1.5*i+t*1.25),((t*29+41*i)%142)-34);
+   const lift=hump(t,6.01+i*.09,6.56+i*.09)+hump(t,15.04+i*.14,15.68+i*.14);
+   move('friend'+i,lane[i],433-9*lift+1.8*sin(2.5*t+i),1,i===1?3*sin(2*t):2*sin(2*t+i));
+   sail(t,i,0,t);sail(t,i,1,t-7.85);
+ }
+ const u=t<7.2?t:t-7.85;
+ const watch=keys(u,0,-1,1,0,3,2,5,4,6.25,8,7.38,9);
+ const wave=beat(t,6.76,7.33,7.74,8.47), wow=beat(t,13.1,13.87,14.36,14.95);
+ const cheer=beat(t,14.98,15.45,16.43,17.16);
+ pose(t,{x:157,y:286,z:.63,dx:14,dy:watch*1.1,tilt:watch*1.34-8*wave-12*wow-5*cheer,
+  left:31+82*cheer,right:38+28*wave+66*wow+92*cheer,smile:keys(t,0,.7,2.3,.15,4.45,.08,6.2,.78,11,.36,12.8,.15,15,1),
+  jump:24*hump(t,15.21,15.86),joy:t>15.35&&t<16.36,blink:[.64,3.64,6.75,9.79,12.54,16.93]});
+}
+
+
+// 休止中は時計も止め、戻ってきたときに同じ場面から続ける。
+let elapsed=0,prev;
+function play(ms){
+ if(prev!=null)elapsed=(elapsed+(ms-prev)/1000)%period;
+ prev=ms;
+ draw(elapsed);
+ requestAnimationFrame(play);
+}
+document.addEventListener('visibilitychange',()=>{prev=undefined});
+draw(0);
+requestAnimationFrame(play);
+})();
+</script>
+</html>
