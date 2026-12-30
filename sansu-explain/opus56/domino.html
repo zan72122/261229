@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ドミノで うめよう</title>
+<style>html,body{margin:0;height:100%;background:#DFF1FB;overflow:hidden}
+svg{display:block;width:100vw;height:100vh;overflow:visible}</style></head>
+<body><svg id="stage" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ドミノで うめよう"></svg>
+<script>
+// ---- 共通：描画ヘルパー／お姫様／再生ループ（各HTMLに埋め込まれる） ----
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,f)=>a+(b-a)*f;
+const sm=f=>{f=clamp(f);return f*f*(3-2*f)};
+const seg=(t,a,b)=>sm((t-a)/(b-a));
+const lin=(t,a,b)=>clamp((t-a)/(b-a));
+const backOut=f=>{f=clamp(f);const c=1.9;return 1+(c+1)*Math.pow(f-1,3)+c*Math.pow(f-1,2)};
+const bump=(t,a,b)=>(t>a&&t<b)?Math.sin(Math.PI*(t-a)/(b-a)):0;
+const n2=v=>Math.round(v*100)/100;
+const C=(x,y,r,f,e='')=>`<circle cx="${n2(x)}" cy="${n2(y)}" r="${n2(Math.max(0,r))}" fill="${f}" ${e}/>`;
+const E=(x,y,rx,ry,f,e='')=>`<ellipse cx="${n2(x)}" cy="${n2(y)}" rx="${n2(Math.max(0,rx))}" ry="${n2(Math.max(0,ry))}" fill="${f}" ${e}/>`;
+const R=(x,y,w,h,r,f,e='')=>`<rect x="${n2(x)}" y="${n2(y)}" width="${n2(Math.max(0,w))}" height="${n2(Math.max(0,h))}" rx="${r}" fill="${f}" ${e}/>`;
+const P=(d,f,e='')=>`<path d="${d}" fill="${f}" ${e}/>`;
+const L=(d,c,w,e='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${e}/>`;
+const G=(tr,inner,e='')=>`<g transform="${tr}" ${e}>${inner}</g>`;
+const T=(x,y,s=1,r=0)=>`translate(${n2(x)} ${n2(y)}) rotate(${n2(r)}) scale(${n2(s)})`;
+const O=(o,inner)=>o>=0.999?inner:o<=0.001?'':`<g opacity="${o.toFixed(3)}">${inner}</g>`;
+
+// 4つの光の粒（気づきの合図）。記号ではなく光の表現。
+function sparkle(x,y,s,c='#FFE14D'){
+  if(s<=0.01)return '';
+  return G(T(x,y,s),P('M0 -40 Q6 -6 40 0 Q6 6 0 40 Q-6 6 -40 0 Q-6 -6 0 -40Z',c));
+}
+function aha(x,y,f){ // f: 0..1 の進み
+  if(f<=0||f>=1)return '';
+  const k=Math.sin(Math.PI*f);
+  return [[-110,-30,0.9],[0,-95,1.15],[110,-30,0.9],[-70,-80,0.55],[75,-82,0.6]]
+    .map(([dx,dy,s])=>sparkle(x+dx*(0.7+0.3*f),y+dy*(0.7+0.3*f),s*k)).join('');
+}
+function heart(x,y,s,c='#FF6F91'){
+  return G(T(x,y,s),P('M0 30 C-40 0 -38 -32 -16 -32 C-6 -32 0 -24 0 -16 C0 -24 6 -32 16 -32 C38 -32 40 0 0 30Z',c));
+}
+
+// ---- お姫様（確定デザイン ref_princess_01/02 を基準座標 900x900 で写したもの） ----
+// 原点：足元中央 (450,785)。o.x,o.y は世界座標での足元、o.s は縮尺。
+const PAL={
+  pink:{skirt:'#F4475E',light:'#FF7A74',deep:'#C21E4B',jewel:'#C21E4B',hair:'#A44A2E',fringe:'#B85A31'},
+  blue:{skirt:'#3B7BE3',light:'#6DB8FF',deep:'#3A3FA0',jewel:'#3A3FA0',hair:'#A44A2E',fringe:'#B85A31'},
+  queen:{skirt:'#8C5BD8',light:'#B28CF2',deep:'#5C3A9E',jewel:'#5C3A9E',hair:'#6E3A2A',fringe:'#80462F'}
+};
+function princess(o){
+  const p=PAL[o.pal||'pink'],mood=o.mood||'smile',lk=o.look||[0,0];
+  const la=o.la||[300,600],ra=o.ra||[600,600];
+  const skin='#FDD69B',hand='#FCC889',ink='#2A1A22',mouthC='#5A2A2A';
+  const lx=lk[0]*9,ly=lk[1]*7;
+  // 体
+  let body='';
+  body+=E(450,786,140,16,'rgba(40,90,140,0.16)');
+  body+=R(375,700,62,52,10,'#FFF1DC')+R(463,700,62,52,10,'#FFF1DC');
+  body+=P('M342 742 h96 v26 a18 18 0 0 1 -18 18 h-62 a18 18 0 0 1 -18 -18Z',p.deep);
+  body+=P('M462 742 h96 v26 a18 18 0 0 1 -18 18 h-62 a18 18 0 0 1 -18 -18Z',p.deep);
+  body+=P('M362 552 L538 552 C585 610 612 660 614 700 C540 726 360 726 286 700 C288 660 315 610 362 552Z',p.skirt);
+  body+=P('M402 552 L498 552 C522 615 540 672 546 712 C482 720 418 720 354 712 C360 672 378 615 402 552Z',p.light);
+  body+=P('M286 700 C360 726 540 726 614 700 L612 712 C612 726 600 734 590 736 C520 752 380 752 310 736 C298 734 288 726 288 712Z',p.deep);
+  body+=R(386,478,128,92,30,p.light);
+  body+=R(386,544,128,28,12,p.deep);
+  body+=P('M392 482 Q450 470 508 482 Q500 522 450 524 Q400 522 392 482Z','#FFF6DC');
+  body+=C(450,510,12,'#FFC933');
+  // 腕（肩→手の太い帯）
+  const arm=(sx,sy,h)=>L(`M${sx} ${sy} L${h[0]} ${h[1]}`,hand,34)+E(h[0],h[1],27,24,hand);
+  const arms=arm(366,532,la)+arm(534,532,ra)+C(352,520,42,p.light)+C(548,520,42,p.light)+
+    P('M318 548 Q352 580 386 548 L386 566 Q352 590 318 566Z',p.deep)+P('M514 548 Q548 580 582 548 L582 566 Q548 590 514 566Z',p.deep);
+  // 頭
+  let head='';
+  head+=P('M268 470 C258 330 300 214 450 210 C600 214 642 330 632 470 C630 506 602 514 582 498 L318 498 C298 514 270 506 268 470Z',p.hair);
+  head+=P('M268 470 C270 500 298 512 318 498 L340 498 C310 500 286 492 276 468Z','#7A2E2A');
+  head+=C(318,388,24,'#FBC48A')+C(582,388,24,'#FBC48A');
+  head+=E(450,368,134,124,skin);
+  head+=P('M300 370 C292 262 360 222 450 220 C548 222 606 266 604 344 C572 310 528 282 500 244 C462 306 384 330 300 370Z',p.fringe);
+  // 顔
+  const by=(mood==='wonder'?-12:0)+(o.brow||0);
+  head+=L(`M366 ${330+by} Q385 ${318+by} 404 ${330+by}`,'#7A3B2E',7)+L(`M496 ${330+by} Q515 ${318+by} 534 ${330+by}`,'#7A3B2E',7);
+  head+=E(358+lx*0.3,418,21,12,'#FFA28C')+E(542+lx*0.3,418,21,12,'#FFA28C');
+  const ex=[390+lx,510+lx],ey=382+ly;
+  if(mood==='joy'||o.blink){
+    const dy=mood==='joy'?-1:1;
+    ex.forEach(x=>{head+=L(`M${x-17} ${ey+(dy<0?6:-2)} Q${x} ${ey+(dy<0?-16:12)} ${x+17} ${ey+(dy<0?6:-2)}`,ink,8)});
+  }else{
+    const big=mood==='wonder'?1.15:1;
+    ex.forEach(x=>{head+=E(x,ey,15*big,21*big,ink)+C(x-5,ey-9,5,'#FFFFFF')});
+  }
+  if(mood==='joy')head+=P('M410 428 Q450 482 490 428 Q450 440 410 428Z',mouthC)+E(450,454,14,8,'#F07A7A');
+  else if(mood==='wonder')head+=E(450,442,13,17,mouthC);
+  else if(mood==='think')head+=L('M430 442 Q452 436 472 440',mouthC,7);
+  else if(mood==='effort')head+=L('M420 444 Q450 432 480 444',mouthC,7);
+  else head+=L('M414 432 Q450 458 486 432',mouthC,7);
+  // 冠
+  const cs=o.pal==='queen'?1.12:1;
+  head+=G(`translate(450 230) scale(${cs}) translate(-450 -230)`,
+    P('M375 232 L364 178 L410 204 L450 156 L490 204 L536 178 L525 232Z','#FFCC33')+
+    R(373,212,154,22,6,'#F4A124')+C(366,172,11,'#FFCC33')+C(450,150,11,'#FFCC33')+C(534,172,11,'#FFCC33')+
+    E(450,196,11,17,p.jewel));
+  const tilt=o.tilt||0;
+  const headG=G(`rotate(${n2(tilt)} 450 500)`,head);
+  const bob=o.bob||0;
+  const inner=body+headG+arms;
+  return G(`translate(${n2(o.x)} ${n2(o.y+bob)}) scale(${n2(o.s*(o.flip?-1:1))} ${n2(o.s)}) translate(-450 -785)`,inner);
+}
+// 世界座標→お姫様の局所座標（手の位置を物に合わせるため）
+const toLocal=(o,wx,wy)=>[450+(wx-o.x)/o.s,785+(wy-o.y-(o.bob||0))/o.s];
+
+// ---- 再生ループ ----
+function play(draw,D,bg){
+  const svg=document.getElementById('stage');
+  let start=null,frozen=null;
+  window.__freeze=t=>{frozen=t;svg.innerHTML=draw(t)};
+  window.__duration=D;
+  function frame(now){
+    if(start===null)start=now;
+    const t=frozen!==null?frozen:((now-start)/1000)%D;
+    if(frozen===null)svg.innerHTML=draw(t);
+    requestAnimationFrame(frame);
+  }
+  svg.innerHTML=draw(0);
+  requestAnimationFrame(frame);
+}
+// ループの継ぎ目：最初と最後に短い白っぽいフェード
+function seam(t,D,c){
+  const o=Math.max(1-lin(t,0,0.45),lin(t,D-0.5,D));
+  return o>0.001?R(-2000,-1000,5600,2900,0,c,`opacity="${o.toFixed(3)}"`):'';
+}
+// 肩から目標へ向けて腕を伸ばす（長さに上限）。side: 'l'|'r'。返り値は局所座標の手の位置
+function reach(o,wx,wy,side='r',len=230){
+  const [lx,ly]=toLocal(o,wx,wy);const sx=side==='r'?534:366,sy=532;
+  let dx=lx-sx,dy=ly-sy;if(o.flip)dx=-dx;const d=Math.hypot(dx,dy)||1;const k=Math.min(1,len/d);
+  return [sx+(o.flip?-dx:dx)*k,sy+dy*k];
+}
+const mixP=(a,b,f)=>[lerp(a[0],b[0],f),lerp(a[1],b[1],f)];
+// 折れ線上の位置（u: 0..n-1 のセグメント進み）
+function along(pts,u){u=clamp(u,0,pts.length-1);const i=Math.min(pts.length-2,Math.floor(u));const f=u-i;return mixP(pts[i],pts[i+1],f)}
+function partial(pts,u){ // 先頭から u まで
+  if(u<=0)return [pts[0]];const i=Math.floor(u);const out=pts.slice(0,i+1);if(u<pts.length-1&&u>i)out.push(along(pts,u));return out}
+const poly=a=>'M'+a.map(p=>n2(p[0])+' '+n2(p[1])).join(' L');
+
+// domino：ピンクとクリームの市松のマット。2マスぶんの積み木は必ずピンク1つ・クリーム1つを覆う。
+// 3x3から植木鉢で1マスふさいだマットは、どう置いても2マス余る。色の数を並べるとピンクが2つ多い。
+const D=16, BG='#DFF1FB';
+const PINK='#FF9DB8',CREAM='#FFF1D6',BLOCK='#4FB6F0',BLOCKD='#2E95D3';
+const CS=140;
+function block(x,y,horiz,o=1,sc=1){ // x,y: 1つめのマスの左上
+  const w=horiz?CS*2:CS,h=horiz?CS:CS*2;
+  const cx=x+w/2,cy=y+h/2;
+  let b=R(-w/2+8,-h/2+8,w-16,h-16,26,BLOCK);
+  const d1=horiz?[-CS/2,0]:[0,-CS/2],d2=horiz?[CS/2,0]:[0,CS/2];
+  b+=C(d1[0],d1[1],16,'#FFFFFF')+C(d2[0],d2[1],16,'#FFFFFF');
+  b+=horiz?R(-4,-h/2+26,8,h-52,4,BLOCKD):R(-w/2+26,-4,w-52,8,4,BLOCKD);
+  return O(o,G(T(cx,cy,sc),b));
+}
+function mat(x0,y0,w,h,hole,hop){
+  let s=R(x0-24,y0-24,w*CS+48,h*CS+48,34,'#C9A3E0');
+  for(let r=0;r<h;r++)for(let c=0;c<w;c++){
+    if(hole&&hole[0]===c&&hole[1]===r)continue;
+    const p=(c+r)%2===0;const hp=hop?hop(c,r):0;
+    s+=R(x0+c*CS+4,y0+r*CS+4-hp,CS-8,CS-8,18,p?PINK:CREAM);
+  }
+  return s;
+}
+function pot(x,y){ // 植木鉢（上から見た所。マスをふさぐ）
+  return R(x+18,y+40,CS-36,CS-50,22,'#E07B4F')+R(x+10,y+30,CS-20,30,14,'#C9643C')+
+    C(x+CS/2,y+34,34,'#58B94E')+C(x+CS/2-30,y+50,26,'#4AA343')+C(x+CS/2+30,y+50,26,'#4AA343')+C(x+CS/2,y+20,16,'#FF6F91');
+}
+// 置く場所への移動（上から降りてくる）
+function drop(t,t0,dur=0.5){return lin(t,t0,t0+dur)}
+function draw(t){
+  let s='';
+  s+=R(-2000,-1000,5600,1700,0,BG)+R(-2000,640,5600,1400,0,'#F4D9B8')+R(-2000,630,5600,16,0,'#E6C29A');
+  s+=R(1180,80,280,220,38,'#FFFFFF')+R(1196,96,248,188,28,'#BFE8F7');
+  const pr={x:1430,y:840,s:0.74,mood:'smile',look:[-1,0.3],la:[300,600],ra:[600,600],tilt:0,bob:0};
+  if(t<4.5){
+    // 前半：2x3 のマットを3本でぴったり覆う
+    const X0=420,Y0=260;
+    const out=seg(t,4.0,4.5);
+    let m=mat(X0,Y0,3,2,null,(c,r)=>{
+      // 置く直前に、覆う2マスがはねる
+      const pairs=[[[0,0],[0,1]],[[1,0],[2,0]],[[1,1],[2,1]]];let v=0;
+      pairs.forEach((pp,i)=>{const t0=0.8+i*0.95;if(pp.some(q=>q[0]===c&&q[1]===r))v+=18*bump(t,t0,t0+0.4)});return v});
+    const B=[[0,0,false],[1,0,true],[1,1,true]];
+    B.forEach(([c,r,hz],i)=>{
+      const t0=1.15+i*0.95,f=drop(t,t0);
+      if(f<=0)return;
+      m+=block(X0+c*CS,Y0+r*CS-180*(1-sm(f)),hz,Math.min(1,f*3),1+0.1*(1-f));
+    });
+    s+=O(1-out,m);
+    if(t>3.6&&t<4.4)s+=sparkle(X0+3*CS+20,Y0-10,0.6*bump(t,3.6,4.4));
+    pr.mood=t>3.6?'joy':'smile';pr.look=[-1,0.4];
+    if(t>0.8&&t<3.8)pr.la=reach(pr,X0+2*CS,Y0+CS,'l',220);
+  }else{
+    // 後半：3x3 で上の真ん中に植木鉢
+    const X0=330,Y0=170,HOLE=[1,0];
+    const inn=seg(t,4.5,4.9);
+    const tok=seg(t,10.6,11.6); // 色の粒を取り出す
+    let hopF=(c,r)=>{
+      if(t<9.6||t>10.6)return 0;
+      const p=(c+r)%2===0;return 16*bump(t,p?10.1:9.6,p?10.6:10.1);
+    };
+    let m=mat(X0,Y0,3,3,HOLE,hopF)+pot(X0+CS,Y0);
+    // 1回め・2回めの置き方
+    const A1=[[0,0,false],[2,0,false],[1,1,false]];        // 残り (0,2) と (2,2)
+    const A2=[[0,1,false],[1,1,true],[1,2,true]];          // 残り (0,0) と (2,0)
+    const tries=[{B:A1,t0:5.0,left:[[0,2],[2,2]],end:7.6},{B:A2,t0:7.8,left:[[0,0],[2,0]],end:9.5}];
+    tries.forEach(tr=>{
+      if(t<tr.t0||t>tr.end)return;
+      const lift=seg(t,tr.end-0.35,tr.end);
+      tr.B.forEach(([c,r,hz],i)=>{
+        const f=drop(t,tr.t0+i*0.4,0.4);if(f<=0)return;
+        m+=block(X0+c*CS,Y0+r*CS-180*(1-sm(f))-200*lift,hz,Math.min(1,f*3)*(1-lift));
+      });
+      // 残った2マスが光る。もう1本を当ててみても、はみ出してしまう
+      const g=lin(t,tr.t0+1.3,tr.end-0.4);
+      if(g>0&&lift<1){
+        tr.left.forEach(([c,r])=>{m+=O((0.45+0.4*Math.sin(t*12))*(1-lift),R(X0+c*CS-2,Y0+r*CS-2,CS+4,CS+4,20,'#FFF27A'))});
+        const [c,r]=tr.left[0];
+        const wob=Math.sin(t*22)*10*(g>0.3?1:0);
+        m+=block(X0+c*CS+wob,Y0+r*CS-30,true,0.85*Math.min(1,g*4)*(1-lift),0.95);
+      }
+    });
+    s+=O(inn,m);
+    // 色の数比べ：マスの色の粒が右に並ぶ（ピンク5つ、クリーム3つ）
+    if(t>10.6){
+      const cells=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++)if(!(c===HOLE[0]&&r===HOLE[1]))cells.push([c,r]);
+      let pi=0,ci=0;const TX=850,TY1=300,TY2=470,TS=78;
+      const pair=seg(t,11.9,12.6);
+      cells.forEach(([c,r],k)=>{
+        const p=(c+r)%2===0;const idx=p?pi++:ci++;
+        const f=sm(lin(t,10.6+k*0.1,11.4+k*0.1));
+        const sx=X0+c*CS+CS/2,sy=Y0+r*CS+CS/2,ex=TX+idx*TS,ey=p?TY2:TY1;
+        const x=lerp(sx,ex,f),y=lerp(sy,ey,f)-80*Math.sin(Math.PI*f);
+        const lone=p&&idx>=3;
+        const sh=lone?Math.sin(t*16)*6*seg(t,12.6,12.9):0;
+        s+=C(x+sh,y,30*(0.6+0.4*f),p?'#FF6F96':'#FFE2A6');
+        if(lone)s+=O(seg(t,12.6,12.9)*(0.4+0.3*Math.sin(t*10)),C(x,y,44,'#FFF27A'));
+      });
+      // 積み木1本＝ピンク1つ＋クリーム1つ。積み木の形の枠でくくる
+      for(let k=0;k<3;k++){
+        const x=TX+k*TS,o=pair*(1-seg(t,15.3,15.8));
+        if(o>0)s+=O(o*0.55,R(x-38,TY1-38,76,TY2-TY1+76,30,BLOCK));
+      }
+      // くくった枠の上に粒を描き直す（枠より手前に見せる）
+      if(pair>0){pi=0;ci=0;cells.forEach(([c,r])=>{const p=(c+r)%2===0;const idx=p?pi++:ci++;if(idx<3)s+=C(TX+idx*TS,p?TY2:TY1,30,p?'#FF6F96':'#FFE2A6')});}
+    }
+    // お姫様
+    if(t<5.0){pr.mood='smile';}
+    else if(t<9.6){
+      const tr=t<7.7?0:1,base=tr?7.8:5.0;
+      if(t<base+1.3){pr.mood='smile';pr.la=reach(pr,X0+2*CS,Y0+1.5*CS,'l',220);}
+      else{pr.mood=tr?'effort':'think';pr.tilt=(tr?7:-7)+Math.sin(t*14)*6*bump(t,base+1.5,base+2.2);}
+    }else if(t<11.8){pr.mood='wonder';pr.look=[-1,0.2];}
+    else if(t<12.9){pr.mood='think';pr.look=[-0.8,0.5];}
+    else if(t<14.5){pr.mood='joy';pr.bob=-28*bump(t,13.0,13.6);pr.ra=[640,430];pr.la=reach(pr,1080,470,'l',240);}
+    else{pr.mood='smile';pr.look=[-1,0.3];}
+  }
+  s+=princess(pr);
+  if(t>13.0&&t<14.6)s+=aha(pr.x,pr.y-0.74*560+pr.bob,lin(t,13.0,14.6));
+  s+=seam(t,D,BG);
+  return s;
+}
+
+play(draw,D,BG);
+</script></body></html>
