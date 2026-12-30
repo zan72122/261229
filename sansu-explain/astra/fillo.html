@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+html,body,svg {margin:0; width:100%; height:100%; display:block; overflow:hidden}
+body {background:#B9EFDA; user-select:none; -webkit-user-select:none}
+</style>
+<svg id="film" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet"></svg>
+<script>
+'use strict';
+(()=>{
+const period=17, blue='pink'==='blue';
+const $=id=>document.getElementById(id), set=(id,key,val)=>$(id).setAttribute(key,val);
+const {sin,cos,PI,min,max,abs}=Math, tau=2*PI;
+const clamp=x=>max(0,min(1,x)), lerp=(a,b,p)=>a+(b-a)*p;
+function ease(x){x=clamp(x); return x*x*(3-2*x)}
+const ramp=(t,a,b)=>ease((t-a)/(b-a)), hump=(t,a,b)=>sin(PI*clamp((t-a)/(b-a)));
+function keys(t,...pts) {
+  for(let k=2;k<pts.length;k+=2)if(t<pts[k])return lerp(pts[k-1],pts[k+1],ramp(t,pts[k-2],pts[k]));
+  return pts[pts.length-1]
+}
+function beat(t,a,b,c,d){return ramp(t,a,b)-ramp(t,c,d)}
+const many=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+const tr=(x=0,y=0,s=1,deg=0,sy=s)=>'translate('+x+' '+y+') rotate('+deg+') scale('+s+' '+sy+')';
+const move=(id,...v)=>set(id,'transform',tr(...v));
+const show=(id,yes)=>set(id,'display',yes?'inline':'none');
+const group=(id,art,x=0,y=0,s=1,deg=0,sy=s)=>'<g '+(id?'id="'+id+'" ':'')+'transform="'+tr(x,y,s,deg,sy)+'">'+art+'</g>';
+const path=(d,c,id='')=>'<path '+(id?'id="'+id+'" ':'')+'d="'+d+'" fill="'+c+'"/>';
+const oval=(x,y,rx,ry,c)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+c+'"/>';
+const dot=(x,y,r,c)=>oval(x,y,r,r,c);
+const box=(x,y,w,h,r,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>';
+const use=(id,...p)=>'<use href="#'+id+'" transform="'+tr(...p)+'"/>';
+const ink='#291B26', cream='#FFFAE6', leaf='#12674A', gold='#FFD04C', coral='#FF7386';
+const flower=(c,mid=gold)=>path('M-18 -24C-19 -49 18 -51 19 -24C45 -31 54 5 28 11C43 34 12 54 0 31C-14 54 -44 32 -28 10C-55 3 -43 -31 -18 -24Z',c)+dot(0,0,12,mid);
+const stem=path('M-4 0H4V120A4 4 0 0 1 -4 120Z M-3 97C-38 94 -50 76 -53 53Q-13 52 -3 90Z M3 85Q10 46 51 49Q45 79 3 90Z',leaf);
+const cloud=c=>path('M0 0Q-17 0 -17 -13T0 -26H23C28 -55 61 -66 83 -53C107 -112 194 -98 198 -36C218 -48 244 -41 251 -23H277Q289 -23 289 -11T277 0Z',c);
+const face=(x,y,k=1)=>group('',dot(-14,-3,3.9,ink)+dot(14,-3,3.9,ink)+path('M-6 4Q0 10 6 4Q9 3 8 6Q0 15 -8 6Q-9 3 -6 4',ink),x,y,k);
+
+// 冠から靴までを同じ座標で描き、首・肩・肘を支点に動かす。
+const dress=blue?'#6EB9FF':'#FF7772', trim=blue?'#3545A6':'#BD214B';
+function princess(){
+ const arm=side=>group('arm'+side,
+   group('elbow'+side,path('M-24 -11Q-22 15 -27 34C-35 60 -22 78 -4 78Q19 78 19 58C32 65 45 48 31 34Q21 25 23 -11Z','#FFCB89'),0,68)+
+   path('M-40 42L-34 67Q0 78 34 67L40 42Z',trim)+
+   path('M-40 13C-40 -10 -23 -30 0 -30S40 -11 40 17Q41 60 0 60Q-40 60 -40 13Z',dress));
+ const shoe=sign=>group('',box(12,216,67,70,18,'#FFE8CD')+
+   path('M12 267Q48 279 79 265C110 265 128 308 90 308H26Q12 308 12 295Z',trim),0,0,sign,0,1);
+ const hair=path('M-168 -115C-168 -220 -90 -281 0 -281S168 -220 168 -115C164 -10 172 -15 185 -10C175 69 68 54 0 35C-82 55 -170 62 -185 -10C-168 -10 -164 -27 -168 -115','#A34B31')+
+   path('M-185 -10Q-153 54 -103 13L-104 -70H104L103 13Q153 54 185 -10C177 60 84 58 0 45C-84 58 -177 60 -185 -10','#743337');
+ const crown=path('M-81 -305L-37 -285L0 -332L37 -285L81 -305L67 -246Q0 -262 -67 -246Z','#FFCE34')+
+   dot(-80,-305,11.4,'#FFCE34')+dot(80,-305,11.4,'#FFCE34')+dot(0,-328,12,'#FFCE34')+
+   path('M-71 -261Q0 -277 71 -261L67 -246Q0 -262 -67 -246Z','#F49B21')+
+   path('M0 -304C-20 -291 -19 -278 0 -266C19 -278 20 -291 0 -304',trim);
+ const head=oval(-123,-92,27,28,'#FFBD80')+oval(123,-92,27,28,'#FFBD80')+
+   path('M-130 -103C-130 -196 -63 -240 0 -240S130 -196 130 -103C130 -27 69 11 0 11S-130 -27 -130 -103','#FFD798')+
+   path('M-166 -116Q-157 -164 -108 -163C-33 -168 15 -184 48 -220C77 -158 115 -161 130 -119L154 -134Q159 -268 0 -273Q-161 -270 -166 -116','#A34B31')+
+   path('M-168 -126C-168 -223 -94 -282 0 -282Q46 -281 65 -259C47 -208 -14 -183 -101 -177Q-150 -174 -168 -126','#B75730')+
+   group('eyes',group('open',oval(-58,0,16.6,29,ink)+oval(58,0,16.6,29,ink))+
+    group('happy',[-58,58].map(x=>group('',path('M-20 4Q0 -27 20 4C23 11 16 13 13 9Q0 -9 -13 9C-16 13 -23 11 -20 4',ink),x,0)).join('')))+
+   path('M-34 -48Q0 -17 34 -48','#662E33','smile')+crown;
+ const body=path('M-60 89Q-77 41 -63 -1Q0 -14 63 -1Q77 41 60 89C111 113 148 164 162 217Q168 232 147 239C76 261 -76 261 -147 239Q-168 232 -162 217C-148 164 -111 113 -60 89Z',dress)+
+   path('M-162 217Q0 252 162 217Q168 232 147 239C76 261 -76 261 -147 239Q-168 232 -162 217Z',trim)+
+   path('M-57 -6Q-59 69 0 39Q59 69 57 -6Z','#FFF8DF')+dot(0,32,14,'#FFCA39');
+ return group('girl',group('back',hair)+shoe(-1)+shoe(1)+body+group('head',head)+arm(-1)+arm(1));
+}
+function pose(t,p){
+ const {x,y,z=.63,tilt=0,dx=0,dy=0,smile=.7,blink=[],joy=0,jump=0,left=32,right=32,bend=0,far=0,lean=0}=p;
+ const breath=sin(t*2.76),neck=tilt+.75*sin(2.7*t);
+ move('girl',x+lean,y-jump,z,0,z*(1+.004*breath));
+ for(const id of ['back','head'])move(id,dx*.32,1.6*breath,1,neck);
+ const closed=max(0,...blink.map(at=>hump(t,at-.105,at+.105)));
+ move('eyes',dx,-99+dy);move('open',0,0,1,0,1-.97*closed);
+ show('open',!joy);show('happy',joy);
+ const w=23+15*abs(smile),v=smile*30;
+ set('smile','d','M'+(-w)+' -51 Q0 '+(-51+v)+' '+w+' -51 q7 -1 5 7 Q0 '+(-42+v)+' '+(-w-5)+' -44 q-2 -8 5 -7');
+ for(const s of [-1,1]){
+   set('arm'+s,'transform',tr(s*85,26,s,0,1)+' rotate('+(-(s>0?right:left)-1.5*breath)+')');
+   move('elbow'+s,0,64,1,-(s>0?bend:far));
+ }
+}
+
+// 池の七枚の葉。背中の星は着地しても隠れない。
+const pads=[[358,159],[469,217],[508,339],[616,405],[724,339],[763,217],[874,159]];
+const pond='#2FABBD',two='#95E589',three='#D1F276';
+const lilyShape='M0 0L-18 58C-76 44 -76 -32 -32 -54C24 -82 82 -17 52 33Q43 50 16 58Z';
+function lily(c){return path(lilyShape,c)}
+function lotus(c){
+ return path('M0 20Q-43 5 -20 -38Q-1 -24 0 0Q0 -25 20 -38Q43 5 0 20',c)+
+   path('M0 21Q-54 19 -60 -22Q-25 -21 -12 -7Q-21 -29 0 -54Q19 -35 12 -7Q26 -22 60 -22Q54 19 0 21Z','#FF9DB3')+
+   path('M0 21Q-40 23 -51 -3Q-17 -7 0 11Q18 -6 51 -3Q39 22 0 21',cream);
+}
+function insect(id,count){
+ const c=count===2?'#F84658':'#FFB71F',black='#2B2333';
+ const spots=count===2?dot(-17,-10,10.2,black)+dot(17,-10,10.2,black):
+   dot(0,-24,9.7,black)+dot(17,2,9.7,black)+dot(-17,2,9.7,black);
+ const legs=many(2,i=>group('',many(3,j=>oval(34,-24+j*21,11,5,black))+
+    path('M11 41L21 58L25 55L15 38Z',black)+dot(24,57,4,black),0,0,i?1:-1,0,1));
+ const body=group('wings'+id,oval(-37,-6,25,14,'#E0F9FF')+oval(37,-6,25,14,'#E0F9FF'))+
+   legs+oval(0,22,29,24,black)+oval(0,-11,38,39,c)+spots+
+   many(2,i=>dot(i?11:-11,32,7.4,cream)+dot(i?11:-11,33,3.6,black));
+ return group('bug'+id,body);
+}
+const reeds=path('M0 0Q-36 -8 -46 -56Q-11 -48 -4 -20Q-12 -63 3 -90Q19 -62 10 -22Q25 -61 45 -52Q47 -16 0 0Z','#17875A');
+$('film').innerHTML=
+ box(-1200,-930,3380,2200,0,'#B9EFDA')+group('',cloud('#F6FFE0'),-35,99,1.01)+
+ path('M-1200 161H-1C139 151 197 188 316 98Q449 5 612 69Q765 155 995 73H2200V920H-1200Z','#87D774')+
+ path('M-1200 259H-2Q61 211 130 245Q229 254 291 139Q343 44 419 63Q462 5 533 66Q668 12 708 96Q831 14 976 64H2200V875H-1200Z','#41B665')+
+ path('M-1200 382H11C150 356 253 353 277 219Q290 84 404 75C588 61 690 137 827 64Q901 27 980 69H2200V850H-1200Z','#DBF29A')+
+ path('M-1200 406H56Q253 390 277 255C299 128 363 75 463 89C552 90 624 150 828 79Q907 54 1007 100H2200V580H394Q221 530 298 404Z','#7DDDD7')+
+ path('M-1200 438H111Q247 416 278 278C310 122 358 93 474 109C658 142 670 138 824 92Q886 73 1009 113H2200V550H417C321 527 238 480 287 401Z',pond)+
+ path('M-1200 396H-12Q128 373 240 337Q306 336 294 394C282 462 395 469 454 532Q619 615 963 501L2200 528V1554H-1200Z','#DBF29A')+
+ group('',reeds,366,503,.97,-20)+group('',reeds,924,528,1.36,6)+
+ group('',oval(0,23,77,18,'#128667')+lotus(coral),858,415,.97)+
+ group('',oval(0,24,71,15,'#128667')+lotus(coral),590,100,.76)+
+ many(3,i=>group('ripple'+i,oval(0,-4,53,5,'#7EDCDA')+oval(23,13,26,4,'#7EDCDA')))+
+ pads.map(([x,y],j)=>group('pad'+j,lily('#51C678'),x,y,1,(j-3)*41)).join('')+
+ many(4,j=>group('stitch'+j,box(-61,-50,122,100,50,j===0||j===3?two:three)))+
+ pads.map(([x,y],j)=>group('full'+j,dot(0,0,62,j<2||j>4?two:three),x,y)).join('')+
+ princess()+many(7,j=>insect(j,j<4?2:3));
+function draw(t){
+ const shake=hump(t,4.37,5.68),partial=beat(t,11.58,12.23,12.97,13.81);
+ const cheer=beat(t,14.24,14.98,16,16.97);
+ const release=beat(t,0,.38,1.36,2.47);
+ const arm=38+47*release;
+ const joy=t>14.91&&t<15.79, jump=20*hump(t,14.77,15.38);
+ const dy=keys(t,0,8,1,4,1.8,-10,2.68,0,4.27,9,5.49,12,6.89,-10,8.5,-3,10.1,6,12.09,14,13.25,-10,14.47,11,16,5);
+ pose(t,{x:149,y:286,z:.619,tilt:dy*.77+10*shake+3*partial-9*cheer,dx:14,dy,
+     right:arm+68*cheer,left:31+85*cheer,smile:.83-1.24*shake-.67*partial+.19*cheer,
+     blink:[.79,2.97,5.3,7.52,10.68,12.99,16.19],joy,jump});
+ for(let i=0;i<3;i++)move('ripple'+i,[388,616,893][i]+9*sin(2*t+i),[335,219,284][i],.74+.12*sin(t*2.6+i));
+ // 互いに接して一枚の寝床になる。二匹のところへ来た三匹目の葉は沈んで戻る。
+ const landing=[0,2.69,10.82,14.07,11.78,9.18,7.62];
+ const ripple=[0,2.87,14.17,14.28,14.39,9.39,9.28];
+ const out=ramp(t,16,16.87);
+ const pc=landing.map(at=>at===0?1:ramp(t,at-.32,at+.23)*(1-out));
+ const bounce=pads.map((p,j)=>hump(t,ripple[j],ripple[j]+.66));
+ for(let j=0;j<7;j++){
+   const [x,y]=pads[j],turn=(j-3)*41;
+   const press=j===2?beat(t,4.3,4.86,5.43,6.28):0;
+   move('pad'+j,x+2*sin(t*2+j),y+press*19,1,turn+3*sin(t*2+j),1-.51*press);
+   move('full'+j,x,y,pc[j]*(1+.03*bounce[j]));
+ }
+ for(let n=0;n<4;n++){
+   const j=[0,2,3,5][n],[x,y]=pads[j],[x1,y1]=pads[j+1];
+   move('stitch'+n,(x+x1)/2,(y+y1)/2,min(pc[j],pc[j+1]),Math.atan2(y1-y,x1-x)*180/PI);
+ }
+ function bug(j,x,y,fly=0,tilt=0,sz=1){
+   const rise=j===0?0:ramp(t,15.83+j*.09,16.41+j*.075);
+   move('bug'+j,x+sin(t*4+j)*1.7+55*rise,y+1.9*sin(t*3.2+j)-680*rise,.88*sz*(1+.11*fly),tilt+3*sin(t*2.7+j));
+   move('wings'+j,0,-5,(.82+.26*sin(49*t))*max(fly,sin(PI*rise)),0,max(fly,sin(PI*rise)));
+ }
+ function perch(i,j){
+   const [x,y]=pads[j];
+   bug(i,x,y-3-10*bounce[j],0,(j-3)*4+(j<2?-10*shake:0));
+ }
+ perch(0,0);
+ if(t<2.69){
+   const p=ramp(t,.91,2.69),rad=arm*PI/180;
+   const x=149+.619*(85+120*sin(rad)),y=286+.619*(26+120*cos(rad))-37;
+   bug(1,lerp(x,469,p),lerp(y,214,p)+21*sin(PI*p),hump(t,.77,2.69),-20*sin(PI*p),.84+.16*p);
+ }else perch(1,1);
+ // 第三の二つ星は満員の組と離れ、向こう岸でもう一匹と並ぶ。
+ if(t<7.62){
+   const x=keys(t,2.84,693,4.35,514,5.09,492,5.63,521,6.84,784,7.62,874);
+   const y=keys(t,2.84,-120,3.72,222,4.69,321,5.39,307,6.5,66,7.08,83,7.62,156);
+   bug(2,x,y,hump(t,2.84,4.55)+hump(t,5.29,7.62),26*shake-24*hump(t,5.26,7.59),ramp(t,2.84,3.48));
+ }else perch(2,6);
+ for(const [i,j,fromX,fromY,span,loft] of [[3,5,1120,354,1.6,90],[4,2,349,642,1.49,86],[5,4,1027,518,1.52,118],[6,3,641,-115,1.73,0]]){
+   const p=ramp(t,landing[j]-span,landing[j]);
+   if(p>=1)perch(i,j);
+   else bug(i,lerp(fromX,pads[j][0],p)+sin(PI*p)*(i===6?39:0),lerp(fromY,pads[j][1]-3,p)-sin(PI*p)*loft,
+      hump(t,landing[j]-span,landing[j]),sin(PI*p)*(j===2?-23:23),min(1,2.8*p));
+ }
+}
+
+
+// 休止中は時計も止め、戻ってきたときに同じ場面から続ける。
+let elapsed=0,prev;
+function play(ms){
+ if(prev!=null)elapsed=(elapsed+(ms-prev)/1000)%period;
+ prev=ms;
+ draw(elapsed);
+ requestAnimationFrame(play);
+}
+document.addEventListener('visibilitychange',()=>{prev=undefined});
+draw(0);
+requestAnimationFrame(play);
+})();
+</script>
+</html>
