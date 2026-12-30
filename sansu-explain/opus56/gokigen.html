@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title></title>
+<style>html,body{margin:0;height:100%;overflow:hidden}
+svg{display:block;width:100vw;height:100vh;overflow:visible}</style></head>
+<body><svg id="stage" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img"></svg>
+<script>
+// ---- 時間と補間 ----
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,f)=>a+(b-a)*f;
+const sm=f=>{f=clamp(f);return f*f*(3-2*f)};
+const lin=(t,a,b)=>clamp((t-a)/(b-a));
+const seg=(t,a,b)=>sm(lin(t,a,b));
+const backOut=f=>{f=clamp(f);const c=1.9;return 1+(c+1)*Math.pow(f-1,3)+c*Math.pow(f-1,2)};
+const bump=(t,a,b)=>(t>a&&t<b)?Math.sin(Math.PI*(t-a)/(b-a)):0;
+const pulse=(t,a,b,n)=>(t>a&&t<b)?Math.pow(Math.sin(Math.PI*n*(t-a)/(b-a)),2):0; // a..b の間に n 回ふくらむ
+const mixP=(a,b,f)=>[lerp(a[0],b[0],f),lerp(a[1],b[1],f)];
+// ---- 図形 ----
+const n2=v=>Math.round(v*100)/100;
+const C=(x,y,r,f,e='')=>`<circle cx="${n2(x)}" cy="${n2(y)}" r="${n2(Math.max(0,r))}" fill="${f}" ${e}/>`;
+const E=(x,y,rx,ry,f,e='')=>`<ellipse cx="${n2(x)}" cy="${n2(y)}" rx="${n2(Math.max(0,rx))}" ry="${n2(Math.max(0,ry))}" fill="${f}" ${e}/>`;
+const R=(x,y,w,h,r,f,e='')=>`<rect x="${n2(x)}" y="${n2(y)}" width="${n2(Math.max(0,w))}" height="${n2(Math.max(0,h))}" rx="${r}" fill="${f}" ${e}/>`;
+const P=(d,f,e='')=>`<path d="${d}" fill="${f}" ${e}/>`;
+const L=(d,c,w,e='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${n2(w)}" stroke-linecap="round" stroke-linejoin="round" ${e}/>`;
+const G=(tr,inner)=>`<g transform="${tr}">${inner}</g>`;
+const T=(x,y,s=1,r=0)=>`translate(${n2(x)} ${n2(y)}) rotate(${n2(r)}) scale(${n2(s)})`;
+const O=(o,inner)=>o>=0.999?inner:o<=0.001?'':`<g opacity="${o.toFixed(3)}">${inner}</g>`;
+const poly=a=>'M'+a.map(p=>n2(p[0])+' '+n2(p[1])).join(' L');
+// ---- 小物 ----
+function sparkle(x,y,s,c='#FFD93B'){
+  return s<=0.01?'':G(T(x,y,s),P('M0 -40 Q6 -6 40 0 Q6 6 0 40 Q-6 6 -40 0 Q-6 -6 0 -40Z',c));
+}
+function aha(x,y,f){ // 気づきの光の粒 f:0..1
+  if(f<=0||f>=1)return '';
+  const k=Math.min(1,2*Math.sin(Math.PI*f)),d=0.7+0.3*f;
+  return [[-190,30,1],[0,-75,1.2],[190,30,1],[-115,-45,0.7],[115,-45,0.7]].map(([a,b,s])=>sparkle(x+a*d,y+b*d,s*k)).join('');
+}
+const heart=(x,y,s,c='#FF6F91')=>s<=0.01?'':G(T(x,y,s),P('M0 30 C-40 0 -38 -32 -16 -32 C-6 -32 0 -24 0 -16 C0 -24 6 -32 16 -32 C38 -32 40 0 0 30Z',c));
+const cloud=(x,y,s,c='#FFFFFF')=>G(T(x,y,s),E(0,0,90,32,c)+C(-25,-22,36,c)+C(28,-16,30,c));
+const bush=(x,y,s,c)=>G(T(x,y,s),P('M-110 0 C-120 -60 -70 -80 -48 -58 C-40 -120 40 -120 50 -56 C80 -80 120 -50 110 0Z',c));
+function flower(x,y,s,c,m='#FFD04C'){
+  if(s<=0.01)return '';
+  let f='';for(let i=0;i<5;i++){const a=i*72*Math.PI/180;f+=C(Math.sin(a)*17,-Math.cos(a)*17,14,c)}
+  return G(T(x,y,s),f+C(0,0,11,m));
+}
+function berry(x,y,s=1,o=1){
+  return s<=0.01?'':O(o,G(T(x,y,s),P('M0 27 C-14 24 -27 4 -24 -8 C-21 -20 -8 -20 0 -15 C8 -20 21 -20 24 -8 C27 4 14 24 0 27Z','#EC4955')+P('M-17 -17 Q-8 -20 0 -29 Q8 -20 17 -17 Q8 -9 0 -8 Q-8 -9 -17 -17Z','#41B665')));
+}
+// 動物の顔（中心 0,0、幅およそ130）。k: rabbit|cat|bear、body:true で小さな体つき
+function animal(k,x,y,s,mood='smile',body=false,rot=0){
+  const c={rabbit:['#FFFDF6','#FF9FAE'],cat:['#FFAE3D','#FFD3A0'],bear:['#B9753F','#F4D3A0']}[k],ink='#3A2320';
+  let a='';
+  if(body)a+=E(-22,92,19,12,c[0])+E(22,92,19,12,c[0])+E(0,62,40,34,c[0])+E(0,66,24,22,c[1]);
+  if(k==='rabbit')a+=E(-26,-74,17,42,c[0],'transform="rotate(-8 -26 -74)"')+E(26,-74,17,42,c[0],'transform="rotate(8 26 -74)"')+E(-26,-70,8,28,c[1],'transform="rotate(-8 -26 -70)"')+E(26,-70,8,28,c[1],'transform="rotate(8 26 -70)"');
+  if(k==='cat')a+=P('M-60 -12 L-56 -66 Q-53 -74 -45 -69 L-8 -44Z',c[0])+P('M60 -12 L56 -66 Q53 -74 45 -69 L8 -44Z',c[0])+P('M-49 -34 L-47 -57 L-28 -45Z','#FF9F8C')+P('M49 -34 L47 -57 L28 -45Z','#FF9F8C');
+  if(k==='bear')a+=C(-46,-42,22,c[0])+C(46,-42,22,c[0])+C(-46,-42,11,c[1])+C(46,-42,11,c[1]);
+  a+=E(0,0,65,54,c[0]);
+  if(k==='cat')a+=R(-5,-53,10,24,5,'#E37F22')+R(-24,-49,9,18,4,'#E37F22')+R(15,-49,9,18,4,'#E37F22')+E(0,24,32,24,'#FFF7E8');
+  if(k==='bear')a+=E(0,20,28,22,c[1]);
+  a+=E(-42,16,11,7,'#FF9F8C')+E(42,16,11,7,'#FF9F8C')+E(0,10,7,5,k==='rabbit'?'#FF7F92':ink);
+  if(mood==='joy')a+=L('M-34 0 Q-25 -13 -16 0',ink,6)+L('M16 0 Q25 -13 34 0',ink,6)+P('M-13 20 Q0 44 13 20Z','#C8404F');
+  else a+=E(-25,-3,7,10,ink)+E(25,-3,7,10,ink);
+  if(mood==='sad')a+=L('M-10 31 Q0 21 10 31',ink,5)+L('M-36 -20 L-20 -26',ink,5)+L('M36 -20 L20 -26',ink,5);
+  if(mood==='smile')a+=L('M-11 22 Q0 33 11 22',ink,5);
+  return G(T(x,y,s,rot),a);
+}
+// ---- お姫様（確定デザイン ref_princess_01 の座標 900x900 で描く。原点は足元 450,785） ----
+const PK={skirt:'#F6465D',light:'#FF7A72',deep:'#BE1E4B'};
+function princess(o){
+  const mood=o.mood||'smile',lk=o.look||[0,0],la=o.la||[288,592],ra=o.ra||[612,592];
+  const p=PK,skin='#FFD799',hand='#FFCA85',ink='#261822',mc='#5E2B30',hair='#A34A2F',fr='#B8572E',dk='#74343A';
+  const tilt=x=>G(`rotate(${n2(o.tilt||0)} 450 490)`,x),mir=x=>x+G('translate(900 0) scale(-1 1)',x);
+  // 後ろ髪
+  const back=tilt(P('M268 480 C280 512 310 524 344 522 L556 522 C590 524 620 512 632 480Z',dk)+
+    P('M282 352 C282 262 352 202 450 202 C548 202 618 262 618 352 C618 400 610 455 635 466 C632 494 606 510 556 508 L556 440 L344 440 L344 508 C294 510 268 494 265 466 C290 455 282 400 282 352Z',hair)+R(343,430,214,85,0,dk));
+  // 体
+  let b=mir(R(371,715,67,45,6,'#FFE9D0')+P('M340 768 C340 750 352 742 372 742 C395 752 420 752 438 744 L438 774 Q438 786 426 786 L356 786 Q340 786 340 768Z',p.deep));
+  b+=P('M392 476 L508 476 L514 575 L386 575Z',p.skirt);
+  b+=P('M390 565 L510 565 C570 600 600 650 612 706 L288 706 C300 650 330 600 390 565Z',p.skirt);
+  b+=P('M409 568 L491 568 C520 610 538 660 547 714 L353 714 C362 660 380 610 409 568Z',p.light);
+  b+=P('M290 695 C380 718 520 718 610 695 L613 706 C613 718 606 722 590 725 C500 738 400 738 310 725 C294 722 287 718 287 706Z',p.deep);
+  b+=P('M387 543 Q450 551 513 543 L511 568 Q450 576 389 568Z',p.deep);
+  b+=P('M393 476 L507 476 C507 535 465 530 450 515 C435 530 393 535 393 476Z','#FFF7DC')+C(450,510,14,'#FFCC33');
+  // 顔と前髪
+  let h=C(322,386,26,'#FFBE80')+C(578,386,26,'#FFBE80')+E(450,365,130,124,skin);
+  h+=P('M282 384 L282 352 C282 262 352 202 450 202 C548 202 618 262 618 352 L618 362 L580 362 C575 325 525 315 498 258 C460 300 400 312 342 316 C322 340 320 362 319 384Z',hair);
+  h+=P('M282 358 C284 262 350 205 440 202 L516 226 C490 275 420 300 345 301 C305 305 288 330 282 358Z',fr);
+  const by=(mood==='wonder'?-10:0),lx=lk[0]*10,ly=lk[1]*8;
+  if(mood==='think'||mood==='sad')h+=L('M364 326 Q386 316 404 314','#7A3B32',8)+L('M496 314 Q514 316 536 326','#7A3B32',8);
+  else h+=L(`M366 ${332+by} Q384 ${311+by} 402 ${324+by}`,'#7A3B32',8)+L(`M498 ${324+by} Q516 ${311+by} 534 ${332+by}`,'#7A3B32',8);
+  h+=E(356+lx*.4,415,19,12,'#FF9F7C')+E(544+lx*.4,415,19,12,'#FF9F7C');
+  [390,510].forEach(x0=>{const x=x0+lx,y=379+ly;
+    if(mood==='joy')h+=L(`M${n2(x-18)} 388 Q${n2(x)} 356 ${n2(x+18)} 388`,ink,9);
+    else if(o.blink)h+=L(`M${n2(x-16)} 380 Q${n2(x)} 392 ${n2(x+16)} 380`,ink,8);
+    else h+=E(x,y,17,mood==='wonder'?34:31,ink)+C(x-4,y-11,6.5,'#FFFFFF')});
+  if(mood==='joy')h+=P('M410 426 Q450 438 490 426 Q482 474 450 474 Q418 474 410 426Z',mc)+E(450,462,17,8,'#F0707A');
+  else if(mood==='wonder')h+=E(450,446,14,18,mc);
+  else if(mood==='think')h+=L('M432 446 Q450 440 468 446',mc,8);
+  else if(mood==='sad')h+=L('M424 452 Q450 432 476 452',mc,8);
+  else h+=L('M413 431 Q450 460 487 431',mc,8);
+  // 冠
+  h+=P('M383 232 L370 176 L414 193 L450 150 L486 193 L530 176 L517 232 Q450 214 383 232Z','#FFCC33')+P('M379 214 Q450 200 521 214 L517 232 Q450 216 383 232Z','#F5A01F');
+  h+=C(370,173,11.5,'#FFCC33')+C(450,150,12,'#FFCC33')+C(530,173,11.5,'#FFCC33')+P('M450 174 Q480 193 450 212 Q420 193 450 174Z',p.deep);
+  // 腕：肩の丸いそで → そで口 → 手
+  const arm=(sx,sy,q)=>{const d=Math.hypot(q[0]-sx,q[1]-sy)||1,ux=(q[0]-sx)/d,uy=(q[1]-sy)/d,cx=sx+ux*42,cy=sy+uy*42;
+    return L(`M${sx} ${sy} L${n2(q[0])} ${n2(q[1])}`,hand,30)+C(q[0],q[1],23,hand)+C(q[0]+uy*16*(sx<450?1:-1)+ux*8,q[1]-ux*16*(sx<450?1:-1)+uy*8,11,hand)+
+      E(sx,sy,42,46,p.light)+L(`M${n2(cx-uy*20)} ${n2(cy+ux*20)} L${n2(cx+uy*20)} ${n2(cy-ux*20)}`,p.deep,14)};
+  const bob=o.bob||0;
+  return E(o.x,o.y+2,138*o.s,16*o.s,o.sh||'#A9D89A')+
+    G(`translate(${n2(o.x)} ${n2(o.y+bob)}) scale(${n2(o.s)}) translate(-450 -785)`,back+b+tilt(h)+arm(350,524,la)+arm(550,524,ra));
+}
+// 世界座標 (wx,wy) へ手を伸ばす。side は画面の左右。返り値は手の局所座標
+function reach(o,wx,wy,side='l',len=190){
+  const x=450+(wx-o.x)/o.s,y=785+(wy-o.y-(o.bob||0))/o.s,sx=side==='r'?550:350,sy=524;
+  const dx=x-sx,dy=y-sy,d=Math.hypot(dx,dy)||1,k=Math.min(1,len/d);
+  return [sx+dx*k,sy+dy*k];
+}
+const HANDS_UP={la:[238,400],ra:[662,400]},REST_L=[288,592];
+// ---- 再生（ループ）と継ぎ目 ----
+function seam(t,D,c){
+  const o=Math.max(1-lin(t,0,0.4),lin(t,D-0.45,D));
+  return o>0.001?R(-3000,-3000,7600,6900,0,c,`opacity="${o.toFixed(3)}"`):'';
+}
+function play(draw,D,bg,title){
+  const svg=document.getElementById('stage');
+  document.title=title;svg.setAttribute('aria-label',title);document.body.style.background=bg;
+  let start=null,frozen=null;
+  window.__duration=D;window.__freeze=t=>{frozen=t;svg.innerHTML=draw(t)};
+  const frame=now=>{if(start===null)start=now;if(frozen===null)svg.innerHTML=draw(((now-start)/1000)%D);requestAnimationFrame(frame)};
+  svg.innerHTML=draw(0);requestAnimationFrame(frame);
+}
+// ---- ラウンド14の追加部品 ----
+const at=(t,list)=>{let v=list[0][1];for(const [s,x] of list)if(t>=s)v=x;return v};
+const hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const mixC=(a,b,f)=>{const p=hex(a),q=hex(b);return '#'+p.map((v,i)=>Math.round(lerp(v,q[i],clamp(f))).toString(16).padStart(2,'0')).join('')};
+const arc=(a,b,f,h)=>{const e=sm(f);return [lerp(a[0],b[0],e),lerp(a[1],b[1],e)-h*Math.sin(Math.PI*clamp(f))]};
+const blinkAt=t=>(t%3.4)>3.25;
+const star=(x,y,s,c='#FFD93B',r=0)=>s<=0.01?'':G(T(x,y,s,r),`<path d="M0 -44 L13 -15 L44 -12 L20 9 L28 40 L0 23 L-28 40 L-20 9 L-44 -12 L-13 -15Z" fill="${c}" stroke="${c}" stroke-width="16" stroke-linejoin="round"/>`);
+// きつね（顔の中心 0,0、足元 128）
+function fox(x,y,s,mood='smile',up=0){
+  const o='#F58A33',w='#FFF6E4',ink='#3A2320',d='#B9531C';let a='';
+  a+=P('M34 104 C96 122 128 70 104 26 C92 44 58 48 40 78Z',o)+P('M113 56 C116 42 111 32 104 26 C97 38 86 42 76 48 Q98 44 113 56Z',w);
+  a+=E(-24,122,21,12,d)+E(24,122,21,12,d)+E(0,84,46,42,o)+E(0,92,27,28,w);
+  a+=L(`M-38 70 L${-66-up*8} ${88-up*62}`,o,22)+L(`M38 70 L${66+up*8} ${88-up*62}`,o,22);
+  a+=P('M-68 -6 L-66 -78 Q-62 -90 -51 -82 L-8 -46Z',o)+P('M68 -6 L66 -78 Q62 -90 51 -82 L8 -46Z',o)+P('M-56 -40 L-55 -66 L-32 -48Z',d)+P('M56 -40 L55 -66 L32 -48Z',d);
+  a+=E(0,0,76,57,o)+P('M-74 8 C-46 -8 -20 6 0 20 C20 6 46 -8 74 8 C68 44 30 57 0 57 C-30 57 -68 44 -74 8Z',w)+E(0,19,10,7,ink);
+  if(mood==='joy')a+=L('M-40 -4 Q-30 -18 -20 -4',ink,6)+L('M20 -4 Q30 -18 40 -4',ink,6)+P('M-13 32 Q0 53 13 32Z','#C8404F');
+  else a+=E(-30,-6,8,11,ink)+E(30,-6,8,11,ink)+(mood==='wonder'?E(0,38,7,8,'#C8404F'):L('M-12 33 Q0 43 12 33',ink,5));
+  return G(T(x,y,s),a);
+}
+// 場面：池の島をつなぐ橋。島に咲ける花の数＝集まれる橋の数
+const D=16.5,BG='#7ED0F0';
+const V={N:[430,170],W:[150,440],E:[710,440],S:[430,710],M:[430,440],K:[710,710]};
+const FL={W:2,N:2,E:1,S:1,M:1,K:1};
+const BR=[['S','W',.6],['W','N',1.4],['N','E',2.2]]; // 端点と架かる時刻
+const FA={N:[[-30,-52],[30,-52]],W:[[-58,-24],[-58,30]],E:[[60,-26]],S:[[0,58]],M:[[0,54]],K:[[34,52]]};
+const P0={x:1240,y:862,s:.9};
+function bridge(a,b,f=1,glow=0){
+  const p=V[a]||a,q=V[b]||b,e=mixP(p,q,f),dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy),r=Math.atan2(dy,dx)*180/Math.PI;
+  let s=glow>0?O(glow,L(`M${p} L${e}`,'#FFF07A',84)):'';
+  s+=L(`M${p} L${e}`,'#A9683A',52)+L(`M${p} L${e}`,'#D9975A',38);
+  for(let i=1;i<9;i++)if(i/9<f)s+=G(T(p[0]+dx*i/9,p[1]+dy*i/9,1,r),R(-3,-19,6,38,3,'#A9683A'));
+  return s;
+}
+const duck=(x,y,s,flip,mama)=>G(`translate(${n2(x)} ${n2(y)}) scale(${flip?-s:s} ${s})`,E(-8,8,38,26,mama?'#FFFFFF':'#FFD93B')+P('M-40 4 Q-62 -12 -56 -20 Q-40 -18 -26 -8Z',mama?'#FFFFFF':'#FFD93B')+C(20,-24,24,mama?'#FFFFFF':'#FFD93B')+E(46,-20,14,8,'#F58A33')+C(25,-29,5,'#3A2320')+E(-10,8,19,12,mama?'#DDEBF2':'#FFB92E'));
+const walk=(pts,u)=>{u=clamp(u,0,pts.length-1);const i=Math.min(pts.length-2,Math.floor(u));return [...mixP(V[pts[i]],V[pts[i+1]],u-i),V[pts[i+1]][0]<V[pts[i]][0]]};
+function draw(t){
+  let s=R(-3000,-3000,7600,8000,0,BG);
+  [[250,250],[600,250],[120,640],[560,820],[220,840],[820,190]].forEach(([x,y],i)=>s+=L(`M${x+12*Math.sin(t+i)} ${y} q20 -13 40 0 q20 13 40 0`,'#B4E6F9',9));
+  s+=P('M930 -3000 C900 -200 820 140 880 330 C920 500 770 560 690 680 C640 800 790 900 760 1100 L760 4000 L4600 4000 L4600 -3000Z','#E9CF8E');
+  s+=P('M960 -3000 C930 -200 850 140 908 330 C948 510 790 580 715 690 C672 800 820 900 790 1100 L790 4000 L4600 4000 L4600 -3000Z','#BDEB8C');
+  s+=bush(1080,180,1.1,'#87D774')+bush(1480,180,1.5,'#87D774')+bush(1285,180,1.05,'#5CBF74');
+  // おやつの敷物
+  s+=G(T(910,770),E(0,0,118,50,'#FFFFFF')+E(0,0,100,40,'#FF9DB0'));s+=berry(870,762,1.05)+berry(912,775,1.05)+berry(952,760,1.05);
+  const isl=k=>{const [x,y]=V[k];const f=(k==='S'||k==='E')&&t>3.5&&t<4.4?7*Math.sin(t*40):0;return E(x+f,y+12,84,80,'#E9CF8E')+E(x+f,y,80,75,(k==='S'||k==='E')?mixC('#8FD672','#FF9DB0',Math.min(lin(t,3.5,3.7),1-lin(t,9.2,9.6))):'#8FD672')};
+  ['N','W','E','S','M','K'].forEach(k=>s+=isl(k));
+  const loop=Math.max(0,Math.min(lin(t,7.2,7.6),1-lin(t,8.7,9)))*(.65+.35*Math.sin(t*9));
+  const good=Math.min(lin(t,12.6,13),1-lin(t,15.6,16));
+  BR.forEach(([a,b,t0])=>{const f=seg(t,t0,t0+.5);if(f>0)s+=bridge(a,b,f,Math.max(loop,good))});
+  // 4本目：輪を閉じる → 向きを変えて、まんなかの島へ
+  const f4=seg(t,3,3.5),r=sm(lin(t,9.2,10.1))*90,mid=[(V.S[0]+V.E[0])/2,(V.S[1]+V.E[1])/2];
+  if(f4>0){const w=(t>3.5&&t<4.4?3*Math.sin(t*34):0)+r,lift=1+.12*bump(t,9.1,10.15);
+    s+=`<g transform="translate(${mid}) rotate(${n2(w)}) scale(${n2(lift)}) translate(${-mid[0]} ${-mid[1]})">${bridge('S','E',f4,Math.max(loop,good))}</g>`}
+  // 花：橋が1本つくたびに1つ咲く
+  const op={W:[1.1,1.45],N:[1.9,2.25],E:[2.7],S:[.65],M:[10.1],K:[10.1]};
+  Object.keys(FL).forEach(k=>FA[k].forEach(([dx,dy],i)=>{const o=backOut(lin(t,op[k][i],op[k][i]+.4)),sh=(k==='S'||k==='E')&&t>3.5&&t<4.6?8*Math.sin(t*40):0,x=V[k][0]+dx+sh,y=V[k][1]+dy;
+    s+=C(x,y,17,'#3E9F5B')+C(x,y,9,'#FFC1D2')+(o>0?flower(x,y,1.12*o+.25*bump(t,3.5,4.6)*(sh?1:0),'#FF7DAA'):'')}));
+  // あひるの親子
+  const path=['S','W','N','E','S'],u=t<8.8?4*lin(t,4.5,7.4):3*lin(t,11.6,14);
+  const path2=t<8.8?path:['S','W','N','E'];
+  [2,1,0].forEach(i=>{const du=u-i*.27,h=u>0&&du<=0,q=walk(path2,Math.max(0,du)),mv=(t>4.5&&t<7.4||t>11.6&&t<14);
+    const end=u>=path2.length-1-.001;let x=q[0],y=q[1];if(h||u===0){x=V.S[0]-i*46;y=V.S[1]+(i?8:0)}
+    s+=duck(x,y-22-(mv?7*Math.abs(Math.sin(t*11+i)):0),i?.62:.92,u===0?true:q[2],!i)});
+  // まんなかのうさぎ
+  const h1=lin(t,10.5,12.3),b=walk(['M','K'],h1),h2=lin(t,12.3,13);let bp=[b[0],b[1]-46-26*Math.abs(Math.sin(h1*Math.PI*4))*(h1<1?1:0)];if(h2>0)bp=arc([V.K[0],V.K[1]-46],[1010,610],h2,80);
+  s+=animal('rabbit',bp[0],bp[1],.82,t>10.1?'joy':(t>4.2?'sad':'smile'),true);
+  const o={...P0,sh:'#9CD36F',blink:blinkAt(t),mood:at(t,[[0,'smile'],[3.6,'wonder'],[4.6,'smile'],[7.3,'wonder'],[7.9,'think'],[8.7,'joy'],[9.2,'smile'],[10.1,'joy']]),look:t<4.4?[-1,-.2]:t<7.4?[-1,.6*Math.sin(t*2)]:[-1,.3],tilt:t>7.8&&t<8.6?-6:0,bob:-16*bump(t,8.6,9)-(t>12.9?20*Math.abs(Math.sin((t-12.9)*4.5)):0)};
+  if([.5,1.3,2.1,2.9].some(a=>t>a&&t<a+.55))o.la=reach(o,600,350,'l');
+  if(t>9.05&&t<10.2)o.la=reach(o,570,lerp(420,720,seg(t,9.2,10.1)),'l');
+  if(t>12.9)Object.assign(o,HANDS_UP);
+  s+=princess(o)+aha(P0.x,330,lin(t,8.6,10))+aha(P0.x,300,lin(t,13,14.8));
+  return s+seam(t,D,BG);
+}
+play(draw,D,BG,'ごきげん ななめ');
+
+</script></body></html>
