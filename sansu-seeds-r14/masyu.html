@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>ましゅ</title>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+:root {
+  --ink:#15647e;
+  --unit:min(1vmin,12px);
+  --button:clamp(50px,calc(8.6 * var(--unit)),102px);
+  --edge:clamp(12px,calc(3.2 * var(--unit)),42px);
+  --path:#098ea5;
+  --light:#36cfce;
+  --grid:#a1cbd3;
+  font-family:"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro",ui-rounded,"Hiragino Sans","Noto Sans CJK JP",sans-serif;
+  color:var(--ink);
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none
+}
+html,body { margin:0; height:100%; overflow:hidden; overscroll-behavior:none }
+body { background:linear-gradient(170deg,#c1f7ee,#8fe4e6 45%,#50c8dc 90%); isolation:isolate }
+[hidden] { display:none!important }
+svg { display:block; overflow:visible; pointer-events:none; stroke-linejoin:round; stroke-linecap:round }
+button { appearance:none; -webkit-appearance:none; font:inherit; color:inherit; display:grid;
+  place-items:center; margin:0; padding:0; border:0; background:none; cursor:pointer; touch-action:manipulation }
+button:focus-visible { outline:4px solid #10588e; outline-offset:5px }
+button:disabled { cursor:default }
+#sea { position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none }
+#water,#floor { position:absolute; width:100%; height:100%; inset:0 }
+#floor { top:auto; height:33% }
+#otter { position:absolute; left:1%; bottom:3%; width:min(23vw,29vh,330px); filter:drop-shadow(0 .6vmin .3vmin #01779920) }
+#fish { position:absolute; right:4%; width:min(15vw,19vh,216px); top:32%; animation:float 5s ease-in-out infinite }
+#reef { position:absolute; bottom:0; right:0; width:min(24vw,31vh,400px) }
+#school { position:absolute; top:25%; left:4.2%; width:min(14vw,19vh,188px) }
+main { position:relative; display:grid; width:100%; height:100%; height:100dvh; justify-items:center;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  padding:max(2.3vmin,env(safe-area-inset-top)) max(var(--edge),env(safe-area-inset-right))
+          max(3.4vmin,env(safe-area-inset-bottom)) max(var(--edge),env(safe-area-inset-left)) }
+header { width:100%; display:grid; grid-template-columns:1fr auto 1fr; align-items:center }
+h1 { margin:0; width:clamp(115px,calc(25 * var(--unit)),300px) }
+h1 svg { width:100%; filter:drop-shadow(0 .48vmin #279fb649) }
+#progress,.bubble { background:#fffef8; border:3px solid #fff; color:var(--ink);
+  box-shadow:0 .62vmin 0 #6dc4cd,0 1vmin 1.3vmin #0e6f8a29,inset 0 -.45vmin #e2f6f2 }
+#progress { display:grid; grid-template-columns:repeat(5,1fr); justify-self:start;
+  gap:calc(.6 * var(--unit)); padding:calc(1.23 * var(--unit)) calc(1.6 * var(--unit));
+  border-radius:calc(2.5 * var(--unit)); width:clamp(75px,calc(15.2 * var(--unit)),180px) }
+#progress span { display:block; aspect-ratio:1; border-radius:50%; background:#c3e5e7; box-shadow:inset 0 .2vmin #7bb5c241 }
+#progress .here { background:#ffc341; box-shadow:0 0 0 2px #ed9e26; transform:scale(.89) }
+#progress .won { background:#22b6ad; box-shadow:inset 0 -.2vmin #169f99 }
+.bubble { width:var(--button); height:var(--button); border-radius:50%; transition:transform .13s }
+.bubble svg { width:62% }
+#help { justify-self:end }
+#help svg { width:70% }
+.bubble:enabled:active,#check:enabled:active { transform:translateY(.45vmin) scale(.96) }
+#stage { width:100%; height:100%; position:relative; display:grid; place-items:center; container-type:size }
+#frame { position:relative; width:min(86vw,65vh,940px); width:min(97cqw,92cqh,88vmin,940px); aspect-ratio:1;
+  padding:calc(2 * var(--unit)); background:linear-gradient(#fff,#fffffa);
+  border-radius:calc(4.2 * var(--unit)); transform:translateY(-.38vmin);
+  box-shadow:0 .45vmin 0 #d4f5ef,0 1.16vmin 0 #69c4c6,0 1.4vmin 0 #46adbb,
+             0 2vmin 3vmin #05718935,0 0 0 .16vmin #fff }
+#board { position:absolute; inset:calc(1.95 * var(--unit)); background:#effaf9;
+  border-radius:calc(2.45 * var(--unit)); overflow:hidden; display:grid;
+  grid-template:repeat(var(--n),1fr)/repeat(var(--n),1fr); isolation:isolate }
+#board::after { content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+  border:clamp(1.5px,.30vmin,4px) solid #9ac8cf; box-shadow:inset 0 .42vmin .5vmin #2b7c8920 }
+#drawing { position:absolute; width:100%; height:100%; inset:0 }
+#grid { stroke:var(--grid); stroke-width:clamp(1.4px,.27vmin,3.5px) }
+.cell { position:relative; min-width:0; min-height:0; border-radius:15%; outline-offset:-5px }
+.cell:focus-visible { outline-offset:-6px }
+.cell:active { background:#8fe3df66 }
+.cell.tapped { animation:tap .3s ease-out }
+.track { stroke:var(--path); stroke-width:11; fill:none }
+.shine { stroke:var(--light); stroke-width:6.3; fill:none }
+#frame.win { --path:#119777; --light:#55de95; animation:jump .77s ease-in-out }
+.win #board { background:#faffdf }
+#frame.try { animation:shake .36s ease-in-out }
+footer { display:flex; align-items:center; justify-content:center; gap:calc(3.5 * var(--unit)) }
+footer .bubble:disabled svg { opacity:.52 }
+#check { height:clamp(62px,calc(11.4 * var(--unit)),136px); aspect-ratio:1.7;
+  border-radius:100px; border:clamp(3px,.58vmin,8px) solid white;
+  background:linear-gradient(#ffe988,#ffc440 76%,#ffb52c);
+  box-shadow:inset 0 .55vmin #fff3a7,inset 0 -.55vmin #ffab22,0 .72vmin 0 #de9338,0 1.25vmin 1.5vmin #336d7f45;
+  transition:transform .14s }
+#check svg { height:88%; width:58%; filter:drop-shadow(0 .27vmin 0 #d78322) }
+#check.ready svg { animation:glow .7s ease-in-out 2 }
+dialog { border:none; padding:0; max-height:none; max-width:none; overflow:visible; background:none; color:inherit }
+dialog::backdrop { background:#054d6d75; backdrop-filter:blur(5px); -webkit-backdrop-filter:blur(5px) }
+#lesson { width:min(77vmin,650px); border:1.8vmin solid #fff; border-radius:5vmin;
+  box-shadow:0 .95vmin #83d7d2,0 2vmin 4vmin #0c506855; background:#ecfaf8 }
+#lesson svg { width:100% }
+.finger { animation:press .78s ease-in-out both }
+@keyframes press {
+  0%,55% { transform:translate(49px,252px) rotate(-23deg) scale(.87) }
+  93%,100% { transform:translate(63px,263px) rotate(-23deg) scale(.93) }
+}
+#close { position:absolute; right:-3.5vmin; top:-3.5vmin }
+#close svg { width:48% }
+#finish { position:absolute; inset:0; overflow:hidden; display:grid; justify-items:center; align-content:center;
+  gap:5vmin; background:radial-gradient(ellipse,#fffedc 0%,#c8f8eced 43%,#56cddfd9 85%); animation:appear .4s }
+#prize { width:min(75vw,68vh,800px); animation:bloom .62s ease-out; filter:drop-shadow(0 1vmin .35vmin #00839727) }
+#replay { width:calc(1.34 * var(--button)); height:calc(1.34 * var(--button)) }
+#rain { position:absolute; inset:0; pointer-events:none }
+#prize,#replay { position:relative }
+#rain svg { position:absolute; top:-12vh; animation:fall linear infinite }
+@keyframes tap { from { background:#ffda6d77 } }
+@keyframes jump { 40% { transform:translateY(-1.2vmin) scale(1.025); filter:drop-shadow(0 0 1.5vmin #ffe477) } }
+@keyframes shake { 25%,75% { transform:translate(-.7vmin,-.38vmin) } 50% { transform:translate(.7vmin,-.38vmin) } }
+@keyframes glow { 50% { transform:scale(1.09) rotate(8deg) } }
+@keyframes float { 50% { transform:translateY(-5%) rotate(2deg) } }
+@keyframes appear { from { opacity:0 } }
+@keyframes bloom { 0% { transform:scale(.7) } 68% { transform:scale(1.05) } }
+@keyframes fall { to { transform:translateY(125vh) rotate(420deg) } }
+@media (max-aspect-ratio: 1/1) {
+  main { padding-top:max(4.3vmin,env(safe-area-inset-top)); padding-bottom:max(5.2vmin,env(safe-area-inset-bottom)) }
+  #otter { width:23vw; left:-.7%; bottom:0 }
+  #reef { width:23vw }
+  #fish { width:12vw; right:17%; top:5.2% }
+  #school { width:11vw; top:6%; left:20% }
+  #frame { width:min(96cqw,90cqh,920px) }
+  footer { gap:3vmin }
+  #check { height:max(62px,13vmin) }
+  h1 { width:29vmin }
+}
+@media (max-aspect-ratio: 2/3) {
+  #stage { align-self:center; height:min(110vw,100%) }
+  main { align-content:center; grid-template-rows:auto minmax(0,113vw) auto }
+  h1 { width:33vw }
+  #fish { right:6%; top:7%; width:18vw }
+  #school { top:5%; width:16vw; left:7% }
+  #otter { width:32vw; bottom:1.5% }
+  #reef { width:30vw }
+}
+@media (max-height: 520px) and (orientation:landscape) {
+  main { grid-template:1fr 1fr/1fr minmax(0,min(96vh,56vw)) 1fr; padding:1.5vh 2vw }
+  header { grid-area:1/1/3/2; display:flex; flex-direction:column; gap:5vh; padding-top:6vh }
+  h1 { width:min(19vw,30vh); order:-1 }
+  #stage { grid-area:1/2/3/3 }
+  #frame { width:min(54vw,88vh) }
+  footer { grid-area:1/3/3/4; flex-direction:column; gap:6vh }
+  #check { height:clamp(48px,10vw,68px); aspect-ratio:1.18 }
+  #check svg { width:77% }
+  #fish,#school { display:none }
+  #otter,#reef { width:16vw }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation:none!important; transition:none!important }
+  #rain svg { top:var(--rest) }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+<defs>
+  <path id="star" d="M50 6 C57 6 61 25 67 30 C72 34 93 31 95 39 C97 46 80 56 78 62 C76 68 85 87 78 91 C71 96 56 83 50 83 C44 83 29 96 22 91 C15 87 24 68 22 62 C20 56 3 46 5 39 C7 31 28 34 33 30 C39 25 43 6 50 6Z"/>
+  <path id="glint" d="M0 -12 Q2 -2 10 0 Q2 2 0 12 Q-2 2 -10 0 Q-2 -2 0 -12"/>
+  <g id="bubble">
+    <circle r="10" fill="#f0ffff" fill-opacity=".21" stroke="#f6ffff" stroke-opacity=".75" stroke-width="1.2"/>
+    <path d="M-6 -2 Q-5 -6 -2 -6" fill="none" stroke="white" stroke-width="2"/>
+    <circle cx="5" cy="4" r="1.3" fill="white"/>
+  </g>
+  <g id="bigBubble"><use href="#bubble" transform="scale(1.65)"/></g>
+  <g id="shell" stroke="#c65855" stroke-width="3">
+    <path fill="#ffa19b" d="M-16 14 Q-27 29 -8 27 L0 24 8 27 Q27 29 16 14"/>
+    <path fill="#ffb4ab" d="M-7 22 Q-46 2 -37 -12 Q-35 -16 -29 -16 Q-29 -28 -16 -27 Q-11 -37 0 -37 Q11 -37 16 -27 Q29 -28 29 -16 Q35 -16 37 -12 Q46 2 7 22 Q0 25 -7 22Z"/>
+    <path fill="none" stroke="#e67373" d="M-28 -13 L-11 11 M-15 -24 L-5 10 M0 -30 V8 M15 -24 L5 10 M28 -13 L11 11"/>
+    <path fill="none" stroke="#fff4da" d="M-22 -17 Q-23 -21 -19 -21 M-8 -27 Q-6 -31 -2 -31"/>
+  </g>
+  <g id="pup" stroke="#804529" stroke-width="4">
+    <ellipse cx="113" cy="189" rx="90" ry="14" fill="#0d889a" opacity=".18" stroke="none"/>
+    <path fill="#bb7048" d="M149 160 Q179 157 191 139 Q206 121 213 134 Q225 151 192 171 Q170 185 145 182Z"/>
+    <path fill="#cd8050" d="M48 157 Q43 82 106 84 Q164 78 169 155 C188 194 120 196 105 191 Q33 195 48 157Z"/>
+    <ellipse cx="105" cy="154" rx="44" ry="37" fill="#ffe4b5" stroke="none"/>
+    <ellipse cx="60" cy="176" rx="21" ry="17" fill="#aa603c" transform="rotate(26 60 176)"/>
+    <ellipse cx="153" cy="176" rx="21" ry="17" fill="#aa603c" transform="rotate(-26 153 176)"/>
+    <g transform="rotate(-7 100 77)">
+      <circle cx="42" cy="44" r="19" fill="#c27344"/><circle cx="159" cy="44" r="19" fill="#c27344"/>
+      <circle cx="43" cy="45" r="10" fill="#804529"/><circle cx="158" cy="45" r="10" fill="#804529"/>
+      <path fill="#d68c54" d="M26 81 C26 37 62 15 101 15 C140 15 176 37 176 81 C181 113 145 130 101 130 C57 130 22 113 26 81Z"/>
+      <path fill="#ffdfab" stroke="none" d="M37 88 C39 44 79 40 101 60 C123 40 163 44 165 88 C168 114 132 126 101 126 C70 126 34 114 37 88Z"/>
+      <path d="M70 31Q80 25 94 25" stroke="#efb67a" stroke-width="6" fill="none"/>
+      <g fill="#442f29" stroke="none">
+        <ellipse cx="69" cy="80" rx="6.2" ry="8"/><ellipse cx="133" cy="80" rx="6.2" ry="8"/>
+        <circle cx="67.5" cy="77" r="2.2" fill="white"/><circle cx="131.5" cy="77" r="2.2" fill="white"/>
+        <ellipse cx="58" cy="94" rx="10" ry="6" fill="#ff9a83"/><ellipse cx="144" cy="94" rx="10" ry="6" fill="#ff9a83"/>
+        <ellipse cx="101" cy="95" rx="26" ry="18" fill="#fff4d8"/>
+        <path d="M91 87 C91 81 111 81 111 87 Q101 102 91 87"/>
+      </g>
+      <path fill="none" stroke-width="3" d="M101 93V97 Q96 105 90 99 M101 97 Q106 105 112 99 M29 87l-12 -3m14 12-13 2m155 -11 12 -3m-14 12 13 2"/>
+      <use href="#star" transform="translate(135 3) rotate(13) scale(.41)" fill="#ffce41" stroke="#b9682a" stroke-width="7"/>
+    </g>
+    <use href="#shell" transform="translate(106 157) scale(.87)"/>
+    <path fill="#ce8050" d="M48 131 C47 162 89 175 85 151 Q84 143 66 137 M166 131 C167 162 125 175 129 151 Q130 143 148 137"/>
+  </g>
+  <g id="leaves" fill="#219aa0">
+    <path d="M0 0 C-4 -35 -55 -39 -46 -67 C-33 -87 0 -49 0 0"/>
+    <path d="M0 0 C8 -45 -14 -103 5 -113 C30 -127 36 -54 0 0" fill="#2cb9a1"/>
+    <path d="M0 0 C0 -55 42 -80 43 -59 C43 -36 14 -18 0 0" fill="#56d0a1"/>
+    <path d="M0 0 Q14 -59 10 -95 M0 0 Q-13 -38 -36 -56 M0 0 Q9 -28 32 -51" stroke="#b3f7ce" stroke-width="3" opacity=".65" fill="none"/>
+  </g>
+</defs>
+</svg>
+<div id="sea" aria-hidden="true">
+  <svg id="water" viewBox="0 0 1200 900" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="rays" x2="0" y2="1">
+        <stop stop-color="#fffde5" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <path d="M0 0H1200 V55 Q1030 83 917 47 T654 44 T400 42 T163 50 Q80 64 0 41Z" fill="#fff" opacity=".23"/>
+    <path d="M117 0H219L0 460 V235Z M273 0H318L11 583H0V515Z M375 0H543L138 700H0Z M888 0H968L1140 660H923Z M1000 0H1039L1200 471V672Z" fill="url(#rays)"/>
+  </svg>
+  <svg width="100%" height="100%" style="position:absolute" fill="white">
+    <use href="#bubble" x="6%" y="48%" transform="translate(0 3)"/>
+    <use href="#bigBubble" x="14%" y="54%"/>
+    <use href="#bubble" x="16%" y="49%"/>
+    <use href="#bigBubble" x="89%" y="22%"/>
+    <use href="#bubble" x="93%" y="16%"/>
+    <use href="#bubble" x="83%" y="57%"/>
+    <use href="#bigBubble" x="94%" y="62%"/>
+    <use href="#glint" x="23%" y="15%"/><use href="#glint" x="80%" y="24%"/>
+    <use href="#glint" x="8%" y="61%"/><use href="#glint" x="90%" y="53%"/>
+  </svg>
+  <svg id="floor" viewBox="0 0 1200 280" preserveAspectRatio="none">
+    <path fill="#39b6c6" opacity=".55" d="M0 60 Q122 180 368 129 T734 141 T1034 110 Q1142 100 1200 10V280H0Z"/>
+    <path fill="#309fac" opacity=".36" d="M0 91 Q147 183 275 156 Q418 113 595 183 T966 170 Q1122 84 1200 102V280H0Z"/>
+    <path fill="#ffebba" d="M0 163 Q119 169 257 213 T586 244 Q749 257 895 210 Q1075 146 1200 181 V281H0Z"/>
+    <path fill="#ffda99" opacity=".75" d="M0 249 Q67 230 231 260 T573 276 Q1026 249 1200 201V281H0Z"/>
+    <path stroke="#fff5d6" stroke-width="10" d="M267 226l33 9m17 5 10 2m560 -16 30 -10m-59 18 6 -2"/>
+    <path stroke="#eab379" stroke-width="8" d="M72 262h10m37 -13h1m57 15h8m805 -14h1m100 4h7m30 -15h1"/>
+  </svg>
+  <svg id="school" viewBox="0 0 174 112" fill="#4abcca" opacity=".55">
+    <path id="littlefish" d="M16 19 Q48 -12 83 19 Q48 50 16 24 L0 37 Q5 20 0 6Z"/>
+    <use href="#littlefish" transform="translate(83 49) scale(.88)"/>
+    <use href="#littlefish" transform="translate(18 78) scale(.55)"/>
+  </svg>
+  <svg id="fish" viewBox="0 0 168 132">
+    <g transform="rotate(-7 84 66)" stroke="#cc662c" stroke-width="3.6" fill="#ff933c">
+      <path d="M52 42Q57 3 96 15Q114 19 102 47M62 92Q90 142 107 96"/>
+      <path d="M114 67Q175 7 152 73Q167 132 114 82Z"/>
+      <path d="M9 70C10 33 70 8 112 46Q124 58 130 73Q104 124 46 108Q10 100 9 70Z" fill="#ffad41"/>
+      <path d="M63 29Q39 74 66 111L84 110Q64 74 83 31ZM101 38Q88 74 104 101L117 91Q106 67 117 52Z" stroke="none" fill="#fff8da"/>
+      <path d="M84 77Q59 80 69 90Q80 100 89 89"/>
+      <circle cx="35" cy="64" r="7" fill="#543e33" stroke="none"/>
+      <circle cx="33" cy="61" r="2.4" fill="white" stroke="none"/>
+      <ellipse cx="40" cy="80" rx="8" ry="5" fill="#ff7774" stroke="none"/>
+      <path d="M11 78Q19 84 24 77M28 48l7 -5" fill="none"/>
+    </g>
+  </svg>
+  <svg id="otter" viewBox="0 0 245 230">
+    <use href="#leaves" transform="translate(14 202) rotate(-13) scale(1.2)"/>
+    <use href="#pup" transform="translate(8 13)"/>
+    <use href="#glint" x="212" y="80" fill="#fffbdc"/>
+  </svg>
+  <svg id="reef" viewBox="0 0 264 236">
+    <use href="#leaves" transform="translate(223 140) rotate(10) scale(1.3)"/>
+    <use href="#leaves" transform="translate(167 164) rotate(-21) scale(.63)"/>
+    <path d="M149 167 Q131 116 147 62 M141 103 Q108 101 110 73 M139 127 Q182 122 179 90 M141 145 Q97 144 92 113" fill="none" stroke="#fd8677" stroke-width="17"/>
+    <path d="M195 186 Q147 179 158 155 Q169 137 190 142 Q195 100 231 117 Q259 128 259 165 Q258 183 195 186" fill="#759cba"/>
+    <path d="M183 155 Q166 157 164 166M205 138 Q214 122 228 130" fill="none" stroke="#b9d2d7" stroke-width="8"/>
+    <use href="#leaves" transform="translate(258 194) rotate(-16) scale(.8)"/>
+    <ellipse cx="84" cy="211" rx="48" ry="8" fill="#eeb97d"/>
+    <use href="#star" fill="#ff8c62" stroke="#ea6a49" stroke-width="4" transform="translate(58 117) rotate(16) scale(.94)"/>
+    <path d="M87 159L85 167M73 176H74M98 182H99" stroke="#ffdeb0" stroke-width="7"/>
+    <use href="#shell" transform="translate(150 203) rotate(-14) scale(.5)"/>
+  </svg>
+</div>
+<main>
+  <header>
+    <div id="progress" aria-hidden="true"></div>
+    <h1 aria-label="ましゅ">
+      <svg viewBox="0 0 222 76" aria-hidden="true">
+        <defs>
+          <path id="title" d="M31 22 Q52 23 74 19 M34 36 Q56 37 70 33 M55 10 Q55 29 56 52 C57 73 25 66 34 53 Q44 42 74 59
+            M98 12 C98 30 88 62 111 62 Q126 62 134 44
+            M149 31 Q146 41 150 54 C150 30 192 20 193 41 C195 58 174 60 164 49 M172 22 Q183 51 166 64"/>
+        </defs>
+        <g stroke-width="18" fill="none" stroke="white">
+          <use href="#title"/><use href="#title" stroke="#115d7c" stroke-width="10"/>
+        </g>
+        <g fill="#ffbc32" stroke="#fff" stroke-width="3">
+          <use href="#glint" transform="translate(11 39) scale(.94)"/>
+          <use href="#glint" transform="translate(207 23) scale(1.12)"/>
+          <use href="#glint" transform="translate(214 46) scale(.58)"/>
+        </g>
+      </svg>
+    </h1>
+    <button class="bubble" id="help" aria-label="おてほん" aria-haspopup="dialog">
+      <svg viewBox="0 0 64 64" aria-hidden="true" stroke="#146784" stroke-width="3.6">
+        <path d="M4 15Q18 9 32 17Q46 9 60 15V53Q46 48 32 56Q18 48 4 53Z" fill="#36bcca"/>
+        <path d="M8 10Q19 6 32 13Q45 6 56 10V46Q45 43 32 50Q19 43 8 46Z" fill="#fff9db"/>
+        <path d="M32 14V49" fill="none"/>
+        <path d="M14 22Q20 20 26 23M14 30Q20 28 26 31M14 38Q20 36 25 39" stroke-width="2.7" stroke="#7ec1c5"/>
+        <use href="#star" transform="translate(35 18) scale(.19)" stroke="#dd8c28" stroke-width="10" fill="#ffcb40"/>
+      </svg>
+    </button>
+  </header>
+  <div id="stage"><div id="frame">
+    <div id="board" role="group" aria-label="ましゅの ばん"></div>
+  </div></div>
+  <footer>
+    <button class="bubble" id="undo" aria-label="ひとつ もどす" disabled>
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M23 23H36Q54 23 54 38Q54 52 39 52H24" fill="none" stroke="#116e89" stroke-width="8"/>
+        <path d="M24 9L8 23L24 37Z" stroke="#116e89" stroke-width="6" fill="#116e89"/>
+      </svg>
+    </button>
+    <button id="check" aria-label="できた">
+      <svg viewBox="0 0 108 108" aria-hidden="true">
+        <use href="#star" x="4" y="4" fill="#fffef1" stroke="#ed9523" stroke-width="5.5"/>
+      </svg>
+    </button>
+    <button class="bubble" id="reset" aria-label="せんを ぜんぶ けす" disabled>
+      <svg viewBox="0 0 64 64" aria-hidden="true" stroke="#17637e" stroke-width="4.4">
+        <path d="M9 31L32 8Q36 4 41 8L56 23Q60 27 56 31L33 54H22L9 41Q4 36 9 31Z" fill="#ff9f9a"/>
+        <path d="M9 31L18 22L42 46L33 55H22L9 41Q4 36 9 31Z" fill="#fff7e3"/>
+        <path d="M31 55H59"/><path stroke="#ffdfd9" d="M28 20L36 12"/>
+      </svg>
+    </button>
+  </footer>
+</main>
+<dialog id="guide" aria-label="おてほん">
+  <div id="lesson"></div>
+  <button class="bubble" id="close" aria-label="とじる" autofocus>
+    <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="9">
+      <path d="M7 7L41 41M7 41L41 7"/>
+    </svg>
+  </button>
+</dialog>
+<section id="finish" hidden aria-label="ぜんぶ できた">
+  <div id="rain" aria-hidden="true"></div>
+  <svg id="prize" viewBox="0 0 356 290" aria-hidden="true">
+    <circle cx="178" cy="148" r="123" fill="#fffcee" stroke="#fff" stroke-width="9"/>
+    <use href="#pup" transform="translate(54 61) scale(1.13)"/>
+    <g fill="#ffc72f" stroke="#fff" stroke-width="5">
+      <use href="#star" transform="translate(128 -4)"/>
+      <use href="#star" transform="translate(5 50) rotate(-19 43 43) scale(.84)"/>
+      <use href="#star" transform="translate(267 50) rotate(19 43 43) scale(.84)"/>
+    </g>
+    <g fill="#ffa93d">
+      <use href="#glint" x="104" y="31"/><use href="#glint" x="246" y="30"/>
+      <use href="#glint" x="24" y="187"/><use href="#glint" x="340" y="163"/>
+      <use href="#glint" x="56" y="226"/><use href="#glint" x="299" y="251"/>
+    </g>
+  </svg>
+  <button class="bubble" id="replay" aria-label="もういちど">
+    <svg viewBox="0 0 64 64" aria-hidden="true" stroke="currentColor" fill="none">
+      <path stroke-width="8" d="M14 18A23 23 0 1 1 10 38"/>
+      <path stroke-width="5" fill="currentColor" d="M9 6L8 25L26 22Z"/>
+    </svg>
+  </button>
+</section>
+<script>
+'use strict';
+const PROBLEMS = [
+  {"w":4,"h":4,"pearls":{"1,0":"W","2,0":"W","0,1":"W","3,1":"W","0,2":"W","3,2":"W","1,3":"W","2,3":"W"},"solution":[[6,10,10,12],[5,0,0,5],[5,0,0,5],[3,10,10,9]]},
+  {"w":5,"h":5,"pearls":{"1,1":"B","3,1":"B","1,3":"B","3,3":"B"},"solution":[[0,0,0,0,0],[0,6,10,12,0],[0,5,0,5,0],[0,3,10,9,0],[0,0,0,0,0]]},
+  {"w":5,"h":5,"pearls":{"1,0":"W","3,0":"W","4,0":"B","4,1":"W","0,2":"W","2,4":"W","3,4":"B"},"solution":[[6,10,10,10,12],[5,0,0,0,5],[5,0,0,6,9],[3,12,0,5,0],[0,3,10,9,0]]},
+  {"w":6,"h":6,"pearls":{"1,0":"B","4,0":"B","1,2":"W","2,3":"W","5,3":"W","3,4":"W","5,4":"W","0,5":"B","1,5":"W","3,5":"B","4,5":"W"},"solution":[[0,6,10,10,12,0],[0,5,0,0,5,0],[0,5,6,12,3,12],[6,9,5,5,0,5],[5,0,5,5,0,5],[3,10,9,3,10,9]]},
+  {"w":6,"h":6,"pearls":{"1,0":"W","2,0":"B","0,1":"W","5,2":"W","2,3":"W","4,3":"B","0,5":"B","3,5":"W"},"solution":[[6,10,12,0,0,0],[5,0,5,0,6,12],[5,6,9,0,5,5],[5,3,10,10,9,5],[5,0,0,0,6,9],[3,10,10,10,9,0]]},
+  {"w":6,"h":6,"pearls":{"1,0":"W","5,0":"B","2,1":"B","1,4":"W","3,4":"W","5,4":"B"},"solution":[[6,10,10,10,10,12],[3,10,12,0,0,5],[0,0,5,0,0,5],[0,6,9,0,0,5],[0,5,6,10,10,9],[0,3,9,0,0,0]]}
+];
+
+const byId = id => document.getElementById(id);
+const board = byId('board');
+const frame = byId('frame');
+const guide = byId('guide');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const shapes = [0,5,10,3,6,12,9];
+const names = ['せんなし','たて','よこ','うえと みぎ','みぎと した','したと ひだり','ひだりと うえ'];
+const directions = [
+  {bit:1, back:4, dx:0, dy:-1}, {bit:2, back:8, dx:1, dy:0},
+  {bit:4, back:1, dx:0, dy:1}, {bit:8, back:2, dx:-1, dy:0}
+];
+let index = 0, answered = false, correct = false;
+let cells = [], clues = [], buttons = [], historySteps = [];
+
+function neighbor(i, d, w, h) {
+  const x = i % w + d.dx, y = Math.floor(i/w) + d.dy;
+  return x < 0 || x >= w || y < 0 || y >= h ? -1 : y*w+x;
+}
+const straight = value => value === 5 || value === 10;
+
+// Check the actual drawing. Every used cell must have two reciprocal edges.
+// Such a finite graph is one loop if and only if all used cells are connected.
+function valid(lines, pearls, w, h) {
+  const links = [];
+  let start = -1, total = 0;
+  for (let i = 0; i < w*h; i++) {
+    const piece = lines[i];
+    if (!piece && !pearls[i]) continue;
+    if (!piece || !shapes.includes(piece)) return false;
+    start = i;
+    total++;
+    const pair = [];
+    for (const d of directions) {
+      if (!(piece & d.bit)) continue;
+      const j = neighbor(i,d,w,h);
+      if (j === -1 || !(lines[j] & d.back)) return false;
+      pair.push(j);
+    }
+    const bothStraight = pair.every(j => straight(lines[j]));
+    if (pearls[i] === 'W' && (!straight(piece) || bothStraight)) return false;
+    if (pearls[i] === 'B' && (straight(piece) || !bothStraight)) return false;
+    links[i] = pair;
+  }
+  if (!total) return false;
+  const seen = new Set([start]);
+  for (const i of seen) for (const j of links[i]) seen.add(j);
+  return seen.size === total;
+}
+
+function gridPath(w,h) {
+  let path = '';
+  for (let x=1;x<w;x++) path += 'M'+x*100+' 0V'+h*100;
+  for (let y=1;y<h;y++) path += 'M0 '+y*100+'H'+w*100;
+  return path;
+}
+function pearlsSVG(pearls,w) {
+  return pearls.map((p,i) => {
+    if (!p) return '';
+    const x=i%w*100+50, y=Math.floor(i/w)*100+50;
+    const style = p==='W' ? 'fill="#fff" stroke="#7796a4" stroke-width="2.4"' : 'fill="#151b23"';
+    return '<circle cx="'+x+'" cy="'+(y+2.6)+'" r="22" fill="#3c7780" opacity=".12"/>'+
+           '<circle class="pearl" cx="'+x+'" cy="'+y+'" r="22" '+style+'/>';
+  }).join('');
+}
+
+// Leave a small gap at open ends. Matching ends meet at the exact grid line.
+function tracks(lines,w,h) {
+  let path = '';
+  lines.forEach((piece,i) => {
+    if (!piece) return;
+    const x=i%w*100+50, y=Math.floor(i/w)*100+50;
+    const [a,b] = directions.filter(d=>d.bit & piece);
+    const point = (d,length) => (x+d.dx*length)+' '+(y+d.dy*length);
+    const end = d => point(d,lines[neighbor(i,d,w,h)] & d.back ? 50 : 38);
+    path += 'M'+end(a);
+    if (!straight(piece)) path += 'L'+point(a,11)+'Q'+x+' '+y+' '+point(b,11);
+    path += 'L'+end(b);
+  });
+  return '<path d="'+path+'" class="track"/><path d="'+path+'" class="shine"/>';
+}
+function progress() {
+  byId('progress').innerHTML = PROBLEMS.map((_,i)=>
+    '<span class="'+(i<index || i===index && correct ? 'won' : i===index ? 'here' : '')+'"></span>'
+  ).join('');
+}
+function paint() {
+  const {w,h} = PROBLEMS[index];
+  byId('tracks').innerHTML = tracks(cells,w,h);
+  buttons.forEach((button,i) => {
+    button.dataset.mask = cells[i];
+    const pearl = clues[i]==='W' ? 'しろまる ' : clues[i]==='B' ? 'くろまる ' : '';
+    button.setAttribute('aria-label',pearl+names[shapes.indexOf(cells[i])]);
+    button.disabled = correct;
+  });
+  byId('undo').disabled = correct || !historySteps.length;
+  byId('reset').disabled = correct || !cells.some(Boolean);
+  byId('check').disabled = byId('help').disabled = correct;
+}
+function begin(n) {
+  index = n;
+  correct = answered = false;
+  historySteps = [];
+  const {w,h,pearls} = PROBLEMS[n];
+  cells = Array(w*h).fill(0);
+  clues = cells.map((_,i)=>pearls[i%w+','+Math.floor(i/w)]);
+  frame.className = '';
+  byId('check').className = '';
+  board.style.setProperty('--n',w);
+  board.innerHTML = '<svg id="drawing" viewBox="0 0 '+w*100+' '+h*100+'" aria-hidden="true">'+
+    '<path id="grid" vector-effect="non-scaling-stroke" d="'+gridPath(w,h)+'"/>'+
+    pearlsSVG(clues,w)+'<g id="tracks"></g></svg>';
+  buttons = cells.map((_,i) => {
+    const el = document.createElement('button');
+    el.className = 'cell';
+    el.dataset.x = i%w;
+    el.dataset.y = Math.floor(i/w);
+    el.dataset.pearl = clues[i] || '';
+    el.addEventListener('click',() => edit(i));
+    board.append(el);
+    return el;
+  });
+  progress();
+  paint();
+}
+function animate(el,name) {
+  el.classList.remove(name);
+  void el.offsetWidth;
+  el.classList.add(name);
+}
+function edit(i) {
+  if (correct || guide.open) return;
+  answered = false;
+  frame.className = '';
+  if (i === 'undo') {
+    if (!historySteps.length) return;
+    cells = historySteps.pop();
+  } else {
+    historySteps.push(cells.slice());
+    if (i === 'reset') cells.fill(0);
+    else {
+      cells[i] = shapes[(shapes.indexOf(cells[i])+1)%shapes.length];
+      animate(buttons[i],'tapped');
+    }
+  }
+  paint();
+  byId('check').className = '';
+}
+byId('undo').onclick = () => edit('undo');
+byId('reset').onclick = () => edit('reset');
+byId('check').onclick = () => {
+  if (correct || guide.open) return;
+  const {w,h} = PROBLEMS[index];
+  answered = true;
+  correct = valid(cells,clues,w,h);
+  if (!correct) {
+    animate(frame,'try');
+    return;
+  }
+  paint();
+  progress();
+  animate(frame,'win');
+  animate(byId('check'),'ready');
+  setTimeout(() => {
+    if (index+1<PROBLEMS.length) begin(index+1);
+    else finish();
+  },1100);
+};
+function finish() {
+  document.querySelector('main').hidden = true;
+  byId('rain').innerHTML = Array.from({length:30},(_,i) => {
+    const color = ['#ffca3d','#ff918b','#fff9c5','#36cfb1'][i%4];
+    const style = 'left:'+(i*41%97)+'%;width:'+(2.4+i%4)+'vmin;--rest:'+(i*29%98)+
+      '%;animation-duration:'+(3.5+i%5*.7)+'s;animation-delay:-'+(i*.43)+'s';
+    return '<svg style="'+style+'" viewBox="0 0 100 100"><use href="#star" fill="'+color+'"/></svg>';
+  }).join('');
+  byId('finish').hidden = false;
+  byId('replay').focus({preventScroll:true});
+}
+byId('replay').onclick = () => {
+  byId('finish').hidden = true;
+  byId('rain').replaceChildren();
+  document.querySelector('main').hidden = false;
+  begin(0);
+};
+
+// A separate example shows the tap cycle, followed by each pearl's two neighbors.
+let lessonTimer;
+function showLesson() {
+  const mini = [6,10,10,12,5,0,0,5,3,10,10,9];
+  const marks = [null,'W',null,null,null,null,null,'W','B',null,null,null];
+  const finger = '<g class="finger" transform="translate(49 252) rotate(-23) scale(.87)" stroke="#a06547" stroke-width="3">'+
+    '<path fill="#ffddb0" d="M-8 32V1Q0 -13 8 1V20Q16 12 21 21Q29 16 34 25Q45 22 44 35L40 55Q36 71 24 71H13Q1 71 -6 61L-23 40Q-28 27 -15 31L-8 38Z"/>'+
+    '<path fill="none" d="M21 21V29M34 25V32"/></g>';
+  const frames = [
+    [0,[],950],[5,[],820],[10,[],820],[3,[],950],
+    [3,[0,1,2],1500],[3,[3,7,11],1500],[3,[4,8,9],1800],[3,[],1250]
+  ];
+  function draw(step) {
+    const [corner,group,ms] = frames[step];
+    mini[8] = corner;
+    const shade = group.map(i=>'<rect x="'+i%4*100+'" y="'+Math.floor(i/4)*100+
+       '" width="100" height="100" rx="18" fill="#ffeb9f"/>').join('');
+    byId('lesson').innerHTML = '<svg viewBox="-10 -10 420 320" aria-hidden="true">'+shade+
+      '<path d="'+gridPath(4,3)+'" stroke="#afd2d8" stroke-width="1.6"/>'+
+      pearlsSVG(marks,4)+tracks(mini,4,3)+(step<4 ? finger : '')+'</svg>';
+    if (!reduceMotion.matches) lessonTimer = setTimeout(()=>draw((step+1)%frames.length),ms);
+  }
+  clearTimeout(lessonTimer);
+  draw(reduceMotion.matches ? frames.length-1 : 0);
+  guide.showModal();
+}
+byId('help').onclick = showLesson;
+byId('close').onclick = () => guide.close();
+guide.onclick = event => { if (event.target===guide) guide.close() };
+guide.onclose = () => { if (!guide.open) clearTimeout(lessonTimer) };
+
+begin(0);
+window.__MOCK__ = {
+  id:'masyu', problems:PROBLEMS,
+  state: () => ({answered, correct, index, drawn:cells.filter(Boolean).length})
+};
+</script>
+</body>
+</html>
