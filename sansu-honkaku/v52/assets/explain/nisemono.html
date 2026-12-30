@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#DDEFFF }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg id="stage" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs><clipPath id="iris"><circle id="opening" cx="568" cy="278" r="1100"/></clipPath></defs>
+  <g clip-path="url(#iris)">
+  <defs>
+    <path id="cloud" d="M0 0C-29 0-29-30-5-33Q6-65 40-52C67-103 137-75 133-28C166-40 177 0 156 0Z"/>
+    <g id="apple">
+      <path fill="#833A30" d="M-3-14Q-3-30-13-34L-7-39Q4-32 4-15Z"/>
+      <path fill="#18975F" d="M0-22Q2-42 29-36Q26-19 0-22Z"/>
+      <path fill="#F43D4C" d="M0-20C-23-36-42-15-30 13Q-19 36 0 28Q24 37 32 7C39-19 20-32 0-20"/>
+    </g>
+    <g id="pan">
+      <path fill="#9F6141" d="M-4-166H4L128 0H117L0-154L-117 0H-128Z"/>
+      <circle cy="-163" r="13" fill="#A95D30"/>
+      <circle cy="-163" r="8" fill="#FFDE5A"/>
+      <path fill="#268AC3" d="M-134-4H134C131 25 95 40 64 40H-64Q-121 40-134-4Z"/>
+      <rect x="-140" y="-7" width="280" height="16" rx="8" fill="#165B92"/>
+    </g>
+    <g id="inside">
+      <rect x="-49" y="-90" width="98" height="90" rx="17" fill="#7048B7"/>
+      <rect x="-42" y="-81" width="84" height="73" rx="13" fill="#FFEAB8"/>
+    </g>
+    <g id="closed">
+      <rect x="-49" y="-82" width="98" height="82" rx="16" fill="#9663D9"/>
+      <path fill="#C7ABFF" d="M-11-83H11V0H-11Z"/>
+      <rect x="-52" y="-94" width="104" height="24" rx="10" fill="#B58AF5"/>
+      <rect x="-11" y="-94" width="22" height="24" fill="#FFCA47"/>
+    </g>
+  </defs>
+  <rect width="960" height="540" fill="#DEEFFF"/>
+  <g fill="#F8FCFF" id="sky">
+    <use href="#cloud" transform="translate(191 140) scale(.75)"/>
+    <use href="#cloud" transform="translate(825 150) scale(1.1)"/>
+  </g>
+  <path fill="#ABDDEF" d="M0 188Q95 132 193 226T456 254Q623 199 804 259Q881 199 960 211V494H0Z"/>
+  <path fill="#80CEB2" d="M0 359Q18 309 80 317Q194 252 284 361C351 316 363 343 428 358L739 356Q790 308 869 340Q925 270 960 283V490H0Z"/>
+  <path fill="#51AF96" d="M0 360Q32 326 102 380H849Q879 329 920 361Q941 328 960 341V474H0Z"/>
+  <path fill="#FFE4AA" d="M0 394H960V540H0Z"/>
+  <g>
+    <path transform="translate(0 0)" fill="#FF7C70" d="M0 0H96V22A48 42 0 0 1 0 22Z"/>
+    <path transform="translate(96 0)" fill="#FFFCDE" d="M0 0H96V22A48 42 0 0 1 0 22Z"/>
+    <path transform="translate(192 0)" fill="#FF7C70" d="M0 0H96V22A48 42 0 0 1 0 22Z"/>
+    <path transform="translate(288 0)" fill="#FFFCDE" d="M0 0H96V22A48 42 0 0 1 0 22Z"/>
+    <path transform="translate(384 0)" fill="#FF7C70" d="M0 0H96V22A48 42 0 0 1 0 22Z"/>
+    <path transform="translate(480 0)" fill="#FFFCDE" d="M0 0H96V22A48 42 0 0 1 0 22Z"/>
+    <path transform="translate(576 0)" fill="#FF7C70" d="M0 0H96V22A48 42 0 0 1 0 22Z"/>
+    <path transform="translate(672 0)" fill="#FFFCDE" d="M0 0H96V22A48 42 0 0 1 0 22Z"/>
+    <path transform="translate(768 0)" fill="#FF7C70" d="M0 0H96V22A48 42 0 0 1 0 22Z"/>
+    <path transform="translate(864 0)" fill="#FFFCDE" d="M0 0H96V22A48 42 0 0 1 0 22Z"/>
+  </g>
+  
+  <g id="princess">
+    <g id="hair">
+      <path fill="#743337" d="M-69 90C-69 56-37 35 0 35S69 53 69 92V122C69 134 76 138 76 143C76 153 62 162 48 161Q38 174 22 170H-22Q-38 174-48 161C-62 162-76 153-76 143C-76 138-69 134-69 122Z"/>
+      <path fill="#A34B31" d="M-47 152C-69 161-78 140-77 137C-66 137-70 107-70 89L-48 72Q-39 121-47 152M47 152C69 161 78 140 77 137C66 137 70 107 70 89L48 72Q39 121 47 152"/>
+    </g>
+    <path fill="#FFE8CD" d="M-33 233H-5V261H-33ZM5 233H33V261H5Z"/>
+    <path fill="#BD214B" d="M-5 253V265Q-5 270-11 270H-37Q-47 270-46 262C-45 255-38 252-33 252Q-21 258-5 253ZM5 253V265Q5 270 11 270H37Q47 270 46 262C45 255 38 252 33 252Q21 258 5 253Z"/>
+    <path fill="#FF726E" d="M-30 144Q-22 138 0 138T30 144L25 178C47 189 64 215 67 233Q69 239 61 241C31 250-31 250-61 241Q-69 239-67 233C-64 215-47 189-25 178Z"/>
+    <path fill="#FFF8DF" d="M-24 139Q-24 164-8 161Q-2 160 0 152Q2 160 8 161Q24 164 24 139Z"/>
+    <circle cy="155" r="5.8" fill="#FFCA39"/>
+    <g id="head">
+      <g fill="#FFBD80">
+        <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+        <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+      </g>
+      <path fill="#FFD798" d="M0 43C-37 43-54 65-54 100C-54 128-32 146 0 146S54 128 54 100C54 65 37 43 0 43"/>
+      <g id="face" fill="#291A28">
+        <g id="eyes">
+          <ellipse cx="-24" rx="7" ry="11"/>
+          <ellipse cx="24" rx="7" ry="11"/>
+        </g>
+        <path id="mouth" fill="#702D34"/>
+      </g>
+      <path fill="#A34B31" d="M-69.7 100C-73 55-45 24 0 24C42 24 73 53 69.7 100Q64 90 54 92C48 76 31 75 20 50C4 68-22 72-45 74Q-51 81-54 92Q-64 90-69.7 100"/>
+      <path fill="#B75730" d="M-70 90C-70 51-43 24-4 24Q20 23 29 32C17 53-5 65-41 68Q-61 69-70 90"/>
+      <g fill="#FFCE34">
+        <path d="M-34 14L-16.5 22Q-14 23-12.5 20L0 4L12.5 20Q14 23 16.5 22L34 14L28 39Q0 32-28 39Z"/>
+        <circle cy="5" r="5"/><circle cx="-33.5" cy="14.5" r="4.7"/><circle cx="33.5" cy="14.5" r="4.7"/>
+      </g>
+      <path fill="#BD214B" d="M0 15Q6 19 6 23.5Q6 27 0 31Q-6 27-6 23.5Q-6 19 0 15"/>
+    </g>
+    <g>
+      <path id="leftArm" fill="#FFCB89"/>
+      <g id="leftSleeve" fill="#FF726E">
+        <path d="M-14-6C-17 7-15 21 0 22C15 21 17 7 14-6Q0-15-14-6Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="leftHand" fill="#FFCB89">
+        <ellipse rx="10" ry="11"/>
+        <circle cx="8" cy="-2" r="4.6"/>
+      </g>
+    </g>
+    <g>
+      <path id="rightArm" fill="#FFCB89"/>
+      <g id="rightSleeve" fill="#FF726E">
+        <path d="M-14-6C-17 7-15 21 0 22C15 21 17 7 14-6Q0-15-14-6Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="rightHand" fill="#FFCB89">
+        <ellipse rx="10" ry="11"/>
+        <circle cx="8" cy="-2" r="4.6"/>
+      </g>
+    </g>
+  </g>
+  <path fill="#EB9554" d="M0 478H960V540H0Z"/>
+  <rect x="-30" y="506" width="1020" height="18" fill="#FFBC62"/>
+  <rect x="-25" y="430" width="1010" height="70" rx="34" fill="#FFCE77"/>
+  <!-- 吊り皿は水平に保ち、支点から同じ距離のところに吊るす。 -->
+  <path fill="#E18836" d="M600 133H634L657 409H577Z"/>
+  <path fill="#FFB331" d="M562 385H672Q693 385 707 427H527Q542 385 562 385Z"/>
+  <rect x="509" y="414" width="216" height="27" rx="13" fill="#BF632E"/>
+  <g id="beam">
+    <rect x="-188" y="-13" width="376" height="26" rx="13" fill="#F8A125"/>
+  </g>
+  <circle cx="617" cy="132" r="30" fill="#C56831"/>
+  <circle cx="617" cy="132" r="22" fill="#FFDC50"/>
+  <g id="pan0"><use href="#pan"/></g>
+  <g id="pan1"><use href="#pan"/></g>
+  <g id="tin1">
+    <use href="#inside"/>
+    
+    <use id="wrap1" href="#closed"/>
+  </g>
+  <g id="tin3">
+    <use href="#inside"/>
+    
+    <use id="wrap3" href="#closed"/>
+  </g>
+  <g id="tin2">
+    <use href="#inside"/>
+    
+    <use id="wrap2" href="#closed"/>
+  </g>
+  <g id="tin0">
+    <use href="#inside"/>
+    <use id="fruit" href="#apple" y="-42"/>
+    <use id="wrap0" href="#closed"/>
+  </g>
+  <use id="fresh" href="#apple"/>
+  </g>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const duration = 17.3;
+
+  const $ = id => document.getElementById(id);
+  const attr = (id, key, val) => $(id).setAttribute(key,val);
+  function move(id,x,y,angle=0,s=1,sy=s) {
+    attr(id,'transform',`translate(${x} ${y}) rotate(${angle}) scale(${s} ${sy})`);
+  }
+  const show = (id,on) => attr(id,'display',on?'inline':'none');
+  const pi = Math.PI;
+  const mix = (a,b,p) => a+(b-a)*p;
+  const unit = (t,a,b) => Math.min(1,Math.max(0,(t-a)/(b-a)));
+  function ease(t,a,b) {
+    const u = unit(t,a,b);
+    return u*u*(3-2*u);
+  }
+  const hold = (t,a,b,c,d) => ease(t,a,b)-ease(t,c,d);
+  const arch = u => 4*u*(1-u);
+  const beat = (t,a,b) => arch(ease(t,a,b));
+  function track(t,...frames) {
+    for (let i=2;i<frames.length;i+=2) {
+      if (t<=frames[i]) return mix(frames[i-1],frames[i+1],ease(t,frames[i-2],frames[i]));
+    }
+    return frames.at(-1);
+  }
+
+  // 肩から手の位置に合わせて、袖の向きとひじの曲がり方を変える。
+  function arm(side,x,y) {
+    const id=side<0?'left':'right', ax=side*36, ay=157;
+    const a=Math.atan2(ax-x,y-ay)*180/pi;
+    const len=Math.hypot(x-ax,y-ay)||1;
+    const dx=8.6*(y-ay)/len, dy=8.6*(ax-x)/len;
+    const ex=(x+ax)/2+side*Math.max(0,50-len)*.4;
+    const ey=(y+ay)/2+Math.min(10,len*.17);
+    attr(id+'Arm','d',`M${ax+dx} ${ay+dy}Q${ex+dx} ${ey+dy} ${x+dx} ${y+dy}
+      L${x-dx} ${y-dy}Q${ex-dx} ${ey-dy} ${ax-dx} ${ay-dy}Z`);
+    move(id+'Sleeve',ax,ay,a);
+    move(id+'Hand',x,y,a,side,1);
+  }
+  function pose(t,{x,y,s,tilt=0,look=7,down=0,smile=.5,nod=0,jump=0,
+                   left=[-66,190],right=[66,190],blinks=[]}) {
+    const breath=1.4*Math.sin(3*t);
+    move('princess',x,y-jump,0,s);
+    const swivel=`translate(0 ${breath+nod*5}) rotate(${tilt} 0 141)`;
+    attr('hair','transform',swivel);
+    attr('head','transform',swivel);
+    move('face',look,down+nod*2);
+    const shut=Math.max(0,...blinks.map(b=>hold(t,b-.1,b-.025,b+.025,b+.115)));
+    move('eyes',0,100,0,1,(1-.91*shut)*(1.08-.18*smile));
+    const w=8+7*smile, y0=123-2*smile, depth=1+12*smile;
+    attr('mouth','d',`M${-w} ${y0}q${w} ${depth} ${2*w} 0a1.8 1.8 0 0 1 2.6 2.5
+      Q0 ${y0+depth+5} ${-w-2.6} ${y0+2.5}a1.8 1.8 0 0 1 2.6-2.5Z`);
+    arm(-1,...left);
+    arm(1,...right);
+  }
+
+
+  function draw(t) {
+    move('sky',-t,0);
+    const toss=ease(t,1.05,2.37);
+    const release=beat(t,.61,1.45);
+    const focus=hold(t,3.39,4.64,7.65,8.48);
+    const level=hold(t,9.81,10.98,12.32,13.1);
+    const notice=ease(t,13.1,14.13);
+    const point=hold(t,13.33,14.32,15.55,16.31);
+    const handX=79+6*release+5*point;
+    const handY=159-36*release+32*focus-6*level+37*point;
+    pose(t,{x:148,y:85,s:1.52,tilt:track(t,0,2,1.71,-9,2.76,2,4.34,12,5.23,7,
+      7,-3,9.4,8,10.45,0,11.8,-5,13.17,4,14.72,-3,15.55,0),
+      right:[handX,handY],left:[-64-9*level,187-35*level-57*notice],
+      smile:.52-.47*hold(t,2.74,3.78,5.73,6.55)-.28*hold(t,8.9,10.3,12.77,13.72)+.48*notice,
+      down:track(t,0,6,1.72,-7,2.5,0,4.5,6,7,5,9.7,8,11,0,12,0,13.73,8,16,6),
+      look:7+4*beat(t,4.61,5.5)+4*beat(t,10.68,12.44),
+      jump:13*beat(t,13.88,14.46),nod:beat(t,6.64,7.31)+beat(t,14.57,15.12)+beat(t,15.19,15.67),
+      blinks:[.65,3.01,6.96,8.46,10.59,12.71,15.42]});
+
+    // 同じ箱のひとつだけに、手に持っていたりんごが入る。
+    const a=track(t,0,0,2.61,0,3.71,-20,4.21,-15,4.65,-17.8,5.2,-17,
+      8.5,-17,9.62,3.8,10.08,-1.8,10.52,.75,10.98,0);
+    move('beam',617,132,a);
+    const dx=171*Math.cos(a*pi/180), dy=171*Math.sin(a*pi/180);
+    const off=ease(t,8.78,9.94);
+    const center=ease(t,9.44,10.23);
+    for(let side=0;side<2;side++) {
+      const k=side?1:-1;
+      const px=617+k*dx, py=295+k*dy;
+      move('pan'+side,px,py);
+      for(let j=0;j<2;j++) {
+        const i=side*2+j;
+        const carry=j===0?off:0;
+        const x=mix(px+(j?56*(1-center):-56),617+k*128,j===0?ease(t,9.44,10.25):0);
+        const y=mix(py-6,486,carry)-(j===0?22*beat(t,8.36,9.24):0);
+        move('tin'+i,x,y);
+        // 中をのぞく間だけ手前の包みが下がる。
+        const opening=1-ease(t,2.36,2.99)+hold(t,5.37,5.99,7.39,7.99)
+                      +ease(t,j===1?11.32:12.98,j===1?11.99:13.69);
+        move('wrap'+i,0,0,0,1,1-opening);
+        if(i===0){
+          show('fruit',toss===1);
+          show('fresh',toss<1);
+          const drop=arch(toss);
+          move('fresh',mix(148+1.52*handX,x,toss),mix(85+1.52*handY-41,y-42,toss)-99*drop,
+            -30*drop,1.19-.19*toss);
+        }
+      }
+    }
+  }
+
+  let start;
+  function loop(now) {
+    if (start===undefined) start=now;
+    const t=((now-start)/1000)%duration;
+    // 結びの表情を残してから丸く閉じ、次の周回を開く。
+    const r=1-ease(t,duration-.96,duration-.42)+ease(t,duration-.42,duration);
+    attr('opening','r',1010*r);
+    draw(t<duration-.42?t:0);
+    requestAnimationFrame(loop);
+  }
+  draw(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
