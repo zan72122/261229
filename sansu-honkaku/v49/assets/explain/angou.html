@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#D5EAFE }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg id="stage" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs><clipPath id="iris"><circle id="opening" cx="518" cy="258" r="1100"/></clipPath></defs>
+  <g clip-path="url(#iris)">
+  <defs>
+    <path id="cloud" d="M0 0C-29 0-29-30-5-33Q6-65 40-52C67-103 137-75 133-28C166-40 177 0 156 0Z"/>
+    <g id="flower">
+      <path d="M-18-24C-19-49 18-51 19-24C45-31 54 5 28 11C43 34 12 54 0 31C-14 54-44 32-28 10C-55 3-43-31-18-24Z"/>
+      <circle fill="#FFD04C" r="13"/>
+    </g>
+    <g id="berry">
+      <path fill="#F23F5A" d="M-34-10C-34-28-14-31 0-25C14-31 34-28 34-10C34 11 14 38 0 38S-34 12-34-10"/>
+      <path fill="#179466" d="M-5-25Q-26-38-34-20L-13-18L-16-8Q-7-8 0-16Q7-8 16-8L13-18L34-20Q26-38 5-25Q13-33 9-40L0-41Q2-34-5-25"/>
+      <g fill="#FFE290">
+        <ellipse cx="-17" cy="0" rx="3" ry="5"/><ellipse cx="0" cy="3" rx="3" ry="5"/>
+        <ellipse cx="17" cy="0" rx="3" ry="5"/><ellipse cx="-8" cy="17" rx="3" ry="5"/>
+        <ellipse cx="8" cy="17" rx="3" ry="5"/>
+      </g>
+    </g>
+    <g id="grapes">
+      <path fill="#168A64" d="M-4-18Q-4-39-15-39L-8-44Q0-42 2-33Q12-47 34-41Q31-24 5-23L5-17Z"/>
+      <g fill="#7942B1">
+        <circle cy="25" r="14"/><circle cx="-21" cy="-11" r="14"/><circle cx="21" cy="-11" r="14"/>
+      </g>
+      <g fill="#9F60D2">
+        <circle cx="-12" cy="8" r="14"/><circle cx="12" cy="8" r="14"/>
+      </g>
+      <circle cy="-13" r="15" fill="#8651C7"/>
+    </g>
+    <circle id="round" r="31" fill="#0FB6AA"/>
+    <path id="star" fill="#FFB31B" d="M-6-33Q0-44 6-33L15-15L34-12Q45-10 37-2L22 12L25 31Q27 42 17 36L0 27L-17 36Q-27 42-25 31L-22 12L-37-2Q-45-10-34-12L-15-15Z"/>
+    <g id="cake">
+      <rect x="-250" y="0" width="500" height="99" rx="25" fill="#FFB763"/>
+      <rect x="-250" y="45" width="500" height="24" fill="#FFFCEF"/>
+      <rect x="-250" y="52" width="500" height="12" rx="5"/>
+      <path fill="#FFFDF3" d="M-250 21Q-251-12-217-12H217Q251-12 250 21q-25 41-50 0q-25 41-50 0q-25 41-50 0q-25 41-50 0q-25 41-50 0q-25 41-50 0q-25 41-50 0q-25 41-50 0q-25 41-50 0q-25 41-50 0Z"/>
+      <rect x="-280" y="89" width="560" height="24" rx="12" fill="#FFFDF1"/>
+      <path fill="#56B5D2" d="M-257 113H257Q249 133 202 133H-202Q-249 133-257 113Z"/>
+    </g>
+    <path id="paper" d="M-221-50H221Q238-50 238-33V32Q238 50 219 50H-220Q-238 50-238 32V-32Q-238-50-221-50"/>
+  </defs>
+  <rect width="960" height="540" fill="#D5EAFE"/>
+  <g fill="#F4FBFF">
+    <use href="#cloud" id="breeze"/>
+    <use href="#cloud" transform="translate(867 181) scale(1.34)"/>
+  </g>
+  <path fill="#B1E2D7" d="M0 245Q125 188 236 238T517 234Q701 159 960 235V409H0Z"/>
+  <path fill="#70C5AA" d="M0 259Q81 236 135 271T240 302Q274 264 306 291Q366 239 414 301L826 285Q862 263 898 279Q930 233 960 257V414H0Z"/>
+  <use href="#flower" fill="#FFE299" transform="translate(924 294) scale(.65)"/>
+  <path fill="#FFDBCB" d="M0 350H960V540H0Z"/>
+  <path fill="#FFBEA8" d="M0 349H960V371H0Z"/>
+  <!-- 店先の垂れ幕に、印と果物を一組ずつ縫い付けてある。 -->
+  <rect x="348" y="17" width="562" height="18" rx="9" fill="#B7724B"/>
+  <g fill="#99513C">
+    <path d="M384 0H394V18H384ZM858 0H868V18H858Z"/>
+  </g>
+  <g id="flag0">
+    <rect x="-90" y="4" width="28" height="47" rx="9" fill="#E86D77"/>
+    <rect x="62" y="4" width="28" height="47" rx="9" fill="#E86D77"/>
+    <path fill="#FFF8DE" d="M-111 33H111V130L0 156L-111 130Z"/>
+    <path fill="#F07578" d="M-111 119L0 145L111 119V131L0 157L-111 131Z"/>
+    <g id="match0">
+      <use href="#star" x="-49" y="79"/>
+      <use href="#berry" x="48" y="81"/>
+    </g>
+  </g>
+  <g id="flag1">
+    <rect x="-90" y="4" width="28" height="47" rx="9" fill="#E86D77"/>
+    <rect x="62" y="4" width="28" height="47" rx="9" fill="#E86D77"/>
+    <path fill="#FFF8DE" d="M-111 33H111V130L0 156L-111 130Z"/>
+    <path fill="#F07578" d="M-111 119L0 145L111 119V131L0 157L-111 131Z"/>
+    <g id="match1">
+      <use href="#round" x="-49" y="79"/>
+      <use href="#grapes" x="48" y="81"/>
+    </g>
+  </g>
+  
+  <g id="princess">
+    <g id="hair">
+      <path fill="#743337" d="M-69 90C-69 56-37 35 0 35S69 53 69 92V122C69 134 76 138 76 143C76 153 62 162 48 161Q38 174 22 170H-22Q-38 174-48 161C-62 162-76 153-76 143C-76 138-69 134-69 122Z"/>
+      <path fill="#A34B31" d="M-47 152C-69 161-78 140-77 137C-66 137-70 107-70 89L-48 72Q-39 121-47 152M47 152C69 161 78 140 77 137C66 137 70 107 70 89L48 72Q39 121 47 152"/>
+    </g>
+    <path fill="#FFE8CD" d="M-33 233H-5V261H-33ZM5 233H33V261H5Z"/>
+    <path fill="#BD214B" d="M-5 253V265Q-5 270-11 270H-37Q-47 270-46 262C-45 255-38 252-33 252Q-21 258-5 253ZM5 253V265Q5 270 11 270H37Q47 270 46 262C45 255 38 252 33 252Q21 258 5 253Z"/>
+    <path fill="#FF726E" d="M-30 144Q-22 138 0 138T30 144L25 178C47 189 64 215 67 233Q69 239 61 241C31 250-31 250-61 241Q-69 239-67 233C-64 215-47 189-25 178Z"/>
+    <path fill="#FFF8DF" d="M-24 139Q-24 164-8 161Q-2 160 0 152Q2 160 8 161Q24 164 24 139Z"/>
+    <circle cy="155" r="5.8" fill="#FFCA39"/>
+    <g id="head">
+      <g fill="#FFBD80">
+        <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+        <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+      </g>
+      <path fill="#FFD798" d="M0 43C-37 43-54 65-54 100C-54 128-32 146 0 146S54 128 54 100C54 65 37 43 0 43"/>
+      <g id="face" fill="#291A28">
+        <g id="eyes">
+          <ellipse cx="-24" rx="7" ry="11"/>
+          <ellipse cx="24" rx="7" ry="11"/>
+        </g>
+        <path id="mouth" fill="#702D34"/>
+      </g>
+      <path fill="#A34B31" d="M-69.7 100C-73 55-45 24 0 24C42 24 73 53 69.7 100Q64 90 54 92C48 76 31 75 20 50C4 68-22 72-45 74Q-51 81-54 92Q-64 90-69.7 100"/>
+      <path fill="#B75730" d="M-70 90C-70 51-43 24-4 24Q20 23 29 32C17 53-5 65-41 68Q-61 69-70 90"/>
+      <g fill="#FFCE34">
+        <path d="M-34 14L-16.5 22Q-14 23-12.5 20L0 4L12.5 20Q14 23 16.5 22L34 14L28 39Q0 32-28 39Z"/>
+        <circle cy="5" r="5"/><circle cx="-33.5" cy="14.5" r="4.7"/><circle cx="33.5" cy="14.5" r="4.7"/>
+      </g>
+      <path fill="#BD214B" d="M0 15Q6 19 6 23.5Q6 27 0 31Q-6 27-6 23.5Q-6 19 0 15"/>
+    </g>
+    <g>
+      <path id="leftArm" fill="#FFCB89"/>
+      <g id="leftSleeve" fill="#FF726E">
+        <path d="M-14-6C-17 7-15 21 0 22C15 21 17 7 14-6Q0-15-14-6Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="leftHand" fill="#FFCB89">
+        <ellipse rx="10" ry="11"/>
+        <circle cx="8" cy="-2" r="4.6"/>
+      </g>
+    </g>
+    <g>
+      <path id="rightArm" fill="#FFCB89"/>
+      <g id="rightSleeve" fill="#FF726E">
+        <path d="M-14-6C-17 7-15 21 0 22C15 21 17 7 14-6Q0-15-14-6Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="rightHand" fill="#FFCB89">
+        <ellipse rx="10" ry="11"/>
+        <circle cx="8" cy="-2" r="4.6"/>
+      </g>
+    </g>
+  </g>
+  <path fill="#FFD18C" d="M0 438H960V540H0Z"/>
+  <rect y="496" width="960" height="44" fill="#EC9254"/>
+  <path fill="#FFF0C4" d="M0 490H960V497q-40 55-80 0q-40 55-80 0q-40 55-80 0q-40 55-80 0q-40 55-80 0q-40 55-80 0q-40 55-80 0q-40 55-80 0q-40 55-80 0q-40 55-80 0q-40 55-80 0q-40 55-80 0Z"/>
+  <g id="order">
+    <use href="#paper" fill="#FFFEF5"/>
+    <use id="in0" href="#star"/>
+    <use id="in1" href="#round"/>
+    <use id="in2" href="#star"/>
+  </g>
+  <g id="reply">
+    <use href="#paper" fill="#FFFADD"/>
+    <use id="out0" href="#round"/>
+    <use id="out1" href="#star"/>
+    <use id="out2" href="#round"/>
+  </g>
+  <g id="bird">
+    <path fill="#337DD4" d="M-33 16Q-87 9-77-13L-40-7Q-60-32-48-37Q-31-26-19-7Z"/>
+    <path fill="#159BDD" d="M-50-4Q-4-4 1-31C11-72 67-54 58-17C55 21 27 40-8 35Q-45 30-50-4Z"/>
+    <path fill="#FFFBDB" d="M-14 35Q17-21 57-14Q43 41-14 35"/>
+    <path fill="#159BDD" d="M15-44Q-3-75 21-53Q20-71 35-49Z"/>
+    <circle cx="36" cy="-29" r="5.4" fill="#282547"/>
+    <path fill="#F59722" d="M55-27L82-18L55-9Z"/>
+    <path id="wing" fill="#246FCA" d="M0 0C-7 21-42 22-60-10Q-27-23-4-10Z"/>
+  </g>
+  <g id="first">
+    <use href="#cake" fill="#F65C79"/>
+    <use id="top0" href="#berry"/>
+    <use id="top1" href="#grapes"/>
+    <use id="top2" href="#berry"/>
+  </g>
+  <g id="second">
+    <use href="#cake" fill="#995BC9"/>
+    <use id="taste0" href="#grapes"/>
+    <use id="taste1" href="#berry"/>
+    <use id="taste2" href="#grapes"/>
+  </g>
+
+  </g>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const duration = 17.8;
+
+  const $ = id => document.getElementById(id);
+  const attr = (id, key, val) => $(id).setAttribute(key,val);
+  function move(id,x,y,angle=0,s=1,sy=s) {
+    attr(id,'transform',`translate(${x} ${y}) rotate(${angle}) scale(${s} ${sy})`);
+  }
+  const show = (id,on) => attr(id,'display',on?'inline':'none');
+  const pi = Math.PI;
+  const mix = (a,b,p) => a+(b-a)*p;
+  const unit = (t,a,b) => Math.min(1,Math.max(0,(t-a)/(b-a)));
+  function ease(t,a,b) {
+    const u = unit(t,a,b);
+    return u*u*(3-2*u);
+  }
+  const hold = (t,a,b,c,d) => ease(t,a,b)-ease(t,c,d);
+  const arch = u => 4*u*(1-u);
+  const beat = (t,a,b) => arch(ease(t,a,b));
+  function track(t,...frames) {
+    for (let i=2;i<frames.length;i+=2) {
+      if (t<=frames[i]) return mix(frames[i-1],frames[i+1],ease(t,frames[i-2],frames[i]));
+    }
+    return frames.at(-1);
+  }
+
+  // 肩から手の位置に合わせて、袖の向きとひじの曲がり方を変える。
+  function arm(side,x,y) {
+    const id=side<0?'left':'right', ax=side*36, ay=157;
+    const a=Math.atan2(ax-x,y-ay)*180/pi;
+    const len=Math.hypot(x-ax,y-ay)||1;
+    const dx=8.6*(y-ay)/len, dy=8.6*(ax-x)/len;
+    const ex=(x+ax)/2+side*Math.max(0,50-len)*.4;
+    const ey=(y+ay)/2+Math.min(10,len*.17);
+    attr(id+'Arm','d',`M${ax+dx} ${ay+dy}Q${ex+dx} ${ey+dy} ${x+dx} ${y+dy}
+      L${x-dx} ${y-dy}Q${ex-dx} ${ey-dy} ${ax-dx} ${ay-dy}Z`);
+    move(id+'Sleeve',ax,ay,a);
+    move(id+'Hand',x,y,a,side,1);
+  }
+  function pose(t,{x,y,s,tilt=0,look=7,down=0,smile=.5,nod=0,jump=0,
+                   left=[-66,190],right=[66,190],blinks=[]}) {
+    const breath=1.4*Math.sin(3*t);
+    move('princess',x,y-jump,0,s);
+    const swivel=`translate(0 ${breath+nod*5}) rotate(${tilt} 0 141)`;
+    attr('hair','transform',swivel);
+    attr('head','transform',swivel);
+    move('face',look,down+nod*2);
+    const shut=Math.max(0,...blinks.map(b=>hold(t,b-.1,b-.025,b+.025,b+.115)));
+    move('eyes',0,100,0,1,(1-.91*shut)*(1.08-.18*smile));
+    const w=8+7*smile, y0=123-2*smile, depth=1+12*smile;
+    attr('mouth','d',`M${-w} ${y0}q${w} ${depth} ${2*w} 0a1.8 1.8 0 0 1 2.6 2.5
+      Q0 ${y0+depth+5} ${-w-2.6} ${y0+2.5}a1.8 1.8 0 0 1 2.6-2.5Z`);
+    arm(-1,...left);
+    arm(1,...right);
+  }
+
+
+  const postX=634, noteY=227, cakeY=381;
+  const flagX=[506,762];
+  function draw(t) {
+    const arrive=ease(t,0,1.44);
+    const next=ease(t,8.24,9.75);
+    const send=ease(t,15.65,16.87);
+    const read=hold(t,1.1,1.65,2.41,3.61);
+    const pleased=hold(t,6.7,7.4,8.65,9.52)+ease(t,13.86,14.78);
+    move('breeze',100+1.65*t,102,0,1.29);
+    pose(t,{x:143,y:78,s:1.49,smile:.52-.42*read+.47*pleased,
+      tilt:track(t,0,-8,1.48,7,2.18,-5,3.26,1,4.42,6,4.95,-2,5.75,7,6.21,-3,7.29,7,8.6,0,
+        9.89,7,10.51,-5,11.67,6,12.11,-5,12.98,6,13.44,-5,14.48,1,16.28,-7),
+      look:7+2*Math.cos(3*t),down:track(t,0,-3,1.55,0,2.47,-6,3.52,-6,4.54,6,
+        4.94,-4,5.85,6,6.25,-4,7.22,6,9.74,5,10.25,6,11,-3,11.76,5,
+        12.35,-3,13.1,6,13.7,-3,14.52,0,15.71,0,16.78,-6),
+      right:[68+9*read+6*pleased,183-44*read-51*pleased-24*beat(t,10.05,11.4)+8*Math.sin(t*13)*send],
+      left:[-61-9*pleased,190-43*pleased],
+      blinks:[1.72,3.23,5.95,7.76,9.53,12.82,15.2],jump:14*beat(t,14.47,15.08),
+      nod:beat(t,7.48,8.04)+beat(t,15.04,15.57)});
+
+    // 紙を開く。二枚目はまだ何も押していない。
+    const dx=600*(1-arrive), dy=38*arch(arrive), sway=4*Math.sin(4.3*t);
+    const fold=1-ease(t,8.22,8.88);
+    const unfold=ease(t,9.52,10.13);
+    move('order',postX+dx,noteY+dy+sway,0,1,fold);
+    move('reply',postX+641*send,noteY+37*arch(send)+sway,0,1,unfold);
+    move('bird',332+dx+641*send,215+dy+37*arch(send)+sway,-3+4*Math.sin(t*3.3),.92);
+    move('wing',-7,6,19+44*Math.sin(t*13));
+    move('first',postX-989*next,cakeY);
+    move('second',postX+668*(1-next),cakeY);
+    const pulse=[0,0];
+    for(let i=0;i<3;i++) {
+      const kind=i%2, other=1-kind;
+      const slot=(i-1)*147;
+      const a=3.22+1.24*i, b=10.15+1.35*i;
+      const see=beat(t,a,a+.53), pick=beat(t,a+.23,a+.84);
+      const taste=beat(t,b,b+.59), remember=beat(t,b+.22,b+.84);
+      pulse[kind]+=pick;
+      pulse[other]+=remember;
+      // 注文の印とおそろいの幕から、同じ順に果物がケーキへ降りる。
+      move('in'+i,slot,0,0,.87+.26*see);
+      const u=ease(t,a+.47,a+1.2);
+      const land=beat(t,a+1.13,a+1.46);
+      show('top'+i,u>0);
+      move('top'+i,mix(flagX[kind]+48-postX,slot,ease(u,.21,.54)),
+        81-cakeY+72*ease(u,0,.39)+188*ease(u,.34,1)-5*land,17*arch(u),.92+.22*u+.09*land);
+      // 別のケーキでは果物から幕をたどり、紙に印を押す。
+      move('taste'+i,slot,-40-15*taste,-10*taste,1.14+.14*taste);
+      const p=ease(t,b+.47,b+1.23);
+      const stamp=beat(t,b+1.18,b+1.51);
+      show('out'+i,p>0);
+      move('out'+i,mix(flagX[other]-49-postX,slot,ease(p,.29,.86)),
+        (79-noteY-sway)*(1-ease(p,.4,1))+75*(ease(p,0,.44)-ease(p,.4,1)),-22*arch(p),
+        1.05-.18*p+.16*stamp);
+    }
+    for(let j=0;j<2;j++) {
+      const drop=ease(t,1.68+.41*j,2.38+.41*j);
+      move('flag'+j,flagX[j],-158*(1-drop)+6*beat(t,2.23+.41*j,2.61+.41*j));
+      const z=1+.14*pulse[j];
+      move('match'+j,0,80*(1-z),0,z);
+    }
+  }
+
+  let start;
+  function loop(now) {
+    if (start===undefined) start=now;
+    const t=((now-start)/1000)%duration;
+    // 結びの表情を残してから丸く閉じ、次の周回を開く。
+    const r=1-ease(t,duration-.96,duration-.42)+ease(t,duration-.42,duration);
+    attr('opening','r',1010*r);
+    draw(t<duration-.42?t:0);
+    requestAnimationFrame(loop);
+  }
+  draw(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
