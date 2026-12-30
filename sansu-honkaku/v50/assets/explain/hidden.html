@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  * { margin:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#AAE8FA }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs>
+    <path id="cloud" d="M-74 0C-96-1-94-37-59-33C-49-72-4-76 16-47C36-58 57-41 57-29C89-32 95-1 72 0Z"/>
+    <g id="leaves">
+    <path fill="#15885C" d="M0 1C-24-6-36-27-31-49C-10-46-1-30 0-10C4-43 24-62 41-57C44-28 25-11 0 1"/>
+    <path fill="#47BE54" d="M-1 0C4-17 29-25 54-19Q42 4-1 0M-3 0Q-43 0-55-28Q-21-37-3 0"/>
+  </g>
+    <g id="flower"><path d="M-7.15 -12.384C-14.668 -26.353 14.668 -26.353 7.15 -12.384C15.488 -25.879 30.156 -0.474 14.3 0.0C30.156 0.474 15.488 25.879 7.15 12.384C14.668 26.353 -14.668 26.353 -7.15 12.384C-15.488 25.879 -30.156 0.474 -14.3 -0.0C-30.156 -0.474 -15.488 -25.879 -7.15 -12.384Z" fill="#FFFFFF"/><circle r="9.88" fill="#FFD228"/></g>
+    <clipPath id="door"><rect x="361" y="189" width="537" height="240" rx="22"/></clipPath>
+  </defs>
+  <rect width="960" height="540" fill="#AAE8FA"/>
+  <g id="air" fill="#F4FEFF">
+    <use href="#cloud" transform="translate(65 86) rotate(0) scale(1.3 1.3)"/>
+    <use href="#cloud" transform="translate(320 142) rotate(0) scale(0.88 0.88)"/>
+    <use href="#cloud" transform="translate(835 110) rotate(0) scale(1.1 1.1)"/>
+  </g>
+  <path fill="#69CE8A" d="M0 212 Q110 149 213 214T450 191Q521 108 712 200T960 159V403H0Z"/>
+  <path fill="#23A573" d="M0 245Q65 194 116 267C134 217 225 210 240 262Q300 196 365 253L903 251Q941 199 960 220V360H0Z"/>
+  <path fill="#9FE66F" d="M0 324Q236 297 452 326T960 308V540H0Z"/>
+  <path fill="#C0EF84" d="M0 429Q120 372 388 442T960 405V540H0Z"/>
+  <g transform="translate(0 366)"><use href="#leaves" transform="translate(0 0) rotate(0) scale(1.33 1.33)"/><use href="#flower" transform="translate(25 -42) rotate(0) scale(0.7 0.7)"/></g>
+  <g transform="translate(944 439)"><use href="#leaves" transform="translate(0 0) rotate(0) scale(1.27 1.27)"/></g>
+  <g fill="#C76035">
+    <rect x="344" y="379" width="53" height="91" rx="13"/>
+    <rect x="862" y="379" width="53" height="91" rx="13"/>
+  </g>
+  <rect x="328" y="147" width="603" height="290" rx="34" fill="#FFAE52"/>
+  <rect x="361" y="166" width="537" height="272" rx="34" fill="#884039"/>
+  <rect x="327" y="416" width="604" height="34" rx="16" fill="#EE8041"/>
+  <rect x="316" y="410" width="627" height="22" rx="11" fill="#FFE4A1"/>
+  <g id="nest" transform="translate(171 403)">
+    <path d="M-122 14Q-128-19 0-18Q128-19 122 14L103 44H-103Z" fill="#AC512D"/>
+  </g>
+    <g id="princess">
+      <g id="hair">
+        <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+        <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+      </g>
+      <g id="shoes">
+        <g id="shoeL">
+          <path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z"/>
+          <path fill="#BD214B" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253Z"/>
+        </g>
+        <g id="shoeR">
+          <path fill="#FFE8CD" d="M5 233 H33 V261 H5Z"/>
+          <path fill="#BD214B" d="M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253Z"/>
+        </g>
+      </g>
+      <g id="dress">
+        <path fill="#F5445D" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+        <path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+        <circle cy="155" r="5.8" fill="#FFCA39"/>
+      </g>
+      <g id="head">
+        <g fill="#FFBD80">
+          <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+          <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+        </g>
+        <path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+        <g id="look" fill="#301E2B">
+          <g id="eyes">
+            <ellipse cx="-24" rx="6.9" ry="9.8"/>
+            <ellipse cx="24" rx="6.9" ry="9.8"/>
+          </g>
+          <path id="mouth" fill="#702D34"/>
+        </g>
+        <path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+        <path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+        <g fill="#FFCE34">
+          <circle cy="5" r="5"/>
+          <circle cx="-33.5" cy="14.5" r="4.7"/>
+          <circle cx="33.5" cy="14.5" r="4.7"/>
+        </g>
+        <path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+      </g>
+      <g>
+        <path id="leftArm" fill="#FFCB89"/>
+        <g id="leftSleeve" fill="#F5445D">
+          <path d="M-13 -7C-17 6 -14 20 0 21C14 20 17 6 13 -7Q0 -15 -13 -7Z"/>
+          <circle r="15"/>
+        </g>
+        <g id="leftHand" fill="#FFCB89">
+          <ellipse rx="11" ry="12"/>
+          <circle cx="8" cy="-2" r="4.8"/>
+        </g>
+      </g>
+      <g>
+        <path id="rightArm" fill="#FFCB89"/>
+        <g id="rightSleeve" fill="#F5445D">
+          <path d="M-13 -7C-17 6 -14 20 0 21C14 20 17 6 13 -7Q0 -15 -13 -7Z"/>
+          <circle r="15"/>
+        </g>
+        <g id="rightHand" fill="#FFCB89">
+          <ellipse rx="11" ry="12"/>
+          <circle cx="8" cy="-2" r="4.8"/>
+        </g>
+      </g>
+    </g>
+  <g id="chick0">
+        <g fill="#EF6B21">
+          <ellipse cx="-16" cy="35" rx="12" ry="6"/>
+          <ellipse cx="16" cy="35" rx="12" ry="6"/>
+        </g>
+        <g id="down0" fill="#FFCA23">
+          <path d="M-9-35C-30-54-8-62-2-44C3-65 28-56 9-36Z"/>
+          <path d="M-43 5C-43-21-27-40 0-40S43-21 43 5Q43 37 0 37T-43 5"/>
+          <g id="wing0" fill="#F69A17">
+            <ellipse cx="-36" cy="10" rx="11" ry="15" transform="rotate(24 -36 10)"/>
+            <ellipse cx="36" cy="10" rx="11" ry="15" transform="rotate(-24 36 10)"/>
+          </g>
+          <g id="bill0">
+            <g fill="#3D2631" id="peep0">
+              <ellipse cx="-16" cy="-8" rx="4.4" ry="5.6"/>
+              <ellipse cx="16" cy="-8" rx="4.4" ry="5.6"/>
+            </g>
+            <path fill="#F0631A" d="M-11 4Q0-8 11 4Q12 8 0 13Q-12 8-11 4"/>
+          </g>
+        </g>
+      </g>
+  <g id="chick1">
+        <g fill="#EF6B21">
+          <ellipse cx="-16" cy="35" rx="12" ry="6"/>
+          <ellipse cx="16" cy="35" rx="12" ry="6"/>
+        </g>
+        <g id="down1" fill="#FFCA23">
+          <path d="M-9-35C-30-54-8-62-2-44C3-65 28-56 9-36Z"/>
+          <path d="M-43 5C-43-21-27-40 0-40S43-21 43 5Q43 37 0 37T-43 5"/>
+          <g id="wing1" fill="#F69A17">
+            <ellipse cx="-36" cy="10" rx="11" ry="15" transform="rotate(24 -36 10)"/>
+            <ellipse cx="36" cy="10" rx="11" ry="15" transform="rotate(-24 36 10)"/>
+          </g>
+          <g id="bill1">
+            <g fill="#3D2631" id="peep1">
+              <ellipse cx="-16" cy="-8" rx="4.4" ry="5.6"/>
+              <ellipse cx="16" cy="-8" rx="4.4" ry="5.6"/>
+            </g>
+            <path fill="#F0631A" d="M-11 4Q0-8 11 4Q12 8 0 13Q-12 8-11 4"/>
+          </g>
+        </g>
+      </g>
+  <g id="chick2">
+        <g fill="#EF6B21">
+          <ellipse cx="-16" cy="35" rx="12" ry="6"/>
+          <ellipse cx="16" cy="35" rx="12" ry="6"/>
+        </g>
+        <g id="down2" fill="#FFCA23">
+          <path d="M-9-35C-30-54-8-62-2-44C3-65 28-56 9-36Z"/>
+          <path d="M-43 5C-43-21-27-40 0-40S43-21 43 5Q43 37 0 37T-43 5"/>
+          <g id="wing2" fill="#F69A17">
+            <ellipse cx="-36" cy="10" rx="11" ry="15" transform="rotate(24 -36 10)"/>
+            <ellipse cx="36" cy="10" rx="11" ry="15" transform="rotate(-24 36 10)"/>
+          </g>
+          <g id="bill2">
+            <g fill="#3D2631" id="peep2">
+              <ellipse cx="-16" cy="-8" rx="4.4" ry="5.6"/>
+              <ellipse cx="16" cy="-8" rx="4.4" ry="5.6"/>
+            </g>
+            <path fill="#F0631A" d="M-11 4Q0-8 11 4Q12 8 0 13Q-12 8-11 4"/>
+          </g>
+        </g>
+      </g>
+  <g id="chick3">
+        <g fill="#EF6B21">
+          <ellipse cx="-16" cy="35" rx="12" ry="6"/>
+          <ellipse cx="16" cy="35" rx="12" ry="6"/>
+        </g>
+        <g id="down3" fill="#FFCA23">
+          <path d="M-9-35C-30-54-8-62-2-44C3-65 28-56 9-36Z"/>
+          <path d="M-43 5C-43-21-27-40 0-40S43-21 43 5Q43 37 0 37T-43 5"/>
+          <g id="wing3" fill="#F69A17">
+            <ellipse cx="-36" cy="10" rx="11" ry="15" transform="rotate(24 -36 10)"/>
+            <ellipse cx="36" cy="10" rx="11" ry="15" transform="rotate(-24 36 10)"/>
+          </g>
+          <g id="bill3">
+            <g fill="#3D2631" id="peep3">
+              <ellipse cx="-16" cy="-8" rx="4.4" ry="5.6"/>
+              <ellipse cx="16" cy="-8" rx="4.4" ry="5.6"/>
+            </g>
+            <path fill="#F0631A" d="M-11 4Q0-8 11 4Q12 8 0 13Q-12 8-11 4"/>
+          </g>
+        </g>
+      </g>
+  <g id="chick4">
+        <g fill="#EF6B21">
+          <ellipse cx="-16" cy="35" rx="12" ry="6"/>
+          <ellipse cx="16" cy="35" rx="12" ry="6"/>
+        </g>
+        <g id="down4" fill="#FFCA23">
+          <path d="M-9-35C-30-54-8-62-2-44C3-65 28-56 9-36Z"/>
+          <path d="M-43 5C-43-21-27-40 0-40S43-21 43 5Q43 37 0 37T-43 5"/>
+          <g id="wing4" fill="#F69A17">
+            <ellipse cx="-36" cy="10" rx="11" ry="15" transform="rotate(24 -36 10)"/>
+            <ellipse cx="36" cy="10" rx="11" ry="15" transform="rotate(-24 36 10)"/>
+          </g>
+          <g id="bill4">
+            <g fill="#3D2631" id="peep4">
+              <ellipse cx="-16" cy="-8" rx="4.4" ry="5.6"/>
+              <ellipse cx="16" cy="-8" rx="4.4" ry="5.6"/>
+            </g>
+            <path fill="#F0631A" d="M-11 4Q0-8 11 4Q12 8 0 13Q-12 8-11 4"/>
+          </g>
+        </g>
+      </g>
+  <g clip-path="url(#door)">
+    <g id="blind">
+      <path fill="#28BDAA" id="cloth"/>
+      <path fill="#0C947F" id="hem"/>
+      <path fill="#79DFBF" id="flap"/>
+    </g>
+  </g>
+  <path d="M314 171Q347 69 598 36Q627 33 659 36Q896 66 945 171Z" fill="#EF5661"/>
+  <rect x="303" y="151" width="653" height="50" rx="25" fill="#D93D50"/>
+  <g fill="#F85F64">
+    <path d="M312 153v22c0 52 79 52 79 0v-22Z"/>
+  <path d="M391 153v22c0 52 79 52 79 0v-22Z"/>
+  <path d="M470 153v22c0 52 79 52 79 0v-22Z"/>
+  <path d="M549 153v22c0 52 79 52 79 0v-22Z"/>
+  <path d="M628 153v22c0 52 79 52 79 0v-22Z"/>
+  <path d="M707 153v22c0 52 79 52 79 0v-22Z"/>
+  <path d="M786 153v22c0 52 79 52 79 0v-22Z"/>
+  <path d="M865 153v22c0 52 79 52 79 0v-22Z"/>
+  </g>
+  <g transform="translate(629 116)">
+    <rect x="-55" y="-47" width="110" height="105" rx="52" fill="#FFEEAE"/>
+    <circle r="38" fill="#953843"/>
+    <path fill="#FFEEAE" d="M-42-6H42V6H-42ZM-6-43H6V43H-6Z"/>
+  </g>
+  <g transform="translate(171 412)">
+    <path d="M-121 0Q-114 66-48 66H48Q114 66 121 0Q0 24-121 0Z" fill="#D98135"/>
+    <path d="M-127-5Q-92-7-68 1L-83-16Q-53-15-35 4Q-5-4 25 1L9-15Q36-11 52 1Q80 1 101-11L96-3L125-9Q139 12 102 22Q0 44-105 21Q-137 12-127-5" fill="#F59C3C"/>
+    <path fill="#FFD475" d="M-96 21Q-67 10-42 23Q-70 36-96 21M-29 42Q-5 26 18 42Q-2 54-29 42M43 25Q66 7 91 21Q73 36 43 25"/>
+  </g>
+  <use href="#leaves" transform="translate(23 531) rotate(0) scale(1.34 1.34)"/>
+  <use href="#flower" transform="translate(47 479) rotate(0) scale(0.83 0.83)"/>
+  <use href="#flower" transform="translate(5 506) rotate(0) scale(0.58 0.58)"/>
+  <use href="#leaves" transform="translate(942 557) rotate(0) scale(1.62 1.62)"/>
+  <use href="#flower" transform="translate(902 505) rotate(0) scale(0.78 0.78)"/>
+  <use href="#flower" transform="translate(947 478) rotate(0) scale(1.05 1.05)"/>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const duration=17.5;
+  const get = id => document.getElementById(id);
+  const set = (id,name,value) => get(id).setAttribute(name, value);
+  const tr = (id,value) => set(id,'transform',value);
+  const move = (id,x,y,a=0,s=1,sy=s) =>
+    tr(id,`translate(${x} ${y}) rotate(${a}) scale(${s} ${sy})`);
+  const visible = (id,on) => set(id,'display',on?'inline':'none');
+  const mix = (a,b,u) => a+(b-a)*u;
+  const clamp = v => Math.max(0,Math.min(1,v));
+  const ramp = (t,a,b) => clamp((t-a)/(b-a));
+  const ease = u => u*u*(3-2*u);
+  const step = (t,a,b) => ease(ramp(t,a,b));
+  const hold = (t,a,b,c,d) => step(t,a,b)-step(t,c,d);
+  const arc = u => 4*u*(1-u);
+  const bump = (t,a,b) => arc(step(t,a,b));
+  function keys(t,points) {
+    let [a,v] = points[0];
+    for (let i=1; i<points.length; i++) {
+      let [b,w] = points[i];
+      if (t<=b) return mix(v,w,step(t,a,b));
+      a=b; v=w;
+    }
+    return v;
+  }
+  function blink(t,...at) {
+    return 1 - .94*Math.max(0,...at.map(b=>hold(t,b-.11,b-.018,b+.018,b+.12)));
+  }
+
+  // Coordinates for hands are relative to the top of the crown.
+  function arm(side,[x,y]) {
+    const id=side<0?'left':'right', ax=side*36, ay=158;
+    const a=Math.atan2(ax-x,y-ay)*180/Math.PI;
+    const len=Math.hypot(x-ax,y-ay)||1;
+    const dx=9*(y-ay)/len, dy=9*(ax-x)/len;
+    const ex=(x+ax)/2, ey=(ay+y)/2+Math.min(9,len*.12);
+    set(id+'Arm','d',`M${ax+dx} ${ay+dy} Q${ex+dx} ${ey+dy} ${x+dx} ${y+dy}
+        L${x-dx} ${y-dy} Q${ex-dx} ${ey-dy} ${ax-dx} ${ay-dy}Z`);
+    move(id+'Sleeve',ax,ay,a);
+    move(id+'Hand',x,y,a,side,1);
+  }
+  function pose({x,y,s,tilt=0,look=0,down=0,eyes=1,smile=.55,
+                 left=[-67,190],right=[67,190],stride=0,breath=0}) {
+    move('princess',x,y,0,s);
+    const nod = `translate(0 ${breath}) rotate(${tilt} 0 141)`;
+    tr('hair',nod); tr('head',nod);
+    move('look',look,down);
+    move('eyes',0,101,0,1,eyes);
+    const w=9+5*smile, y0=123-2*smile, depth=1+12*smile;
+    set('mouth','d',`M${-w} ${y0} q${w} ${depth} ${2*w} 0 a1.9 1.9 0 0 1 2.8 2.6
+       Q0 ${y0+depth+5} ${-w-2.8} ${y0+2.6} a1.9 1.9 0 0 1 2.8 -2.6Z`);
+    move('shoeL',-8*stride,-10*Math.max(0,stride));
+    move('shoeR', 8*stride, 10*Math.min(0,stride));
+    arm(-1,left); arm(1,right);
+  }
+
+  const wave = (t,n=1,offset=0) => Math.sin(2*Math.PI*(t*n/duration+offset));
+  const at = (t,poses) => [1,2].map(j=>keys(t,poses.map(p=>[p[0],p[j]])));
+  // Only a corner lifts for the arriving pair. The other chicks stay behind the blind.
+  function curtain(t) {
+    const open=hold(t,5.68,6.94,15.88,17.25);
+    const corner=hold(t,1.56,2.44,4.55,5.31);
+    const peek=bump(t,.17,.88)+bump(t,.86,1.47)+bump(t,5.2,5.78);
+    const h=431, dx=219*corner, dy=176*corner, x=359+dx, y=h-dy;
+    move('blind',0,-257*open-11*peek);
+    set('cloth','d',`M350 150H910V${h}H${x}
+      C${x} ${h-188*corner} ${x-4*corner} ${y-36*corner} 350 ${y}Z`);
+    set('hem','d',`M${x} ${h} H913v-28H${x-5*corner}Z`);
+    set('flap','d',`M350 ${y}C${x-4*corner} ${y-36*corner} ${x} ${h-188*corner} ${x} ${h}
+      C${x+45*corner} ${h-197*corner} ${x-38*corner} ${y-83*corner} 350 ${y}Z`);
+    visible('flap',corner>0);
+  }
+
+  // On the way back the same two chicks trace the same pair of hops in reverse.
+  function chick(t,i) {
+    const pair=i<2, home=121+i*100, inside=419+i*105;
+    const enter=2.45+.58*(1-i), leave=10.07+.58*i;
+    const u=ramp(t,enter,enter+1.43)-ramp(t,leave,leave+1.43);
+    const f=pair?u:1;
+    const moving=pair&&u>0&&u<1;
+    const hop=moving?arc(u*2%1):0;
+    const see=bump(t,6.76+i*.16,7.38+i*.16);
+    const count=pair ? bump(t,.71*i,.71*i+.68)
+      :bump(t,12.6+(i-2)*.63,13.25+(i-2)*.63);
+    const high=24*see+29*count;
+    const x=mix(home,inside,f), y=mix(395,372,f)-77*hop-high;
+    const face=moving?(t<8?1:-1):pair&&t<2.47?1:t>9?-1:0;
+    const rock=2.1*wave(t,6,.23*i)+face*hop*8;
+    move('chick'+i,x,y,rock);
+    move('down'+i,0,1.4*wave(t,8,.18*i),0,1-.035*hop,1+.06*hop);
+    move('bill'+i,face*(moving?10:4),-3*count);
+    move('peep'+i,0,0,0,1,blink(t,1.83+i*.45,7.9+i*.51,12.24+i*.6,15.77));
+    move('wing'+i,0,-10*hop-4*count,0,1+.13*hop,1-.36*hop);
+  }
+  function draw(t) {
+    move('air',15*wave(t),0);
+    curtain(t);
+    for(let i=0;i<5;i++) chick(t,i);
+    const k=p=>keys(t,p);
+    const forward=hold(t,1.44,2.47,9.15,10.84);
+    const returnPair=hold(t,9.67,10.5,11.86,12.58);
+    const notice=bump(t,6.43,7.72);
+    const understood=hold(t,13.17,14.39,15.8,17.35);
+    const count=bump(t,12.62,13.21)+bump(t,13.28,13.84)+bump(t,13.87,14.54);
+    const nod=bump(t,14.63,15.44);
+    const look=k([[0,-3],[.95,4],[1.84,7],[5.38,6],[7.08,4],
+      [8.49,9],[9.8,5],[11.6,-1],[12.14,-2],[12.71,4],[14.22,9],[15.8,6],[17.5,-3]]);
+    pose({x:163+12*forward+4*count,y:31+5*returnPair-6*notice-6*understood,s:1.21,
+      look,down:6-forward*3+returnPair-1.4*notice,
+      tilt:k([[0,-4],[1.34,6],[2.49,2],[4.22,9],[5.45,11],[6.85,-5],[8.44,6],
+         [9.67,9],[11.59,-7],[12.42,-5],[13.6,4],[14.7,-3],[16.5,4],[17.5,-4]])+4*count+7*nod,
+      smile:.53-.49*forward+.27*notice+.51*understood,breath:1.4*wave(t,6)+3*count+4*nod,
+      eyes:blink(t,1.39,3.57,5.39,8.91,10.71,12.32,15.04,16.76)*(1+.21*notice+.15*count),
+      left:at(t,[[0,-67,191],[2.77,-43,157],[4.63,-66,177],[6.8,-61,135],
+         [8.71,-44,158],[10.85,-79,172],[12,-59,189],[14.21,-24,172],[15.59,-27,169],[17.5,-67,191]]),
+      right:at(t,[[0,66,190],[1.74,83,153],[3.6,84,171],[4.88,45,171],[5.58,41,141],
+         [6.87,68,136],[8.35,85,161],[9.06,91,170],[9.52,90,148],
+         [10.92,16,175],[11.65,35,186],[12.39,72,179],[14.15,90,146],
+         [14.75,20,173],[15.72,20,167],[17.5,66,190]])});
+  }
+
+  // Advance only while this page is visible, including when embedded in the app.
+  let origin=performance.now(), hiddenAt=document.hidden ? origin : null;
+  let handle;
+  function frame() {
+    draw(((performance.now()-origin)/1000)%duration);
+    handle=requestAnimationFrame(frame);
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden) {
+      hiddenAt=performance.now();
+      cancelAnimationFrame(handle);
+    } else if(hiddenAt!==null) {
+      origin+=performance.now()-hiddenAt;
+      hiddenAt=null;
+      frame();
+    }
+  });
+  draw(0);
+  if(hiddenAt===null) handle=requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
