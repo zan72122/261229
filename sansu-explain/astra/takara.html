@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#B9EFDA }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg id="stage" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs><clipPath id="iris"><circle id="opening" cx="520" cy="247" r="1100"/></clipPath></defs>
+  <g clip-path="url(#iris)">
+  <defs>
+    <g id="flower">
+      <path d="M-18-24C-19-49 18-51 19-24C45-31 54 5 28 11C43 34 12 54 0 31C-14 54-44 32-28 10C-55 3-43-31-18-24Z"/>
+      <circle fill="#FFD04C" r="13"/>
+    </g>
+    <path id="cloud" d="M0 0C-29 0-29-30-5-33Q6-65 40-52C67-103 137-75 133-28C166-40 177 0 156 0Z"/>
+    <clipPath id="wrap"><rect x="360" y="71" width="535" height="399" rx="38"/></clipPath>
+    <g id="bowHalf">
+      <path fill="#D83D67" d="M12 10Q55 37 107 79L65 76L53 113Q27 73 0 22Z"/>
+      <path fill="#FF5975" d="M9-11C80-111 148-92 143-25C138 25 89 18 20 16Z"/>
+      <path fill="#C32C58" d="M22 1C110-66 143-33 102-14Q76-3 22 1Z"/>
+      <path fill="#168B63" d="M22 23Q74 8 86 49Q40 64 22 23"/>
+    </g>
+  </defs>
+  <rect width="960" height="540" fill="#B9EFDA"/>
+  <g id="breeze" fill="#F6FFE0">
+    <use href="#cloud" transform="translate(-64 117) scale(1.06)"/>
+    <use href="#cloud" transform="translate(249 162) scale(.68)"/>
+    <use href="#cloud" transform="translate(759 90) scale(1.3)"/>
+  </g>
+  <path fill="#86D878" d="M0 258Q209 156 395 251T960 175V540H0Z"/>
+  <path fill="#41B665" d="M0 249Q49 210 105 263T213 278Q255 227 294 264Q319 207 439 251L838 232Q866 158 923 180Q952 131 960 148V520H0Z"/>
+  <path fill="#18765A" d="M0 315Q26 274 68 313Q237 342 287 309Q335 287 376 329L849 320Q887 275 918 304Q950 262 960 274V416H0Z"/>
+  <use href="#flower" fill="#FFFCE9" transform="translate(943 237) scale(.7)"/>
+  <use href="#flower" fill="#FF7787" transform="translate(16 288) scale(.82)"/>
+  
+  <g id="princess">
+    <g id="hair">
+      <path fill="#743337" d="M-69 90C-69 56-37 35 0 35S69 53 69 92V122C69 134 76 138 76 143C76 153 62 162 48 161Q38 174 22 170H-22Q-38 174-48 161C-62 162-76 153-76 143C-76 138-69 134-69 122Z"/>
+      <path fill="#A34B31" d="M-47 152C-69 161-78 140-77 137C-66 137-70 107-70 89L-48 72Q-39 121-47 152M47 152C69 161 78 140 77 137C66 137 70 107 70 89L48 72Q39 121 47 152"/>
+    </g>
+    <path fill="#FFE8CD" d="M-33 233H-5V261H-33ZM5 233H33V261H5Z"/>
+    <path fill="#BD214B" d="M-5 253V265Q-5 270-11 270H-37Q-47 270-46 262C-45 255-38 252-33 252Q-21 258-5 253ZM5 253V265Q5 270 11 270H37Q47 270 46 262C45 255 38 252 33 252Q21 258 5 253Z"/>
+    <path fill="#FF726E" d="M-30 144Q-22 138 0 138T30 144L25 178C47 189 64 215 67 233Q69 239 61 241C31 250-31 250-61 241Q-69 239-67 233C-64 215-47 189-25 178Z"/>
+    <path fill="#FFF8DF" d="M-24 139Q-24 164-8 161Q-2 160 0 152Q2 160 8 161Q24 164 24 139Z"/>
+    <circle cy="155" r="5.8" fill="#FFCA39"/>
+    <g id="head">
+      <g fill="#FFBD80">
+        <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+        <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+      </g>
+      <path fill="#FFD798" d="M0 43C-37 43-54 65-54 100C-54 128-32 146 0 146S54 128 54 100C54 65 37 43 0 43"/>
+      <g id="face" fill="#291A28">
+        <g id="eyes">
+          <ellipse cx="-24" rx="7" ry="11"/>
+          <ellipse cx="24" rx="7" ry="11"/>
+        </g>
+        <path id="mouth" fill="#702D34"/>
+      </g>
+      <path fill="#A34B31" d="M-69.7 100C-73 55-45 24 0 24C42 24 73 53 69.7 100Q64 90 54 92C48 76 31 75 20 50C4 68-22 72-45 74Q-51 81-54 92Q-64 90-69.7 100"/>
+      <path fill="#B75730" d="M-70 90C-70 51-43 24-4 24Q20 23 29 32C17 53-5 65-41 68Q-61 69-70 90"/>
+      <g fill="#FFCE34">
+        <path d="M-34 14L-16.5 22Q-14 23-12.5 20L0 4L12.5 20Q14 23 16.5 22L34 14L28 39Q0 32-28 39Z"/>
+        <circle cy="5" r="5"/><circle cx="-33.5" cy="14.5" r="4.7"/><circle cx="33.5" cy="14.5" r="4.7"/>
+      </g>
+      <path fill="#BD214B" d="M0 15Q6 19 6 23.5Q6 27 0 31Q-6 27-6 23.5Q-6 19 0 15"/>
+    </g>
+    <g>
+      <path id="leftArm" fill="#FFCB89"/>
+      <g id="leftSleeve" fill="#FF726E">
+        <path d="M-14-6C-17 7-15 21 0 22C15 21 17 7 14-6Q0-15-14-6Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="leftHand" fill="#FFCB89">
+        <ellipse rx="10" ry="11"/>
+        <circle cx="8" cy="-2" r="4.6"/>
+      </g>
+    </g>
+    <g>
+      <path id="rightArm" fill="#FFCB89"/>
+      <g id="rightSleeve" fill="#FF726E">
+        <path d="M-14-6C-17 7-15 21 0 22C15 21 17 7 14-6Q0-15-14-6Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="rightHand" fill="#FFCB89">
+        <ellipse rx="10" ry="11"/>
+        <circle cx="8" cy="-2" r="4.6"/>
+      </g>
+    </g>
+  </g>
+  <rect y="393" width="960" height="147" fill="#FFE6B1"/>
+  <rect y="483" width="960" height="57" fill="#3BBBAF"/>
+  <path fill="#FFCA79" d="M0 479H960V494q-48 70-96 0q-48 70-96 0q-48 70-96 0q-48 70-96 0q-48 70-96 0q-48 70-96 0q-48 70-96 0q-48 70-96 0q-48 70-96 0q-48 70-96 0Z"/>
+  <!-- 一枚の包み紙と、別々に巻かれる二本のリボン -->
+  <rect x="360" y="71" width="535" height="399" rx="38" fill="#FFCF52"/>
+  <g clip-path="url(#wrap)">
+    <path fill="#FFAE42" d="M360 390H895V480H360Z"/>
+    <rect x="360" y="70" width="535" height="364" rx="38" fill="#FFE887"/>
+    <g id="blue">
+      <rect x="-53" y="0" width="106" height="400" fill="#40B5EE"/>
+      <path fill="#2186CC" d="M-53 5Q0 24 53 5V-36H-53Z"/>
+    </g>
+    <g id="rose">
+      <rect x="-535" y="-53" width="535" height="106" fill="#FF7792"/>
+      <path fill="#E44570" d="M0-53Q-20 0 0 53H-28V-53Z"/>
+    </g>
+    <rect id="both" x="621" y="185" width="106" height="106" fill="#9862C9"/>
+  </g>
+  <g id="corsage">
+    <g id="bow">
+      <use href="#bowHalf"/>
+      <use href="#bowHalf" transform="scale(-1 1)"/>
+    </g>
+    <g id="bloom">
+      <use href="#flower" transform="scale(1.33)" fill="#FFFEF3"/>
+      <circle r="20" fill="#FFAD27"/>
+    </g>
+  </g>
+  </g>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const duration = 16.4;
+
+  const $ = id => document.getElementById(id);
+  const attr = (id, key, val) => $(id).setAttribute(key,val);
+  function move(id,x,y,angle=0,s=1,sy=s) {
+    attr(id,'transform',`translate(${x} ${y}) rotate(${angle}) scale(${s} ${sy})`);
+  }
+  const show = (id,on) => attr(id,'display',on?'inline':'none');
+  const pi = Math.PI;
+  const mix = (a,b,p) => a+(b-a)*p;
+  const unit = (t,a,b) => Math.min(1,Math.max(0,(t-a)/(b-a)));
+  function ease(t,a,b) {
+    const u = unit(t,a,b);
+    return u*u*(3-2*u);
+  }
+  const hold = (t,a,b,c,d) => ease(t,a,b)-ease(t,c,d);
+  const arch = u => 4*u*(1-u);
+  const beat = (t,a,b) => arch(ease(t,a,b));
+  function track(t,...frames) {
+    for (let i=2;i<frames.length;i+=2) {
+      if (t<=frames[i]) return mix(frames[i-1],frames[i+1],ease(t,frames[i-2],frames[i]));
+    }
+    return frames.at(-1);
+  }
+
+  // 肩から手の位置に合わせて、袖の向きとひじの曲がり方を変える。
+  function arm(side,x,y) {
+    const id=side<0?'left':'right', ax=side*36, ay=157;
+    const a=Math.atan2(ax-x,y-ay)*180/pi;
+    const len=Math.hypot(x-ax,y-ay)||1;
+    const dx=8.6*(y-ay)/len, dy=8.6*(ax-x)/len;
+    const ex=(x+ax)/2+side*Math.max(0,50-len)*.4;
+    const ey=(y+ay)/2+Math.min(10,len*.17);
+    attr(id+'Arm','d',`M${ax+dx} ${ay+dy}Q${ex+dx} ${ey+dy} ${x+dx} ${y+dy}
+      L${x-dx} ${y-dy}Q${ex-dx} ${ey-dy} ${ax-dx} ${ay-dy}Z`);
+    move(id+'Sleeve',ax,ay,a);
+    move(id+'Hand',x,y,a,side,1);
+  }
+  function pose(t,{x,y,s,tilt=0,look=7,down=0,smile=.5,nod=0,jump=0,
+                   left=[-66,190],right=[66,190],blinks=[]}) {
+    const breath=1.4*Math.sin(3*t);
+    move('princess',x,y-jump,0,s);
+    const swivel=`translate(0 ${breath+nod*5}) rotate(${tilt} 0 141)`;
+    attr('hair','transform',swivel);
+    attr('head','transform',swivel);
+    move('face',look,down+nod*2);
+    const shut=Math.max(0,...blinks.map(b=>hold(t,b-.1,b-.025,b+.025,b+.115)));
+    move('eyes',0,100,0,1,(1-.91*shut)*(1.08-.18*smile));
+    const w=8+7*smile, y0=123-2*smile, depth=1+12*smile;
+    attr('mouth','d',`M${-w} ${y0}q${w} ${depth} ${2*w} 0a1.8 1.8 0 0 1 2.6 2.5
+      Q0 ${y0+depth+5} ${-w-2.6} ${y0+2.5}a1.8 1.8 0 0 1 2.6-2.5Z`);
+    arm(-1,...left);
+    arm(1,...right);
+  }
+
+
+  function draw(t) {
+    move('breeze',12*Math.sin(t*.25),0);
+    const release=ease(t,1.85,2.97);
+    const settle=ease(t,11.56,12.27);
+    const tie=ease(t,12.55,13.34);
+    const happy=ease(t,12,12.65);
+    const lift=beat(t,1.5,2.45);
+    const handX=81+4*release-14*hold(t,3,3.6,4.5,5.25);
+    const handY=155-21*lift+29*hold(t,3.17,4.37,4.72,6.05);
+    const across=hold(t,6.4,7.65,8.72,10.15);
+    const gaze=track(t,0,3,1.2,-5,2.82,-2,4.28,6,6,-5,7.9,2,10,0,11,-4,12,0);
+    pose(t,{x:163,y:57,s:1.78,tilt:track(t,0,-4,1.9,1,3.15,8,4.6,-3,6.14,6,8.3,-7,10.1,5,11.5,-6,12.55,1,14.5,-4),
+      look:7+across*4,down:gaze,smile:.65-.55*hold(t,2.6,3.55,11.4,12.15)+.35*happy,
+      right:[handX-9*across-10*happy,handY+26*across-27*happy],
+      left:[-63-8*happy,184-52*happy],
+      jump:20*beat(t,12.79,13.44),nod:beat(t,13.76,14.29)+.65*beat(t,14.34,14.8),
+      blinks:[1.42,5.52,9.3,12.45,14]});
+
+    // 縦一本、横一本、それから二本。花は帯の上ではまだ動く。
+    const blue=hold(t,.46,1.76,5.48,6.14)+ease(t,10.13,11.08);
+    const pink=ease(t,6.03,7.29);
+    move('blue',674,71-400*(1-blue));
+    move('rose',360+535*pink,238);
+    attr('both','height',Math.min(106,Math.max(0,71+400*blue-185)));
+    show('both',pink===1);
+    const fx=track(t,0,674,5.56,674,7.37,818,7.65,818,9.46,430,10.69,430,11.91,674);
+    const fy=track(t,0,142,3,142,4.47,387,4.67,387,5.69,151,6.1,151,7.32,238);
+    const x=mix(163+1.78*handX,fx,release);
+    const y=mix(57+1.78*handY-34,fy,release)-65*arch(release)-13*arch(settle);
+    move('corsage',x,y,0,.85+.15*settle+.13*beat(t,12.24,12.89));
+    move('bloom',0,0,-16+36*release+22*Math.sin(t*2)*(1-settle)+52*settle);
+    move('bow',0,0,0,tie+.09*beat(t,13.08,13.59));
+  }
+
+  let start;
+  function loop(now) {
+    if (start===undefined) start=now;
+    const t=((now-start)/1000)%duration;
+    // 結びの表情を残してから丸く閉じ、次の周回を開く。
+    const r=1-ease(t,duration-.96,duration-.42)+ease(t,duration-.42,duration);
+    attr('opening','r',1010*r);
+    draw(t<duration-.42?t:0);
+    requestAnimationFrame(loop);
+  }
+  draw(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
