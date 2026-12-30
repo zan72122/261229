@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#85d9ff">
+<link rel="icon" href="data:,">
+<title>かっくろ</title>
+<style>
+:root{
+  --ink:#235581;
+  --round:clamp(44px,8.4vmin,98px);
+  --tile:min(8.05vw,11.5vmin);
+  --gap:calc(var(--tile) * .135);
+  --lift:calc(var(--tile) * .079);
+  --edge:max(2vmin,env(safe-area-inset-left),env(safe-area-inset-right));
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{
+  color:var(--ink);font:800 1rem "Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro",ui-rounded,sans-serif;
+  background:linear-gradient(#75d2fc 0%,#aeeaff 46%,#e1f9f8 76%);
+  -webkit-user-select:none;user-select:none;
+}
+svg{display:block;width:100%;fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;overflow:visible}
+#sprites{position:absolute;width:0;height:0;overflow:hidden}
+button{
+  position:relative;border:0;padding:0;display:grid;place-items:center;
+  background:none;font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;
+  touch-action:manipulation;transition:transform .14s;
+}
+button:focus-visible{outline:4px solid #0c5da6;outline-offset:3px}
+#sky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#sky>svg{position:absolute}
+.cloud{color:#fff}
+.cloud.a{left:-6%;width:32%;top:17%;opacity:.82}
+.cloud.b{right:-7%;width:30%;top:10%;opacity:.87}
+.cloud.c{right:-8%;width:39%;bottom:33%;opacity:.64}
+.cloud.d{left:-5%;width:31%;bottom:28%;opacity:.68}
+.flock{top:25.5%;right:8%;width:9%;color:#fff}
+#valley{width:100%;height:37%;bottom:0}
+.bank{width:min(27%,37vmin);bottom:3%}
+.bank.left{left:-3%}
+.bank.right{right:-3%;transform:scaleX(-1)}
+main{
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+  width:100%;height:100%;height:100dvh;position:relative;
+  padding:calc(env(safe-area-inset-top) + 2.7vmin) var(--edge)
+          calc(env(safe-area-inset-bottom) + 4.6vmin + var(--lift));
+}
+header{display:grid;grid-template-columns:var(--round) 1fr var(--round);align-items:start;margin:0 1.8vmin}
+.round{
+  width:var(--round);aspect-ratio:1;border-radius:50%;border:3px solid white;
+  background:linear-gradient(160deg,white 36%,#e9f9ff);
+  box-shadow:0 .58vmin #a5dbef,0 .88vmin #4daacc,0 1.4vmin 1.1vmin #2e75aa36
+}
+.round svg{width:68%}
+#restart svg{width:62%}
+#hint[aria-pressed=true]{background:#fff1ae;box-shadow:0 .65vmin #efad2d,0 0 3vmin #fff8aa}
+.heading{display:grid;justify-items:center;gap:1.5vmin}
+h1{margin:0;width:42vmin;filter:drop-shadow(0 .52vmin 0 #3688c16b)}
+#progress{display:flex;align-items:center;gap:1.15vmin}
+#progress svg{width:3.65vmin;color:#73c1e8;filter:drop-shadow(0 .3vmin 0 #378abc53)}
+#progress .now{color:#ffcf36;transform:scale(1.15)}
+#progress .done{color:#ffb528;animation:pop .48s}
+#play{position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;margin:2.9vmin 0 4.5vmin}
+.balloon{position:absolute;pointer-events:none}
+.balloon.cat{width:min(22vmin,var(--margin) * .88);left:calc(var(--margin)*.5 - var(--edge));top:44%;transform:translate(-50%,-50%)}
+.balloon.little{width:min(13vmin,var(--margin) * .55);right:calc(var(--margin)*.48 - var(--edge));top:51%;transform:translate(50%,-50%)}
+.balloon svg{animation:float 6s ease-in-out infinite;filter:drop-shadow(0 .6vmin .3vmin #287f9b22)}
+.little svg{animation-delay:-3.5s;animation-duration:7s}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 6s infinite}
+#frame{
+  position:relative;padding:calc(.072 * var(--s));border-radius:calc(.198 * var(--s));
+  background:#fffefa;box-shadow:0 .83vmin 0 #b4e3ec,0 1.28vmin 0 #68b5ce,
+    0 2.4vmin 2.4vmin -.2vmin #3285ae59;
+}
+#board{
+  display:grid;grid-template-columns:repeat(var(--w),var(--s));grid-auto-rows:var(--s);
+  gap:calc(.024 * var(--s));padding:calc(.024 * var(--s));
+  border-radius:calc(.13 * var(--s));background:#52799b;
+}
+.cell{
+  width:var(--s);height:var(--s);position:relative;border-radius:calc(.104 * var(--s));
+  min-width:0;min-height:0;transition:background-color .14s,box-shadow .14s;
+}
+.black{background:#2b405e;overflow:hidden}
+.black svg{height:100%}
+.black .half{fill:#2f4869}
+.black .divider{stroke:#94b4cf;stroke-width:1.85}
+.clue{fill:#fffcf0;color:#a8d9ed}
+.clue.active{fill:#ffe372;color:#ffdb50}
+.clue circle{transform-box:fill-box;transform-origin:center;transition:transform .15s}
+.clue.active circle{transform:scale(1.12)}
+.black .lit{fill:#24678a}
+.white{background-color:white;box-shadow:inset 0 calc(.026 * var(--s)) #e5eef6}
+.white.empty::before{
+  content:"";position:absolute;inset:10%;border:calc(var(--s)*.02) dashed #c3ddec;
+  border-radius:13%;
+}
+.white.given{background-color:#edf7ff}
+.lock{position:absolute;top:7%;left:7%;width:16%;color:#789fbc}
+.white.linked{background-color:#c6f8fa;box-shadow:inset 0 0 0 calc(var(--s)*.034) #37dce5}
+.white.linked.empty::before{border-color:#82d9e5}
+.white.selected,.white:active{
+  background-color:#fff2ad;box-shadow:inset 0 0 0 calc(var(--s)*.047) #ffb429,
+  inset 0 0 calc(var(--s)*.12) #ffe47a,0 0 calc(var(--s)*.06) #ffec77;
+}
+.white.selected.empty::before{border-color:#f7c556}
+.white:focus-visible{outline-offset:calc(var(--s)*-.055);outline-color:#1689c2}
+.pips{width:100%;height:100%;fill:currentColor;filter:drop-shadow(0 .22vmin 0 #17365d1c)}
+.white .pips{width:94%;height:94%}
+.placed .pips{animation:pop .24s}
+#frame.retry{animation:nudge .36s ease-in-out}
+.retry .review{animation:review 1.1s ease-out}
+#frame.win{animation:win 1s}
+.win .white{background-color:#caffdf;box-shadow:inset 0 0 0 calc(var(--s)*.036) #53dfb0}
+.win .pips{animation:pop .48s var(--wait)}
+.win .clue{fill:#ffdf62;color:#ffdf62}
+#controls,#palette{display:flex;justify-content:center;align-items:center;gap:var(--gap)}
+#controls{gap:calc(.33 * var(--tile))}
+.tile{
+  width:var(--tile);height:var(--tile);border-radius:24%;
+  background:linear-gradient(#fff 48%,#effaff);
+  border:calc(.036 * var(--tile)) solid white;
+  box-shadow:0 var(--lift) 0 #b4deef,0 calc(var(--lift)*1.42) 0 #589ebabe,
+    0 calc(var(--lift)*2) calc(var(--lift)*1.5) #16797a45;
+}
+.tile .pips{width:96%;height:96%}
+#check{
+  width:calc(var(--tile)*1.13);aspect-ratio:1;border-radius:50%;
+  background:linear-gradient(155deg,#ffdd5e 9%,#ffac19 74%);border:calc(var(--tile)*.052) solid white;
+  box-shadow:0 var(--lift) #ec8d27,0 calc(var(--lift)*1.44) #bb772e,
+    0 calc(var(--lift)*2.1) calc(var(--lift)*1.6) #257c665c;
+}
+#check svg{width:79%;color:white;filter:drop-shadow(0 .47vmin 0 #e98b23);margin-top:-4%}
+#check.ready svg{animation:shine 1.2s infinite ease-in-out}
+.round:active,.tile:active,#check:active{transform:translateY(.5vmin) scale(.94)}
+.hand{position:absolute;width:54%;left:39%;top:39%;z-index:3;animation:tap 1.65s ease-in-out infinite;
+  filter:drop-shadow(0 .48vmin .2vmin #1e668c41)}
+.tile .hand,#check .hand{width:76%;left:38%;top:36%}
+#controls.suggest .tile{animation:offer .4s var(--wait)}
+#finish{
+  position:absolute;inset:0;background:linear-gradient(#94e0ffeb,#e9fff8e8);overflow:hidden;
+  display:grid;align-content:center;justify-items:center;gap:3.8vmin;animation:fade .34s;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)
+}
+#award{width:min(88vw,70vmin);filter:drop-shadow(0 1.2vmin 1.6vmin #107fb241);animation:pop .7s}
+#again{--round:clamp(62px,12vmin,140px)}
+#shower{position:absolute;inset:0;pointer-events:none}
+#shower svg{position:absolute;top:-14%;animation:fall var(--time) var(--delay) linear infinite}
+@keyframes float{0%,100%{transform:translateY(2.5%) rotate(-3deg)}50%{transform:translateY(-2.5%) rotate(2deg)}}
+@keyframes blink{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.07)}}
+@keyframes pop{0%{transform:scale(.65)}64%{transform:scale(1.08)}}
+@keyframes nudge{25%{transform:translateX(-.62vmin)}55%{transform:translateX(.52vmin)}80%{transform:translateX(-.22vmin)}}
+@keyframes review{10%,54%{background-color:#ffedb4;box-shadow:inset 0 0 0 calc(var(--s)*.035) #fbbd50}}
+@keyframes win{34%{transform:translateY(-.85vmin);box-shadow:0 1vmin #ffc347,0 0 5vmin #ffe667}}
+@keyframes shine{50%{transform:scale(1.15) rotate(9deg)}}
+@keyframes offer{50%{transform:translateY(-.7vmin)}}
+@keyframes tap{0%,50%,100%{transform:translate(5%,6%) rotate(-4deg)}26%{transform:translate(-5%,-6%) scale(.93)}}
+@keyframes fade{from{opacity:0}}
+@keyframes fall{to{transform:translate(6vw,123vh) rotate(415deg)}}
+@media (max-aspect-ratio:1/1) {
+  :root{--tile:min(15.4vw,11.7vh);--round:clamp(44px,9.6vmin,99px);--gap:calc(.148 * var(--tile))}
+  main{padding-top:calc(env(safe-area-inset-top) + 4vmin);padding-bottom:calc(env(safe-area-inset-bottom) + 6vmin + var(--lift))}
+  .heading{gap:2.2vmin}
+  h1{width:49vmin}
+  #progress svg{width:4.6vmin}
+  #progress{gap:1.8vmin}
+  #controls{display:grid;grid-template-columns:repeat(5,var(--tile));gap:calc(.2 * var(--tile)) var(--gap)}
+  #palette{display:contents}
+  #check{width:100%}
+  #play{margin:3.5vmin 0 5.3vmin}
+  .above .balloon.cat{width:min(17vw,var(--air) * .54);left:14%;top:calc(var(--air)*.46)}
+  .above .balloon.little{width:min(11vw,var(--air) * .4);right:12%;top:calc(var(--air)*.42)}
+  .compact .balloon.cat{width:10vw;left:18.5%;top:-10vw}
+  .compact .balloon.little{width:8vw;right:17%;top:-9vw}
+  .flock{top:29%;right:3%}
+  #valley{height:41%}
+  .bank{bottom:13%;width:32vw}
+}
+@media (max-aspect-ratio:7/10) {
+  :root{--tile:16.5vw;--round:max(44px,12vw)}
+  main{padding-block:calc(env(safe-area-inset-top) + 7vw) calc(env(safe-area-inset-bottom) + 11vw)}
+  h1{width:56vw}
+  #progress svg{width:5.7vw}
+  .above .balloon.cat{width:min(23vw,var(--air) * .54)}
+  .above .balloon.little{width:min(14vw,var(--air) * .4)}
+  .compact .balloon{display:none}
+  .bank{bottom:19%}
+  .cloud.a{top:23%;width:51%}
+  .cloud.b{width:43%;top:19%}
+}
+@media (orientation:landscape) and (max-height:540px){
+  :root{--tile:max(44px,min(8.05vw,11.5vmin))}
+  #play{margin:2vmin 0 4vmin}
+}
+@media (orientation:landscape) and (max-height:360px){
+  main{padding-block:1.4vmin calc(2.6vmin + var(--lift))}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .retry .review{background-color:#ffedb4}
+}
+</style>
+</head>
+<body>
+<svg id="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+  <path id="star" d="M50 8 63 35 93 39 71 60 76 90 50 76 24 90 29 60 7 39 37 35Z" stroke-width="8" stroke="currentColor" fill="currentColor"/>
+  <path id="spark" d="M0-14Q2-2 12 0Q2 2 0 14Q-2 2-12 0Q-2-2 0-14" fill="currentColor"/>
+  <path id="letters" d="M52 28 Q82 21 85 27 Q90 32 84 51 Q82 58 73 54 M69 11 Q65 36 54 54 M95 19 Q102 25 105 35
+      M122 36 C132 33 149 25 156 35 C164 47 149 55 137 56
+      M211 10 C205 15 194 23 185 29 Q178 34 186 39 Q202 49 212 58
+      M244 15 Q260 15 274 12 Q276 12 273 15 L241 42 C256 31 275 27 282 37 C291 51 271 60 255 57"/>
+  <g id="resetIcon" stroke="#2483be" stroke-width="10">
+    <path d="M22 32A34 34 0 1 1 17 62"/>
+    <path d="M18 12V36H42"/>
+  </g>
+  <g id="hand">
+    <path d="M37 8V1M20 17 13 10M54 17 61 10" stroke="#ffae24" stroke-width="6"/>
+    <path d="M38 91Q33 84 25 78L9 61C0 50 11 43 19 48L28 55V27C28 15 44 14 45 26V42C48 33 59 35 61 43C65 37 75 39 76 47C82 41 91 46 91 54L89 69Q88 80 79 93Z" fill="white" stroke="#266996" stroke-width="4"/>
+    <path d="M31 66 43 78 Q73 89 85 63 Q85 78 77 88L41 87Z" fill="#dbeff9"/>
+    <rect x="35" y="84" width="49" height="14" rx="6" stroke="#266996" stroke-width="4" fill="#63cce8"/>
+  </g>
+  <g id="cloud">
+    <path d="M20 85C-9 84-4 42 31 48C33 24 59 13 80 26C111-25 179 5 175 45C195 28 226 39 229 60C259 52 271 84 244 85Z" fill="currentColor"/>
+    <path d="M29 92h103m11 0h26" stroke="currentColor" stroke-width="5"/>
+  </g>
+  <g id="daisy">
+    <path d="M0 0Q-20-28 0-27Q19-27 0 0Q24-26 27-9Q32 9 0 0Q34 15 18 24Q3 34 0 0Q-2 35-18 24Q-34 13 0 0Q-36 8-27-10Q-21-26 0 0" fill="currentColor"/>
+    <circle r="9" fill="#ffbb37"/>
+  </g>
+  <g id="trees">
+    <path fill="#66c399" d="M11 209Q-6 47 63 47C114 47 126 170 100 205Z"/>
+    <path fill="#49b497" d="M62 63Q32 109 54 187L20 188Q5 69 62 63"/>
+    <path fill="#6bc898" d="M100 202Q85 104 148 102Q197 101 193 203"/>
+    <path d="M64 116v113m-20-86 20 20 22-28m64 19v73m1-47 17-14" stroke="#388f86" stroke-width="8"/>
+    <path fill="#62bc70" d="M-2 197C46 157 77 178 83 212C116 175 171 188 183 219C202 198 235 201 241 225Q288 208 314 262L-2 299Z"/>
+    <path fill="#85d46c" d="M-5 212Q35 174 70 219Q124 194 159 246Q220 208 270 272L-5 304Z"/>
+    <path stroke="#45b171" stroke-width="8" d="M92 242l-7-16m12 14 10-19m72 46 5-15"/>
+    <use href="#daisy" transform="translate(54 217) scale(.65) rotate(13)" color="#fff"/>
+    <use href="#daisy" transform="translate(131 241) scale(.46)" color="#fff6dc"/>
+    <use href="#daisy" transform="translate(204 228) scale(.36)" color="#ffeb93"/>
+  </g>
+  <linearGradient id="coral" x2=".2" y2="1">
+    <stop stop-color="#ff9575"/><stop offset=".6" stop-color="#ff725f"/><stop offset="1" stop-color="#e95154"/>
+  </linearGradient>
+  <linearGradient id="cream" x2=".1" y2="1">
+    <stop stop-color="#fffbe7"/><stop offset="1" stop-color="#ffcf86"/>
+  </linearGradient>
+  <linearGradient id="mint" x2=".4" y2="1">
+    <stop stop-color="#59decc"/><stop offset="1" stop-color="#1aafa9"/>
+  </linearGradient>
+  <g id="kitty" stroke="#855046" stroke-width="3.5">
+    <path d="M-44 6Q-47-36-41-40Q-37-44-17-25Q-1-30 17-25Q37-44 41-40Q46-36 44 6Q48 37 0 37Q-48 37-44 6" fill="#fff8e9"/>
+    <path fill="#ffba9e" stroke="none" d="M-37-15-37-32-24-22M37-15 37-32 24-22"/>
+    <path d="M-11-22-10-15M0-23V-14M11-22 10-15" stroke="#e79c57" stroke-width="5"/>
+    <g stroke="none">
+      <g class="eyes" fill="#613e38"><ellipse cx="-19" cy="1" rx="4" ry="5"/><ellipse cx="19" cy="1" rx="4" ry="5"/></g>
+      <g fill="#ffa69d"><ellipse cx="-29" cy="11" rx="7" ry="4.3"/><ellipse cx="29" cy="11" rx="7" ry="4.3"/></g>
+    </g>
+    <path d="M-8 9Q-4 15 0 8Q4 15 8 9M-1 6H1M-40 5-49 3M-40 12-48 14M40 5 49 3M40 12 48 14" stroke-width="2.8"/>
+  </g>
+  <g id="balloon">
+    <path d="M51 137 68 229M149 137 132 229" stroke="#995845" stroke-width="4"/>
+    <path d="M74 161C64 145 10 113 10 77C10-21 190-21 190 77C190 113 136 145 126 161Z" fill="url(#coral)" stroke="#df5650" stroke-width="3.6"/>
+    <path d="M76 160C65 135-4 28 86 6C38 43 86 119 92 160ZM124 160C135 135 204 28 114 6C162 43 114 119 108 160Z" fill="url(#cream)"/>
+    <path d="M18 96C47 135 154 135 182 96C167 129 140 141 126 160H74C61 141 33 128 18 96" fill="#c1434036"/>
+    <path d="M44 31Q34 39 30 52M27 65v2" stroke="#ffffffa3" stroke-width="9"/>
+    <path d="M18 95Q39 113 56 105Q79 122 100 113Q121 122 144 105Q161 113 182 95" stroke="#fff5cb" stroke-width="3"/>
+    <path d="M52 105 62 108 54 119M92 115 107 115 100 127M139 108 149 104 146 119" fill="#ffde65"/>
+    <rect x="71" y="153" width="58" height="13" rx="6.5" fill="#cb5941" stroke="#ac4d40" stroke-width="3"/>
+    <use href="#kitty" transform="translate(100 211)"/>
+    <path d="M50 233H150L144 273Q143 283 133 283H67Q57 283 56 273Z" fill="#f7b755" stroke="#a8643a" stroke-width="4"/>
+    <path d="M58 246H142M60 264H140M75 247V263M100 266V279M125 247V263" stroke="#e59741" stroke-width="6"/>
+    <rect x="45" y="228" width="110" height="15" rx="7" fill="#ffcf70" stroke="#a8643a" stroke-width="3.6"/>
+    <path d="M62 233C61 218 83 218 83 233C83 246 62 246 62 233M117 233C117 218 139 218 138 233C138 246 117 246 117 233" fill="#fff8e9" stroke="#855046" stroke-width="3.5"/>
+  </g>
+  <g id="little">
+    <path d="M36 84 41 122M64 84 59 122" stroke="#ab8153" stroke-width="2.8"/>
+    <path d="M36 91C26 76 3 64 3 41C3-11 97-11 97 41C97 64 74 76 64 91Z" fill="url(#mint)" stroke="#30b6b4" stroke-width="2.4"/>
+    <path d="M39 91C33 68 1 14 44 4C26 28 44 67 46 91ZM61 91C67 68 99 14 56 4C74 28 56 67 54 91Z" fill="#fff5cf"/>
+    <path d="M10 61Q50 76 90 61Q78 80 64 91H36Z" fill="#14769024"/>
+    <path d="M15 34Q17 23 25 19" stroke="#ffffff9c" stroke-width="5"/>
+    <rect x="34" y="87" width="32" height="8" rx="4" fill="#219a9c"/>
+    <path d="M34 115H66L63 134Q63 138 59 138H41Q37 138 37 134Z" fill="#f6b24d" stroke="#b47743" stroke-width="2.5"/>
+    <path d="M35 117H65" stroke="#ffce78" stroke-width="5"/>
+  </g>
+</defs>
+</svg>
+<div id="sky" aria-hidden="true">
+  <svg class="cloud a" viewBox="0 0 260 98"><use href="#cloud"/></svg>
+  <svg class="cloud b" viewBox="0 0 260 98"><use href="#cloud"/></svg>
+  <svg class="cloud c" viewBox="0 0 260 98"><use href="#cloud"/></svg>
+  <svg class="cloud d" viewBox="0 0 260 98"><use href="#cloud"/></svg>
+  <svg class="flock" viewBox="0 0 110 60" stroke="currentColor" stroke-width="5">
+    <path d="M5 37Q20 36 27 48Q33 32 48 28M59 13Q70 11 75 21Q81 10 93 10"/>
+  </svg>
+  <svg id="valley" viewBox="0 0 1200 300" preserveAspectRatio="none">
+    <path fill="#f5fffc" d="M0 70Q65 17 147 88Q232 69 255 118C299 74 354 59 410 110Q481 100 527 134C605 52 706 47 765 107Q843 64 894 96Q986 18 1081 89Q1146 32 1200 37V300H0"/>
+    <path fill="#9de0b3" d="M0 140Q160 43 397 143Q608 52 794 140Q1067 35 1200 118V300H0"/>
+    <path fill="#c4ea83" d="M0 145Q218 80 595 191Q1090 50 1200 141V300H0"/>
+    <path fill="#99db72" d="M0 183Q200 141 543 224Q970 104 1200 162V300H0"/>
+    <path fill="#7bce77" d="M0 195Q256 171 734 260Q1090 149 1200 186V300H0"/>
+  </svg>
+  <svg class="bank left" viewBox="0 0 320 300"><use href="#trees"/></svg>
+  <svg class="bank right" viewBox="0 0 320 300"><use href="#trees"/></svg>
+</div>
+<main>
+  <header>
+    <button class="round" id="restart" aria-label="このもんだいを やりなおす"><svg viewBox="0 0 100 100"><use href="#resetIcon"/></svg></button>
+    <div class="heading">
+      <h1 aria-label="かっくろ">
+        <svg viewBox="0 0 336 68" aria-hidden="true">
+          <g stroke="#fff" stroke-width="20"><use href="#letters"/></g>
+          <use href="#letters" stroke="#226291" stroke-width="10.5"/>
+          <g stroke="#fff" stroke-width="5" color="#ffca39">
+            <use href="#spark" transform="translate(19 28) scale(1.08)"/>
+            <use href="#spark" transform="translate(309 38) scale(1.1)"/>
+          </g>
+          <g color="#fff"><use href="#spark" transform="translate(33 52) scale(.5)"/><use href="#spark" transform="translate(324 16) scale(.5)"/></g>
+        </svg>
+      </h1>
+      <div id="progress" aria-hidden="true"></div>
+    </div>
+    <button id="hint" class="round" aria-label="ヒント" aria-pressed="false">
+      <svg viewBox="0 0 100 100" stroke-width="6">
+        <path d="M39 70Q39 65 30 56A28 28 0 1 1 70 56Q61 65 61 70Z" stroke="#dd8b29" fill="#ffdb51"/>
+        <path d="M50 67V50L41 41M50 50 59 41" stroke="white"/>
+        <path d="M39 78H61M44 89H56" stroke="#3578a6" stroke-width="7"/>
+        <path d="M6 42H11M89 42H94M16 12 21 17M79 17 84 12M10 68 16 64M84 64 90 68" stroke="#ffaf1e"/>
+      </svg>
+    </button>
+  </header>
+  <div id="play">
+    <div class="balloon cat" aria-hidden="true"><svg viewBox="0 0 200 288"><use href="#balloon"/></svg></div>
+    <div class="balloon little" aria-hidden="true"><svg viewBox="0 0 100 140"><use href="#little"/></svg></div>
+    <div id="frame"><div id="board"></div></div>
+  </div>
+  <div id="controls">
+    <div id="palette"></div>
+    <button id="check" aria-label="できた"><svg viewBox="0 0 100 100"><use href="#star"/></svg></button>
+  </div>
+</main>
+<div id="finish" hidden>
+  <div id="shower" aria-hidden="true"></div>
+  <svg id="award" viewBox="0 0 400 370" aria-hidden="true">
+    <g color="#ffd03f" stroke="white" stroke-width="18">
+      <path d="M200 24 256 123 369 143 290 229 305 341 200 293 95 341 110 229 31 143 144 123Z" fill="#ffb523" stroke-width="50"/>
+      <path d="M200 24 256 123 369 143 290 229 305 341 200 293 95 341 110 229 31 143 144 123Z" fill="currentColor" stroke="currentColor"/>
+    </g>
+    <use href="#kitty" transform="translate(200 188) scale(1.96)"/>
+    <g color="#fff"><use href="#spark" transform="translate(70 78) scale(1.7)"/><use href="#spark" transform="translate(335 89) scale(1.4)"/></g>
+    <g color="#fff8df"><use href="#daisy" transform="translate(89 290)"/><use href="#daisy" transform="translate(309 298) scale(.74)"/></g>
+  </svg>
+  <button class="round" id="again" aria-label="もういちど"><svg viewBox="0 0 100 100"><use href="#resetIcon"/></svg></button>
+</div>
+<script>
+'use strict';
+const PROBLEMS = [
+  {"w":3,"h":1,"blacks":{"0,0":{"r":5}},"givens":{"1,0":2},"solution":[[0,2,3]]},
+  {"w":3,"h":3,"blacks":{"0,0":{"d":3},"1,0":{},"2,0":{"d":4},"1,1":{},"1,2":{}},"givens":{"0,1":2,"2,1":1},"solution":[[0,0,0],[2,0,1],[1,0,3]]},
+  {"w":3,"h":3,"blacks":{"0,0":{},"1,0":{"d":3},"2,0":{},"0,1":{"r":4},"0,2":{},"2,2":{}},"givens":{},"solution":[[0,0,0],[0,1,3],[0,2,0]]},
+  {"w":4,"h":3,"blacks":{"0,0":{},"1,0":{"d":3},"2,0":{"d":6},"3,0":{"d":4},"0,1":{"r":6},"0,2":{"r":7}},"givens":{"3,1":3,"1,2":2},"solution":[[0,0,0,0],[0,1,2,3],[0,2,4,1]]},
+  {"w":4,"h":3,"blacks":{"0,0":{},"1,0":{"d":4},"2,0":{},"3,0":{"d":3},"0,1":{"r":7},"0,2":{},"2,2":{}},"givens":{},"solution":[[0,0,0,0],[0,1,4,2],[0,3,0,1]]},
+  {"w":4,"h":4,"blacks":{"0,0":{},"1,0":{},"2,0":{"d":12},"3,0":{"d":10},"0,1":{},"1,1":{"r":17,"d":4},"0,2":{"r":6},"0,3":{"r":3},"3,3":{}},"givens":{},"solution":[[0,0,0,0],[0,0,9,8],[0,3,1,2],[0,1,2,0]]}
+];
+
+const $ = sel => document.querySelector(sel);
+const play = $('#play'), frame = $('#frame'), board = $('#board');
+const palette = $('#palette'), check = $('#check'), hint = $('#hint');
+const colors = ['#ef5362','#f17b32','#e7a116','#68b636','#16aa82','#13aacc','#417ceb','#885cdc','#cf52aa'];
+const names = ['からっぽ','ひとつ','ふたつ','みっつ','よっつ','いつつ','むっつ','ななつ','やっつ','ここのつ'];
+let index, puzzle, grid, cells, runs, selected, answered, correct;
+const value = c => grid[c.y][c.x];
+const placed = () => cells.filter(value).length;
+const dot = (x,y,r) => '<circle cx="'+x+'" cy="'+y+'" r="'+r+'"/>';
+const svg = (content, cls='') => '<svg viewBox="0 0 100 100" class="'+cls+'" aria-hidden="true">'+content+'</svg>';
+
+// All tiles share the same geometry. Leave the unused part of row two empty.
+function pips(n) {
+  const step = n < 4 ? 25 : n === 4 ? 21 : 18;
+  const left = 50 - (Math.min(n,5)-1)*step/2;
+  let dots = '';
+  for (let i=0; i<n; i++) {
+    dots += dot(left + i%5*step, n<6 ? 50 : i<5 ? 38 : 62, step*.396);
+  }
+  return svg(dots,'pips');
+}
+for (let n=1; n<=9; n++) {
+  const button = document.createElement('button');
+  button.className = 'tile';
+  button.dataset.value = n;
+  button.setAttribute('aria-label',names[n]);
+  button.style.color = colors[n-1];
+  button.style.setProperty('--wait', (n-1)*35+'ms');
+  button.innerHTML = pips(n);
+  button.addEventListener('click',()=>put(n));
+  palette.append(button);
+}
+
+// Work in 100 × 100 local coordinates. Reserve space for the diagonal and arrow.
+function clue(n, axis) {
+  if (!n) return '';
+  const right = axis==='r', rows = Math.ceil(n/5);
+  const step = [0,14,12.5,11,9.9][rows];
+  const inset = [0,13,11.8,10.3,9.5][rows];
+  const x = right ? 100-inset-step*(Math.min(n,5)-1) : inset;
+  const y = right ? inset : 100-inset-step*(rows-1);
+  let dots = '';
+  for(let i=0; i<n; i++) {
+    dots += dot(x + i%5*step, y + Math.floor(i/5)*step, step*.39);
+  }
+  const a = [0,40,46,53,60][rows];
+  const arrow = right ? 'M71 '+a+'h17m-6-6 6 6-6 6' : 'M16 35v17m-6-6 6 6 6-6';
+  return '<g class="clue '+axis+'">'+dots+'<path d="'+arrow+'" fill="none" stroke="currentColor" stroke-width="4.3"/></g>';
+}
+function blackHTML(b) {
+  return svg('<path class="half r" d="M0 0H89Q100 0 100 11V100Z"/>'+
+    '<path class="half d" d="M0 0V89Q0 100 11 100H100Z"/>'+
+    '<path class="divider" d="M4 4L96 96"/>'+clue(b.r,'r')+clue(b.d,'d'));
+}
+function paint(c) {
+  const n = value(c), el = c.el;
+  el.classList.toggle('empty',!n);
+  el.classList.toggle('placed',!!n && !c.fixed);
+  el.innerHTML = n ? pips(n) : '';
+  el.style.color = colors[n-1] || '';
+  el.setAttribute('aria-label',(c.fixed ? 'かぎ ' : '')+names[n]);
+  if(c.fixed) {
+    el.insertAdjacentHTML('beforeend',svg('<path d="M29 46V34a21 21 0 0 1 42 0V46" stroke="currentColor" stroke-width="11"/><rect x="13" y="41" width="74" height="50" rx="12" fill="currentColor"/><path d="M50 62v10" stroke="white" stroke-width="10"/>','lock'));
+  }
+}
+function fit() {
+  const {width,height} = play.getBoundingClientRect();
+  const tall = matchMedia('(max-aspect-ratio:1/1)').matches;
+  const span = n => n*1.024 + .168;
+  const maxWidth = tall ? width*.96 : Math.min(width*.72,innerHeight*.94);
+  const size = Math.floor(Math.min(maxWidth/span(puzzle.w),height/span(puzzle.h))*10)/10;
+  const air = (height-size*span(puzzle.h))/2;
+  play.classList.toggle('above',tall && air>width*.13);
+  play.classList.toggle('compact',tall && air<=width*.13 && size*span(puzzle.w)>width*.69);
+  play.style.setProperty('--air',air+'px');
+  play.style.setProperty('--s',size+'px');
+  play.style.setProperty('--margin',(innerWidth-size*span(puzzle.w))/2+'px');
+}
+function progress() {
+  $('#progress').innerHTML = PROBLEMS.map((_,i)=>{
+    const status = i<index || (i===index && correct) ? 'done' : i===index ? 'now' : '';
+    return svg('<use href="#star" style="color:white" transform="translate(-8 -8) scale(1.16)"/><use href="#star" transform="translate(6 6) scale(.88)"/>',status);
+  }).join('');
+}
+function start(i) {
+  clearMarks();
+  index=i;
+  puzzle=PROBLEMS[i];
+  answered=correct=false;
+  selected=null;
+  const {w,h,blacks,givens} = puzzle;
+  grid=Array.from({length:h},()=>Array(w).fill(0));
+  cells=[];
+  runs=[];
+  board.replaceChildren();
+  board.style.setProperty('--w',w);
+  frame.className='';
+  const squares = new Map();
+  for(let y=0; y<h; y++) for(let x=0; x<w; x++) {
+    const key=x+','+y, b=blacks[key];
+    const el=document.createElement(b?'div':'button');
+    el.dataset.pos=key;
+    el.className=b?'cell black':'cell white';
+    board.append(el);
+    const c={x,y,el,fixed:key in givens};
+    squares.set(key,c);
+    if(b) {
+      el.innerHTML=blackHTML(b);
+      el.setAttribute('aria-hidden','true');
+      continue;
+    }
+    if(c.fixed) {
+      grid[y][x]=givens[key];
+      el.classList.add('given');
+    }
+    cells.push(c);
+    paint(c);
+    el.style.setProperty('--wait', (x+y)*47+'ms');
+    el.addEventListener('click',()=>choose(c));
+  }
+  for(const [key,clues] of Object.entries(blacks)) {
+    const origin=squares.get(key);
+    for(const [axis,sum] of Object.entries(clues)) {
+      const group=[];
+      const dx=axis==='r'?1:0, dy=axis==='d'?1:0;
+      for(let x=origin.x+dx,y=origin.y+dy; x<w && y<h; x+=dx,y+=dy) {
+        const k=x+','+y;
+        if(k in blacks) break;
+        group.push(squares.get(k));
+      }
+      runs.push({sum,group,clue:origin.el.querySelector('.clue.'+axis),half:origin.el.querySelector('.half.'+axis)});
+    }
+  }
+  select(null);
+  progress();
+  fit();
+  if(index===0) point(cells.find(c=>!c.fixed).el);
+}
+function select(cell) {
+  selected=cell;
+  const related=new Set();
+  for(const run of runs) {
+    const active=run.group.includes(cell);
+    run.clue.classList.toggle('active',active);
+    run.half.classList.toggle('lit',active);
+    if(active) for(const c of run.group) related.add(c);
+  }
+  for(const c of cells) {
+    c.el.classList.toggle('selected',c===cell);
+    c.el.classList.toggle('linked',c!==cell && related.has(c));
+    c.el.setAttribute('aria-pressed',c===cell?'true':'false');
+  }
+  check.classList.toggle('ready',placed()===cells.length);
+}
+function clearMarks() {
+  $('.hand')?.remove();
+  hint.setAttribute('aria-pressed','false');
+  frame.classList.remove('retry');
+  board.querySelectorAll('.review').forEach(el=>el.classList.remove('review'));
+  $('#controls').classList.remove('suggest');
+}
+function choose(c) {
+  if(correct) return;
+  clearMarks();
+  if(!c.fixed && value(c)) {
+    grid[c.y][c.x]=0;
+    answered=false;
+    paint(c);
+  }
+  select(c);
+  if(!c.fixed) $('#controls').classList.add('suggest');
+}
+function put(n) {
+  if(correct) return;
+  clearMarks();
+  if(!selected || selected.fixed) {
+    const next=cells.find(c=>!value(c));
+    point(next ? next.el : check);
+    return;
+  }
+  grid[selected.y][selected.x]=n;
+  answered=false;
+  paint(selected);
+  select(null);
+}
+function point(el) {
+  el.insertAdjacentHTML('beforeend',svg('<use href="#hand"/>','hand'));
+}
+hint.addEventListener('click',()=>{
+  if(correct) return;
+  const showing=hint.getAttribute('aria-pressed')==='true';
+  clearMarks();
+  if(showing) return;
+  hint.setAttribute('aria-pressed','true');
+  const expected=c=>puzzle.solution[c.y][c.x];
+  const wrong=cells.find(c=>value(c) && value(c)!==expected(c));
+  if(wrong) return point(wrong.el);
+  if(selected && !selected.fixed) return point(palette.children[expected(selected)-1]);
+  const next=cells.find(c=>!value(c));
+  point(next ? next.el : check);
+});
+
+// Check the actual rules, independently of the solution used for hints.
+check.addEventListener('click',()=>{
+  if(correct) return;
+  clearMarks();
+  select(null);
+  answered=true;
+  const bad=new Set(cells.filter(c=>!value(c)));
+  for(const {group,sum} of runs) {
+    const seq=group.map(value);
+    if(seq.includes(0)) continue;
+    if(new Set(seq).size!==seq.length || seq.reduce((a,b)=>a+b,0)!==sum) {
+      for(const c of group) if(!c.fixed) bad.add(c);
+    }
+  }
+  correct=bad.size===0;
+  if(!correct) {
+    void frame.offsetWidth;
+    frame.classList.add('retry');
+    for(const c of bad) c.el.classList.add('review');
+    return;
+  }
+  progress();
+  frame.classList.add('win');
+  setTimeout(()=>{
+    if(index+1<PROBLEMS.length) start(index+1);
+    else finish();
+  },1100);
+});
+function finish() {
+  $('main').inert=true;
+  $('#finish').hidden=false;
+  $('#shower').innerHTML=Array.from({length:30},(_,i)=>{
+    const style='left:'+(i*37%102-5)+'%;width:'+(3+i%5*.7)+'vmin;--time:'+(4+i%4)+'s;--delay:-'+(i*1.7%6)+'s;color:'+['#ffb523','#ff8875','#ffcf38','#fff'][i%4];
+    const shape=i%2?'<use href="#daisy" transform="translate(50 50) scale(1.75)"/>':'<use href="#star"/>';
+    return '<svg viewBox="0 0 100 100" style="'+style+'">'+shape+'</svg>';
+  }).join('');
+  $('#again').focus({preventScroll:true});
+}
+$('#again').addEventListener('click',()=>{
+  $('#finish').hidden=true;
+  $('#shower').replaceChildren();
+  $('main').inert=false;
+  start(0);
+});
+$('#restart').addEventListener('click',()=>{if(!correct) start(index)});
+start(0);
+new ResizeObserver(fit).observe(play);
+window.__MOCK__ = { id:'kakuro', problems: PROBLEMS, state: () => ({
+  answered, correct, index, placed:placed(), total:cells.length,
+  grid:grid.map(row=>row.slice()), selected:selected?[selected.x,selected.y]:null,
+  finished:!$('#finish').hidden
+}) };
+</script>
+</body>
+</html>
