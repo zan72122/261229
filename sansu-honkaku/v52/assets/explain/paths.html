@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#B9EFDA }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg id="stage" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs><clipPath id="iris"><circle id="opening" cx="663" cy="256" r="1100"/></clipPath></defs>
+  <g clip-path="url(#iris)">
+  <defs>
+    <g id="flower">
+      <path d="M-18-24C-19-49 18-51 19-24C45-31 54 5 28 11C43 34 12 54 0 31C-14 54-44 32-28 10C-55 3-43-31-18-24Z"/>
+      <circle fill="#FFD04C" r="13"/>
+    </g>
+    <path id="cloud" d="M0 0C-29 0-29-30-5-33Q6-65 40-52C67-103 137-75 133-28C166-40 177 0 156 0Z"/>
+    <g id="halfWing">
+      <path d="M0-6C9-39 43-50 41-23Q39-6 20 0C50 9 20 44 7 19Q2 12 0-6"/>
+      <ellipse fill="#FFECA3" cx="26" cy="-19" rx="7.2" ry="9.4" transform="rotate(33 26 -19)"/>
+      <circle fill="#FFFDCA" cx="17" cy="12" r="5"/>
+    </g>
+    <g id="stem">
+      <path fill="#14664B" d="M-8 0H8V117H-8ZM-4 89Q-59 89-65 41Q-19 31-4 89M5 75Q11 22 61 27Q58 65 5 75"/>
+    </g>
+    <path id="fern" d="M-63 0Q-99-73-39-41C-55-109 12-119 10-46C54-99 84-44 51-22Q107-42 80 0"/>
+    <path id="road0" d="M261 301C321 301 322 276 344 227C405 105 534 115 602 213C648 262 685 277 747 272Q807 268 855 221"/>
+    <path id="road1" d="M261 315C327 315 331 350 396 350C491 350 519 245 596 231C640 275 681 294 748 288Q813 284 867 233"/>
+    <path id="road2" d="M261 329C322 329 332 367 393 367C430 483 687 491 753 304Q821 300 876 246"/>
+  </defs>
+  <rect width="960" height="540" fill="#B9EFDA"/>
+  <g fill="#F6FFE0" id="clouds">
+    <use href="#cloud" transform="translate(201 89) scale(.9)"/>
+    <use href="#cloud" transform="translate(523 66) scale(.61)"/>
+  </g>
+  <path fill="#85D774" d="M0 170C241 7 320 143 572 112S813 64 960 147V540H0Z"/>
+  <path fill="#3DB775" d="M0 174Q100 90 156 167Q208 115 240 152Q296 123 364 174L535 161Q671 103 727 138Q856 96 960 145V305H0Z"/>
+  <g transform="translate(788 101)">
+    <path fill="#12674A" d="M-31 99Q-12 47-18-34H23Q12 33 35 99M-11 36Q-69 24-78-19L-62-21Q-47 11-10 15M9 48Q65 39 76-11L59-16Q51 17 16 24"/>
+    <path fill="#18866A" d="M-111-38C-123-83-58-116-30-91Q42-122 83-74C163-73 130 25 72-7Q45 14 1-2Q-29 14-52-3C-85 25-143-3-111-38"/>
+    <path fill="#41B665" d="M-117-51Q-103-94-71-89C-68-124-9-130 13-104Q79-139 86-83C149-92 160-5 95-31Q66-11 34-34Q12-7-20-30C-66-7-129-6-117-51"/>
+  </g>
+  <path fill="#98E081" d="M0 196Q144 129 340 164C474 189 640 138 757 170T960 169V540H0Z"/>
+  <path fill="#C0ED8D" d="M0 402C231 296 423 403 560 372S810 326 960 371V540H0Z"/>
+  <g fill="none" stroke="#FFF3C8" stroke-width="41" stroke-linecap="round">
+    <use href="#road0"/><use href="#road1"/><use href="#road2"/>
+  </g>
+  <!-- 道に囲まれた花壇と、すいれんの池 -->
+  <path fill="#43B468" d="M370 274Q344 230 395 230Q426 179 470 214Q526 198 531 231Q481 303 419 303Q385 303 370 274"/>
+  <g fill="#FFFEDC">
+    <use href="#flower" transform="translate(398 249) scale(.58)"/>
+    <use href="#flower" transform="translate(449 217) scale(.72)"/>
+    <use href="#flower" transform="translate(484 248) scale(.45)"/>
+  </g>
+  <path fill="#42C9D5" d="M463 375C453 353 507 342 537 318C582 281 637 326 678 333C731 348 654 421 555 410Q476 398 463 375"/>
+  <path fill="#1D9674" d="M607 369L646 361C652 332 553 332 562 366C566 388 627 393 644 373ZM538 376L557 382C551 403 494 385 516 368Q545 354 558 370Z"/>
+  <path fill="#FFC1CA" d="M603 364Q573 364 567 338Q582 337 591 344Q590 330 603 321Q616 330 615 344Q624 337 639 338Q633 364 603 364"/>
+  <g fill="none" stroke-width="9" stroke-linecap="round">
+    <use id="trail0" href="#road0" stroke="#EE4366"/>
+    <use id="trail1" href="#road1" stroke="#3072D8"/>
+    <use id="trail2" href="#road2" stroke="#9F49C9"/>
+  </g>
+  <use href="#fern" fill="#41B665" transform="translate(80 475) scale(1.6)"/>
+  
+  <g id="princess">
+    <g id="hair">
+      <path fill="#743337" d="M-69 90C-69 56-37 35 0 35S69 53 69 92V122C69 134 76 138 76 143C76 153 62 162 48 161Q38 174 22 170H-22Q-38 174-48 161C-62 162-76 153-76 143C-76 138-69 134-69 122Z"/>
+      <path fill="#A34B31" d="M-47 152C-69 161-78 140-77 137C-66 137-70 107-70 89L-48 72Q-39 121-47 152M47 152C69 161 78 140 77 137C66 137 70 107 70 89L48 72Q39 121 47 152"/>
+    </g>
+    <path fill="#FFE8CD" d="M-33 233H-5V261H-33ZM5 233H33V261H5Z"/>
+    <path fill="#3643A5" d="M-5 253V265Q-5 270-11 270H-37Q-47 270-46 262C-45 255-38 252-33 252Q-21 258-5 253ZM5 253V265Q5 270 11 270H37Q47 270 46 262C45 255 38 252 33 252Q21 258 5 253Z"/>
+    <path fill="#4C91F3" d="M-30 144Q-22 138 0 138T30 144L25 178C47 189 64 215 67 233Q69 239 61 241C31 250-31 250-61 241Q-69 239-67 233C-64 215-47 189-25 178Z"/>
+    <path fill="#FFF8DF" d="M-24 139Q-24 164-8 161Q-2 160 0 152Q2 160 8 161Q24 164 24 139Z"/>
+    <circle cy="155" r="5.8" fill="#FFCA39"/>
+    <g id="head">
+      <g fill="#FFBD80">
+        <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+        <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+      </g>
+      <path fill="#FFD798" d="M0 43C-37 43-54 65-54 100C-54 128-32 146 0 146S54 128 54 100C54 65 37 43 0 43"/>
+      <g id="face" fill="#291A28">
+        <g id="eyes">
+          <ellipse cx="-24" rx="7" ry="11"/>
+          <ellipse cx="24" rx="7" ry="11"/>
+        </g>
+        <path id="mouth" fill="#702D34"/>
+      </g>
+      <path fill="#A34B31" d="M-69.7 100C-73 55-45 24 0 24C42 24 73 53 69.7 100Q64 90 54 92C48 76 31 75 20 50C4 68-22 72-45 74Q-51 81-54 92Q-64 90-69.7 100"/>
+      <path fill="#B75730" d="M-70 90C-70 51-43 24-4 24Q20 23 29 32C17 53-5 65-41 68Q-61 69-70 90"/>
+      <g fill="#FFCE34">
+        <path d="M-34 14L-16.5 22Q-14 23-12.5 20L0 4L12.5 20Q14 23 16.5 22L34 14L28 39Q0 32-28 39Z"/>
+        <circle cy="5" r="5"/><circle cx="-33.5" cy="14.5" r="4.7"/><circle cx="33.5" cy="14.5" r="4.7"/>
+      </g>
+      <path fill="#3643A5" d="M0 15Q6 19 6 23.5Q6 27 0 31Q-6 27-6 23.5Q-6 19 0 15"/>
+    </g>
+    <g>
+      <path id="leftArm" fill="#FFCB89"/>
+      <g id="leftSleeve" fill="#4C91F3">
+        <path d="M-14-6C-17 7-15 21 0 22C15 21 17 7 14-6Q0-15-14-6Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="leftHand" fill="#FFCB89">
+        <ellipse rx="10" ry="11"/>
+        <circle cx="8" cy="-2" r="4.6"/>
+      </g>
+    </g>
+    <g>
+      <path id="rightArm" fill="#FFCB89"/>
+      <g id="rightSleeve" fill="#4C91F3">
+        <path d="M-14-6C-17 7-15 21 0 22C15 21 17 7 14-6Q0-15-14-6Z"/>
+        <circle r="15"/>
+      </g>
+      <g id="rightHand" fill="#FFCB89">
+        <ellipse rx="10" ry="11"/>
+        <circle cx="8" cy="-2" r="4.6"/>
+      </g>
+    </g>
+  </g>
+  <g id="start">
+    <use href="#stem" transform="scale(.9 1.17)"/>
+    <use href="#flower" transform="scale(1.21)" fill="#FFFCF1"/>
+  </g>
+  <g id="end">
+    <use href="#stem" transform="scale(1.33 1.44)"/>
+    <use href="#flower" transform="scale(1.85)" fill="#FFF8EB"/>
+    <circle r="34" fill="#FFB532"/>
+  </g>
+  <path fill="#77CF77" d="M0 489Q160 462 316 492T658 484Q853 460 960 396V540H0Z"/>
+  <use href="#fern" fill="#20865B" transform="translate(57 549) rotate(20) scale(1.43)"/>
+  <use href="#fern" fill="#40AF68" transform="translate(842 548) rotate(-12) scale(1.72)"/>
+  <use href="#fern" fill="#1E9263" transform="translate(954 533) scale(1.54)"/>
+  <use href="#flower" fill="#FF7386" transform="translate(790 496) scale(.89)"/>
+  <use href="#flower" fill="#FFFEDF" transform="translate(890 449) scale(1.11)"/>
+  <g id="butterfly0">
+    <g id="wings0" fill="#EE4366">
+      <use href="#halfWing"/><use href="#halfWing" transform="scale(-1 1)"/>
+    </g>
+    <path fill="#503045" d="M-2-9Q-3-20-13-25Q-17-30-10-29Q0-22 0-9Q0-22 10-29Q17-30 13-25Q3-20 2-9"/>
+    <ellipse fill="#503045" rx="5" ry="19"/>
+    <circle fill="#503045" cy="-10" r="7"/>
+  </g>
+  <g id="butterfly1">
+    <g id="wings1" fill="#3072D8">
+      <use href="#halfWing"/><use href="#halfWing" transform="scale(-1 1)"/>
+    </g>
+    <path fill="#503045" d="M-2-9Q-3-20-13-25Q-17-30-10-29Q0-22 0-9Q0-22 10-29Q17-30 13-25Q3-20 2-9"/>
+    <ellipse fill="#503045" rx="5" ry="19"/>
+    <circle fill="#503045" cy="-10" r="7"/>
+  </g>
+  <g id="butterfly2">
+    <g id="wings2" fill="#9F49C9">
+      <use href="#halfWing"/><use href="#halfWing" transform="scale(-1 1)"/>
+    </g>
+    <path fill="#503045" d="M-2-9Q-3-20-13-25Q-17-30-10-29Q0-22 0-9Q0-22 10-29Q17-30 13-25Q3-20 2-9"/>
+    <ellipse fill="#503045" rx="5" ry="19"/>
+    <circle fill="#503045" cy="-10" r="7"/>
+  </g>
+
+  </g>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const duration = 16.9;
+
+  const $ = id => document.getElementById(id);
+  const attr = (id, key, val) => $(id).setAttribute(key,val);
+  function move(id,x,y,angle=0,s=1,sy=s) {
+    attr(id,'transform',`translate(${x} ${y}) rotate(${angle}) scale(${s} ${sy})`);
+  }
+  const show = (id,on) => attr(id,'display',on?'inline':'none');
+  const pi = Math.PI;
+  const mix = (a,b,p) => a+(b-a)*p;
+  const unit = (t,a,b) => Math.min(1,Math.max(0,(t-a)/(b-a)));
+  function ease(t,a,b) {
+    const u = unit(t,a,b);
+    return u*u*(3-2*u);
+  }
+  const hold = (t,a,b,c,d) => ease(t,a,b)-ease(t,c,d);
+  const arch = u => 4*u*(1-u);
+  const beat = (t,a,b) => arch(ease(t,a,b));
+  function track(t,...frames) {
+    for (let i=2;i<frames.length;i+=2) {
+      if (t<=frames[i]) return mix(frames[i-1],frames[i+1],ease(t,frames[i-2],frames[i]));
+    }
+    return frames.at(-1);
+  }
+
+  // 肩から手の位置に合わせて、袖の向きとひじの曲がり方を変える。
+  function arm(side,x,y) {
+    const id=side<0?'left':'right', ax=side*36, ay=157;
+    const a=Math.atan2(ax-x,y-ay)*180/pi;
+    const len=Math.hypot(x-ax,y-ay)||1;
+    const dx=8.6*(y-ay)/len, dy=8.6*(ax-x)/len;
+    const ex=(x+ax)/2+side*Math.max(0,50-len)*.4;
+    const ey=(y+ay)/2+Math.min(10,len*.17);
+    attr(id+'Arm','d',`M${ax+dx} ${ay+dy}Q${ex+dx} ${ey+dy} ${x+dx} ${y+dy}
+      L${x-dx} ${y-dy}Q${ex-dx} ${ey-dy} ${ax-dx} ${ay-dy}Z`);
+    move(id+'Sleeve',ax,ay,a);
+    move(id+'Hand',x,y,a,side,1);
+  }
+  function pose(t,{x,y,s,tilt=0,look=7,down=0,smile=.5,nod=0,jump=0,
+                   left=[-66,190],right=[66,190],blinks=[]}) {
+    const breath=1.4*Math.sin(3*t);
+    move('princess',x,y-jump,0,s);
+    const swivel=`translate(0 ${breath+nod*5}) rotate(${tilt} 0 141)`;
+    attr('hair','transform',swivel);
+    attr('head','transform',swivel);
+    move('face',look,down+nod*2);
+    const shut=Math.max(0,...blinks.map(b=>hold(t,b-.1,b-.025,b+.025,b+.115)));
+    move('eyes',0,100,0,1,(1-.91*shut)*(1.08-.18*smile));
+    const w=8+7*smile, y0=123-2*smile, depth=1+12*smile;
+    attr('mouth','d',`M${-w} ${y0}q${w} ${depth} ${2*w} 0a1.8 1.8 0 0 1 2.6 2.5
+      Q0 ${y0+depth+5} ${-w-2.6} ${y0+2.5}a1.8 1.8 0 0 1 2.6-2.5Z`);
+    arm(-1,...left);
+    arm(1,...right);
+  }
+
+
+  const paths=[0,1,2].map(i=>$('road'+i));
+  const length=paths.map(p=>p.getTotalLength());
+  // 同じ道を進む区間にもそれぞれの色を残す。
+  const corner=(i,x)=>{
+    let a=0,b=length[i];
+    for(let k=0;k<18;k++){
+      const m=(a+b)/2;
+      if(paths[i].getPointAtLength(m).x<x) a=m;
+      else b=m;
+    }
+    return b;
+  };
+  const first=[corner(0,597),corner(1,593)];
+  const second=[corner(0,718),corner(1,740),corner(2,762)];
+  const from=[[258,253],[302,319],[254,380]];
+  const finish=[[797,183],[886,178],[838,278]];
+  function draw(t) {
+    const delight=ease(t,11.05,12);
+    const follow=hold(t,3.3,4.5,6,7.3);
+    const join=hold(t,7.85,9.25,12.7,14.5);
+    const reach=hold(t,.4,1,2.1,2.9);
+    move('clouds',t*2,0);
+    move('start',257+2*Math.sin(2*t),315,3*Math.sin(2*t));
+    move('end',867,239-7*beat(t,14,15),-4*Math.sin(2*t));
+    pose(t,{x:125,y:90,s:1.4,look:7+4*join,down:track(t,0,5,2.8,-5,4,0,5,4,6.1,0,8.7,6,10.9,2,14.4,-2),
+      tilt:track(t,0,3,2.1,-8,3.7,-3,5.2,7,6.3,-4,8.8,8,10.74,1,12,-5,14,4,15.2,0),
+      right:[64+12*follow-6*reach+6*join,188-44*follow-31*reach-53*join-20*delight],
+      left:[-65-7*delight,189-42*delight],smile:.46+.3*follow+.54*delight,
+      jump:22*beat(t,11.26,11.85)+12*beat(t,14.36,14.93),nod:beat(t,6.3,6.84)+beat(t,15.13,15.67),
+      blinks:[.65,3.76,6.57,9.48,12.18,15.37]});
+
+    for(let i=0;i<3;i++) {
+      const start=[1.1,2.85,6.8][i];
+      const arrive=[4.85,6.15,10.79][i];
+      const launch=ease(t,start,start+.63);
+      const one=ease(t,start+.43,arrive);
+      const two=ease(t,8.3,10.8);
+      const three=ease(t,12.22+.11*i,14.35+.11*i);
+      const land=ease(t,13.39+.11*i,14.52+.11*i);
+      // 最初の曲がり角では二色を待ち合わせ、次の角へそろって進む。
+      const d=(i<2?one*first[i]+two*(second[i]-first[i]):one*second[i])+three*(length[i]-second[i]);
+      const pt=paths[i].getPointAtLength(d);
+      attr('trail'+i,'stroke-dasharray',d+' '+(length[i]+2));
+      show('trail'+i,d>.01);
+      const fly=launch*(1-land);
+      const x=mix(mix(from[i][0],pt.x,launch),finish[i][0],land);
+      const y=mix(mix(from[i][1],pt.y,launch),finish[i][1],land)
+        +[ -1,0,1 ][i]*fly*(36+18*hold(t,8,10.8,13.6,14.4))+Math.sin(4*t+2*i)*(5-2*fly);
+      const angle=12*Math.sin(2.6*t+i)+27*fly+[-9,11,-8][i];
+      const s=.83+.07*fly+.12*beat(t,10.88+i*.23,11.49+i*.23);
+      move('butterfly'+i,x,y,angle,s);
+      move('wings'+i,0,0,0,.76+(.14+.15*fly)*Math.cos(10*t+i*2),1);
+    }
+  }
+
+  let start;
+  function loop(now) {
+    if (start===undefined) start=now;
+    const t=((now-start)/1000)%duration;
+    // 結びの表情を残してから丸く閉じ、次の周回を開く。
+    const r=1-ease(t,duration-.96,duration-.42)+ease(t,duration-.42,duration);
+    attr('opening','r',1010*r);
+    draw(t<duration-.42?t:0);
+    requestAnimationFrame(loop);
+  }
+  draw(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
