@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>りょうの ほぞん</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+:root{--ink:#205675;--gold:#f6aa28;--pad:clamp(8px,2.5vmin,28px);--tile:#fff;--edge:#78c4dc;--shadow:#529ab6;--unit:min(1vw,1vh)}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:#c3f1ff;color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro",ui-rounded,"Hiragino Sans","Noto Sans CJK JP",sans-serif;font-weight:900;user-select:none;-webkit-user-select:none;isolation:isolate}
+svg{display:block;stroke-linejoin:round;stroke-linecap:round;overflow:visible}
+.landscape{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;overflow:hidden}
+a,button{font:inherit;color:inherit;touch-action:manipulation;text-decoration:none;cursor:pointer;padding:0;border:0;background:transparent;-webkit-appearance:none;appearance:none}
+a:focus-visible,button:focus-visible{outline:5px solid #2255aa;outline-offset:4px}
+button:disabled{cursor:default}
+a svg,button svg{pointer-events:none}
+[hidden]{display:none!important}
+#app{width:100%;height:100%;padding:max(env(safe-area-inset-top),1.5vmin) max(env(safe-area-inset-right),var(--pad)) max(env(safe-area-inset-bottom),3vmin) max(env(safe-area-inset-left),var(--pad));display:grid;grid-template-rows:auto minmax(0,1fr);gap:1.5vmin}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:clamp(56px,10vmin,106px);width:min(100%,1440px);margin:auto}
+h1{font-size:clamp(20px,3.6vmin,43px);line-height:1.32;letter-spacing:.05em;margin:0;text-align:center;font-weight:900;paint-order:stroke fill;-webkit-text-stroke:.11em white;text-shadow:0 .08em .02em #ffffff}
+#progress{display:flex;align-items:center;justify-content:center;gap:clamp(7px,1.25vmin,15px);margin-top:1vmin;min-height:14px}
+#progress i{width:clamp(10px,1.65vmin,20px);aspect-ratio:1;border-radius:100%;background:#fff9;box-shadow:inset 0 1px 2px #468ca243,0 0 0 1.5px #69b4cc}
+#progress .past{background:#25b88f;box-shadow:0 0 0 2px white}
+#progress .now{background:#ffc332;box-shadow:inset 0 -2px 0 #f5a032,0 0 0 2px white,0 2px 3px #679dad;transform:scale(1.26)}
+.tile,.round{border:clamp(2px,.42vmin,5px) solid var(--edge);background:var(--tile);box-shadow:inset 0 .52vmin 0 #ffffffa6,0 .61vmin 0 var(--shadow),0 1.1vmin 1.4vmin #2e6b8524;transition:transform .16s,box-shadow .2s,background .2s}
+.round{display:grid;place-items:center;width:clamp(47px,8.25vmin,91px);aspect-ratio:1;border-radius:50%;color:#2383a6;--edge:#66b6d4;--shadow:#4597b5}
+.round svg{width:75%;height:75%}
+header .round:last-child{justify-self:end}
+a:active,button:not(:disabled):active{transform:translateY(.38vmin) scale(.97);filter:saturate(1.15)}
+@media(hover:hover){a:hover,button:enabled:hover{filter:brightness(1.025) saturate(1.08)}}
+main{min-height:0;min-width:0;display:flex;align-items:center;justify-content:center;position:relative}
+#puzzle{width:100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative}
+.arrive{animation:arrive .33s ease-out}
+@keyframes arrive{from{opacity:.25;transform:translateY(12px)}}
+.choices{display:flex;justify-content:center;align-items:stretch;gap:2.8vmin;width:min(94vw,98vmin);height:clamp(76px,17vmin,198px);flex-shrink:0}
+.choice{display:flex;align-items:center;justify-content:center;border-radius:clamp(17px,3.5vmin,42px);flex:1;min-width:0;--edge:#68b7d4;--shadow:#4697b9;--tile:linear-gradient(white,#f3fbff)}
+.choice:disabled{background:#eff7fa;box-shadow:0 .35vmin 0 #5c9cb4}
+.choice:disabled>svg{opacity:.47}
+.choice>svg{width:90%;height:82%}
+.right{--edge:#1fb877!important;--shadow:#16955f!important;--tile:#d9ffb2!important;animation:bump .55s ease both}
+.wrong{animation:shake .38s ease}
+@keyframes shake{20%,64%{transform:translateX(-5px)}42%,82%{transform:translateX(5px)}}
+@keyframes bump{0%,100%{transform:scale(1)}38%{transform:scale(1.09)}70%{transform:scale(.98)}}
+@keyframes pulse{50%{opacity:.42}}
+@keyframes float{50%{transform:translateY(-.75vmin)}}
+#finish{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5vmin;background:radial-gradient(circle,#fffde3 0%,#dbfff5 48%,#9ae6f4 100%);animation:arrive .35s both;z-index:5;overflow:hidden}
+#finish .award{width:min(79vw,78vmin);animation:float 3.2s ease-in-out infinite}
+#finish nav{display:flex;gap:7vmin}
+#finish .round{width:clamp(68px,13vmin,140px)}
+#restart{--tile:#ffdf5b;--edge:#e79a31;--shadow:#c67c26;color:#995722}
+.burst{position:absolute;width:clamp(20px,5vmin,72px);height:auto;animation:petal 2.9s ease-in-out infinite;pointer-events:none}
+@keyframes petal{50%{transform:translateY(-2vmin) rotate(30deg) scale(.76)}}
+@media (max-width:500px){#app{gap:2.6vmin}h1{font-size:clamp(15px,4.9vw,23px)}}
+@media(max-height:500px){header{min-height:42px}.round{width:43px}h1{font-size:17px}#progress{margin-top:2px}.choices{height:18vmin}}
+@media(prefers-reduced-motion:reduce){.arrive,.burst,.award{animation:none!important}}
+@media(orientation:portrait){
+ .landscape use{transform-box:fill-box;transform-origin:center 90%;transform:scaleY(.56)}
+ .landscape use[href="#cloud"]{transform-origin:center 32%}
+ .landscape use[href="#flower"]{transform-origin:center 62%}
+}
+
+#puzzle{flex-direction:column;gap:2vmin}
+#scene{width:min(97vw,118vmin);height:100%;min-height:0;flex:1 1 auto;overflow:hidden}
+#puzzle .choices{margin-bottom:2.5vmin;height:19vmin}
+#puzzle .choice svg{height:87%}
+@media (orientation:portrait){#puzzle{gap:6vmin}#scene{flex:0 1 auto;height:60vmin}#puzzle .choices{height:22vmin}}
+
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><linearGradient id="gold" x2="0" y2="1"><stop offset="0.00" stop-color="#fff792"/><stop offset="0.50" stop-color="#ffda45"/><stop offset="1.00" stop-color="#ffac24"/></linearGradient><linearGradient id="roof" x2="0" y2="1"><stop offset="0.00" stop-color="#ff9172"/><stop offset="1.00" stop-color="#fa5146"/></linearGradient><linearGradient id="leaves" x2="0" y2="1"><stop offset="0.00" stop-color="#c0ec5b"/><stop offset="0.50" stop-color="#6aca58"/><stop offset="1.00" stop-color="#32ae65"/></linearGradient><linearGradient id="wood" x2="0" y2="1"><stop offset="0.00" stop-color="#ffe099"/><stop offset="1.00" stop-color="#ffaa42"/></linearGradient><linearGradient id="white" x2="0" y2="1"><stop offset="0.00" stop-color="#ffffff"/><stop offset="1.00" stop-color="#e4f7ff"/></linearGradient><linearGradient id="field" x2="0" y2="1"><stop offset="0.00" stop-color="#d7f794"/><stop offset="1.00" stop-color="#b0e971"/></linearGradient><linearGradient id="pink" x2="0" y2="1"><stop offset="0.00" stop-color="#ffb3cd"/><stop offset="1.00" stop-color="#f95a8d"/></linearGradient><linearGradient id="sea" x2="0" y2="1"><stop offset="0.00" stop-color="#95dffb"/><stop offset="1.00" stop-color="#51bbef"/></linearGradient><linearGradient id="water" x2="0" y2="1"><stop offset="0.00" stop-color="#75e9ff"/><stop offset="0.50" stop-color="#23bbee"/><stop offset="1.00" stop-color="#278be9"/></linearGradient><linearGradient id="sky" x2="0" y2="1"><stop offset="0.00" stop-color="#aae4ff"/><stop offset="0.50" stop-color="#d1f5ff"/><stop offset="1.00" stop-color="#fff6cf"/></linearGradient><linearGradient id="purple" x2="0" y2="1"><stop offset="0.00" stop-color="#caafff"/><stop offset="1.00" stop-color="#9867e4"/></linearGradient><linearGradient id="clayG" x2="0" y2="1"><stop offset="0.00" stop-color="#ffba90"/><stop offset="1.00" stop-color="#ff735b"/></linearGradient><linearGradient id="hill" x2="0" y2="1"><stop offset="0.00" stop-color="#a8e887"/><stop offset="1.00" stop-color="#75d589"/></linearGradient><linearGradient id="rockG" x2="0" y2="1"><stop offset="0.00" stop-color="#d2e4eb"/><stop offset="1.00" stop-color="#799bb8"/></linearGradient><radialGradient id="pearl" cx=".34" cy=".22" r=".8"><stop offset="0.00" stop-color="#f7dcff"/><stop offset="0.33" stop-color="#d29aff"/><stop offset="0.67" stop-color="#9151dc"/><stop offset="1.00" stop-color="#652eba"/></radialGradient><symbol id="star" viewBox="0 0 100 100"><path d="M44 11Q50 0 56 11L66 31L89 34Q100 35 92 45L75 62L79 84Q81 95 70 90L50 80L29 90Q18 95 21 84L25 62L8 45Q0 35 11 34L34 31Z" fill="url(#gold)" stroke="#cf751c" stroke-width="4"/><path d="M21 43L40 40L48 23" fill="none" stroke="#fffbc2" stroke-width="5"/></symbol><symbol id="glint" viewBox="0 0 100 100"><path d="M50 1Q56 45 97 50Q55 56 50 99Q44 55 3 50Q44 44 50 1" fill="#fff" stroke="none" stroke-width="3.6"/></symbol><symbol id="flower" viewBox="0 0 100 100"><ellipse transform="rotate(0 50 50)" cx="50" cy="23" rx="18" ry="23" fill="currentColor"/><ellipse transform="rotate(72 50 50)" cx="50" cy="23" rx="18" ry="23" fill="currentColor"/><ellipse transform="rotate(144 50 50)" cx="50" cy="23" rx="18" ry="23" fill="currentColor"/><ellipse transform="rotate(216 50 50)" cx="50" cy="23" rx="18" ry="23" fill="currentColor"/><ellipse transform="rotate(288 50 50)" cx="50" cy="23" rx="18" ry="23" fill="currentColor"/><circle cx="50" cy="50" r="16" fill="#ffbd32"/></symbol><symbol id="cloud" viewBox="0 0 100 100"><path d="M18 78C-3 78 -3 48 19 47C19 12 63 8 68 42C78 37 85 45 84 53C103 54 103 78 84 78Z" fill="#ffffff" stroke="none" stroke-width="3.6"/></symbol><symbol id="tree" viewBox="0 0 100 100"><ellipse cx="50" cy="88" rx="37" ry="8" fill="#479856" opacity=".42"/><path d="M43 90L44 52H57L59 90Z" fill="#cf8449" stroke="#8c5539" stroke-width="4"/><path d="M23 73C2 69 4 46 17 38C19 15 35 5 50 5C71 5 81 20 83 37C104 51 89 78 68 73Q49 83 23 73" fill="url(#leaves)" stroke="#25885a" stroke-width="4"/><path d="M28 34Q32 20 46 19" fill="none" stroke="#e5ff95" stroke-width="6"/><path d="M51 72L51 55M51 67L65 56" fill="none" stroke="#248958" stroke-width="4"/><circle cx="27" cy="49" r="6" fill="#ff8562"/><circle cx="67" cy="34" r="6" fill="#ff8562"/></symbol><symbol id="pine" viewBox="0 0 100 100"><ellipse cx="50" cy="89" rx="36" ry="7" fill="#449460" opacity=".36"/><path d="M45 90V64H56V90Z" fill="#cd894f" stroke="#925c42" stroke-width="3.6"/><path d="M45 11Q50 1 55 11L86 68Q92 79 80 79H20Q8 79 14 68Z" fill="#3cb586" stroke="#248b6c" stroke-width="4"/><path d="M45 9Q50 0 55 9L76 46Q80 53 70 54H30Q20 53 24 46Z" fill="#70d675" stroke="#259068" stroke-width="4"/><path d="M38 37L48 20" fill="none" stroke="#c4ef89" stroke-width="5"/></symbol><symbol id="arrow" viewBox="0 0 100 100"><path d="M13 40H53V22Q53 14 61 20L90 45Q95 50 90 55L61 80Q53 86 53 78V60H13Q6 60 6 53V47Q6 40 13 40" fill="currentColor" stroke="none" stroke-width="3.6"/></symbol><symbol id="home" viewBox="0 0 100 100"><path d="M13 45L46 16Q50 12 54 16L87 45M23 38V78Q23 85 30 85H42V61H58V85H70Q77 85 77 78V38" fill="none" stroke="currentColor" stroke-width="9"/></symbol><symbol id="replay" viewBox="0 0 100 100"><path d="M21 42A31 31 0 1 1 24 68M19 19V44H43" fill="none" stroke="currentColor" stroke-width="10"/></symbol><symbol id="seed" viewBox="0 0 100 100"><path d="M51 54Q46 30 55 20" fill="none" stroke="#288b65" stroke-width="6"/><path d="M52 30Q45 1 86 5Q85 36 52 30M48 36Q20 45 13 13Q48 8 48 36" fill="url(#leaves)" stroke="#288b65" stroke-width="4"/><ellipse cx="50" cy="65" rx="37" ry="30" fill="url(#gold)" stroke="#be712b" stroke-width="4"/><g transform="translate(50 64) scale(1.38)"><circle cx="-11" cy="0" r="3" fill="#583845"/><circle cx="11" cy="0" r="3" fill="#583845"/><path d="M-4 5Q0 10 4 5" fill="none" stroke="#583845" stroke-width="2.5"/><path d="M-19 6h4m30 0h4" stroke="#fc927e" stroke-width="5"/></g><path d="M23 56Q27 48 35 47" fill="none" stroke="#fffcd3" stroke-width="5"/></symbol></defs></svg>
+<svg class="landscape" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="none"><rect width="1440" height="900" fill="url(#sky)"/><g transform="translate(-45 12)"><use href="#cloud" width="310" height="310" opacity="0.8"/></g><g transform="translate(263 55)"><use href="#cloud" width="135" height="135" opacity="0.68"/></g><g transform="translate(1205 -10)"><use href="#cloud" width="233" height="233" opacity="0.87"/></g><g transform="translate(998 98)"><use href="#cloud" width="108" height="108" opacity="0.65"/></g><g transform="translate(-79 230)"><use href="#cloud" width="212" height="212" opacity="0.52"/></g><g transform="translate(1324 210)"><use href="#cloud" width="213" height="213" opacity="0.52"/></g><path d="M0 565Q146 450 498 610Q779 715 1120 554Q1327 436 1440 513V900H0Z" fill="#a6e6c6" stroke="none" stroke-width="3.6"/><path d="M0 606Q197 518 647 683Q1062 422 1440 616V900H0Z" fill="#87d9a5" stroke="none" stroke-width="3.6"/><path d="M0 663Q230 605 849 749Q1236 563 1440 675V900H0Z" fill="url(#hill)" stroke="none" stroke-width="3.6"/><g transform="translate(-42 490)"><use href="#pine" width="200" height="200" /></g><g transform="translate(88 542)"><use href="#pine" width="130" height="130" /></g><g transform="translate(1314 470)"><use href="#tree" width="220" height="220" /></g><g transform="translate(1230 548)"><use href="#pine" width="146" height="146" /></g><path d="M0 735Q164 684 465 754T1100 779Q1399 690 1440 729V900H0Z" fill="#b7eb85" stroke="none" stroke-width="3.6"/><path d="M64.0 799.8v30.72l-12.48 -9.600000000000001m12.48 9.600000000000001l13.440000000000001 -10.56" fill="none" stroke="#6fbd66" stroke-width="6"/><g transform="translate(40 771)"><use href="#flower" width="48" height="48" color="#fff"/></g><path d="M120.0 831.0v19.2l-7.800000000000001 -6.0m7.800000000000001 6.0l8.4 -6.6" fill="none" stroke="#6fbd66" stroke-width="6"/><g transform="translate(105 813)"><use href="#flower" width="30" height="30" color="#ff97af"/></g><path d="M269.0 772.6v16.64l-6.76 -5.2m6.76 5.2l7.280000000000001 -5.72" fill="none" stroke="#6fbd66" stroke-width="6"/><g transform="translate(256 757)"><use href="#flower" width="26" height="26" color="#fff"/></g><path d="M405.0 872.4v21.76l-8.84 -6.800000000000001m8.84 6.800000000000001l9.520000000000001 -7.48" fill="none" stroke="#6fbd66" stroke-width="6"/><g transform="translate(388 852)"><use href="#flower" width="34" height="34" color="#fff"/></g><path d="M1308.0 845.4v28.16l-11.440000000000001 -8.8m11.440000000000001 8.8l12.32 -9.68" fill="none" stroke="#6fbd66" stroke-width="6"/><g transform="translate(1286 819)"><use href="#flower" width="44" height="44" color="#fff"/></g><path d="M1386.0 793.2v26.88l-10.92 -8.4m10.92 8.4l11.760000000000002 -9.24" fill="none" stroke="#6fbd66" stroke-width="6"/><g transform="translate(1365 768)"><use href="#flower" width="42" height="42" color="#ff97af"/></g><path d="M1177.5 771.0v16.0l-6.5 -5.0m6.5 5.0l7.000000000000001 -5.5" fill="none" stroke="#6fbd66" stroke-width="6"/><g transform="translate(1165 756)"><use href="#flower" width="25" height="25" color="#fff"/></g><path d="M1055.0 876.4v21.76l-8.84 -6.800000000000001m8.84 6.800000000000001l9.520000000000001 -7.48" fill="none" stroke="#6fbd66" stroke-width="6"/><g transform="translate(1038 856)"><use href="#flower" width="34" height="34" color="#ffc8cc"/></g></svg>
+<div id="app">
+<header><a class="round" href="index.html" aria-label="たねにもどる"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#home" x="0" y="0" width="100" height="100" /></svg></a><div><h1>りょうの ほぞん</h1><div id="progress" aria-hidden="true"></div></div><button class="round" id="again" aria-label="このもんだいをもういちど"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#replay" x="0" y="0" width="100" height="100" /></svg></button></header>
+<main><div id="puzzle"></div></main>
+</div>
+<div id="finish" hidden>
+<svg class="burst" viewBox="0 0 100 100" style="top:20%;left:15%;color:#fc8c9f;animation-delay:-0.0s"><use href="#star" x="0" y="0" width="100" height="100" /></svg><svg class="burst" viewBox="0 0 100 100" style="top:56%;left:7%;color:#fda831;animation-delay:-0.65s"><use href="#flower" x="0" y="0" width="100" height="100" /></svg><svg class="burst" viewBox="0 0 100 100" style="top:79%;left:22%;color:#7ac4fc;animation-delay:-1.3s"><use href="#flower" x="0" y="0" width="100" height="100" /></svg><svg class="burst" viewBox="0 0 100 100" style="top:8%;left:35%;color:#a985e6;animation-delay:-1.9500000000000002s"><use href="#star" x="0" y="0" width="100" height="100" /></svg><svg class="burst" viewBox="0 0 100 100" style="top:10%;left:73%;color:#fc8c9f;animation-delay:-2.6s"><use href="#flower" x="0" y="0" width="100" height="100" /></svg><svg class="burst" viewBox="0 0 100 100" style="top:28%;left:85%;color:#fda831;animation-delay:-3.25s"><use href="#flower" x="0" y="0" width="100" height="100" /></svg><svg class="burst" viewBox="0 0 100 100" style="top:60%;left:90%;color:#7ac4fc;animation-delay:-3.9000000000000004s"><use href="#star" x="0" y="0" width="100" height="100" /></svg><svg class="burst" viewBox="0 0 100 100" style="top:79%;left:77%;color:#a985e6;animation-delay:-4.55s"><use href="#flower" x="0" y="0" width="100" height="100" /></svg><svg class="burst" viewBox="0 0 100 100" style="top:88%;left:45%;color:#fc8c9f;animation-delay:-5.2s"><use href="#flower" x="0" y="0" width="100" height="100" /></svg><svg class="burst" viewBox="0 0 100 100" style="top:39%;left:24%;color:#fda831;animation-delay:-5.8500000000000005s"><use href="#star" x="0" y="0" width="100" height="100" /></svg><svg class="burst" viewBox="0 0 100 100" style="top:91%;left:63%;color:#7ac4fc;animation-delay:-6.5s"><use href="#flower" x="0" y="0" width="100" height="100" /></svg><svg class="burst" viewBox="0 0 100 100" style="top:4%;left:65%;color:#a985e6;animation-delay:-7.15s"><use href="#flower" x="0" y="0" width="100" height="100" /></svg>
+<svg class="award" viewBox="0 0 520 346" aria-hidden="true">
+<use href="#star" x="8" y="86" width="138" height="138" /><use href="#star" x="374" y="86" width="138" height="138" /><use href="#star" x="139" y="0" width="242" height="242" /><use href="#seed" x="163" y="153" width="194" height="194" />
+<use href="#glint" x="107" y="43" width="44" height="44" /><use href="#glint" x="343" y="190" width="45" height="45" /><use href="#glint" x="395" y="58" width="31" height="31" />
+</svg>
+<nav><a class="round" href="index.html" aria-label="たねにもどる"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#home" x="0" y="0" width="100" height="100" /></svg></a><button class="round" id="restart" aria-label="もういちど"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#replay" x="0" y="0" width="100" height="100" /></svg></button></nav>
+</div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const stage = $('#puzzle');
+const use = (name,x=0,y=0,size=100,attr='') => `<use href="#${name}" x="${x}" y="${y}" width="${size}" height="${size}" ${attr}/>`;
+const svg = (body,box='0 0 100 100',attr='') => `<svg viewBox="${box}" aria-hidden="true" ${attr}>${body}</svg>`;
+const icon = name => svg(use(name));
+const circle = (x,y,r,fill,attr='') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" ${attr}/>`;
+const repeat = (count,fn) => Array.from({length:count},(_,i)=>fn(i)).join('');
+let index=0, answered=false, correct=false, locked=false, ready=true, finished=false, p, generation=0;
+function after(ms,fn){
+  const current=generation;
+  setTimeout(()=>{if(generation===current) fn()},ms);
+}
+function animate(ms,fn,done){
+  const current=generation;
+  let start;
+  function tick(time){
+    if(current!==generation) return;
+    if(start===undefined) start=time;
+    const t=Math.min(1,(time-start)/ms);
+    fn(t);
+    if(t<1) requestAnimationFrame(tick);
+    else if(done) done();
+  }
+  requestAnimationFrame(tick);
+}
+function progress(){
+  $('#progress').innerHTML=repeat(PROBLEMS.length,i=>`<i class="${i<index||correct&&i===index?'past':i===index?'now':''}"></i>`);
+}
+function start(){
+  ++generation;
+  p=PROBLEMS[index];
+  answered=correct=locked=finished=false;
+  ready=true;
+  $('#finish').hidden=true;
+  $('#app').inert=false;
+  progress();
+  stage.classList.remove('arrive');
+  stage.innerHTML='';
+  render();
+  void stage.offsetWidth;
+  stage.classList.add('arrive');
+}
+function respond(ok,node,reset){
+  if(locked||!ready) return;
+  locked=answered=true;
+  correct=ok;
+  node.classList.add(ok?'right':'wrong');
+  if(!ok){
+    after(410,()=>{
+      node.classList.remove('wrong');
+      if(reset) reset();
+      locked=false;
+    });
+    return;
+  }
+  progress();
+  after(1050,()=>{
+    if(index<PROBLEMS.length-1){index++;start()}
+    else{
+      finished=true;
+      $('#app').inert=true;
+      $('#finish').hidden=false;
+      $('#restart').focus({preventScroll:true});
+    }
+  });
+}
+function choiceRow(items,draw,validate,labels){
+  const row=document.createElement('div');
+  row.className='choices';
+  items.forEach((v,i)=>{
+    const b=document.createElement('button');
+    b.className='choice tile';
+    b.dataset.option=i;
+    b.setAttribute('aria-label',labels?labels[i]:['ひだり','まんなか','みぎ'][i]);
+    b.innerHTML=draw(v,i);
+    b.disabled=!ready;
+    b.onclick=()=>respond(validate(v,i),b);
+    row.append(b);
+  });
+  stage.append(row);
+}
+function enableChoices(){
+  ready=true;
+  $$('.choice').forEach(b=>b.disabled=false);
+}
+$('#restart').onclick=()=>{index=0;start()};
+if($('#again')) $('#again').onclick=()=>{if(!locked) start()};
+
+const PROBLEMS = [
+  {"scene":"water","change":"same","answer":"same"},
+  {"scene":"coins","change":"same","answer":"same"},
+  {"scene":"clay","change":"same","answer":"same"},
+  {"scene":"water","change":"more","answer":"more"},
+  {"scene":"water","change":"less","answer":"less"},
+  {"scene":"string","change":"same","answer":"same"}
+];
+const clamp=x=>Math.min(1,Math.max(0,x));
+const ease=x=>{x=clamp(x);return x*x*(3-2*x)};
+const mix=(a,b,t)=>a+(b-a)*t;
+const shadow=(cx,cy,rx,ry)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#a65926" opacity=".28"/>`;
+function answerPicture(val){
+  const h={same:52,more:83,less:26}[val];
+  const col={same:'#49c79a',more:'#ff9954',less:'#8496ed'}[val];
+  return svg(`<path d="M7 93H141" stroke="#8ab1bf" stroke-width="6"/>
+    <rect x="16" y="39" width="47" height="52" rx="10" fill="#8ed9ef" stroke="#418bb8" stroke-width="4"/>
+    <rect x="85" y="${91-h}" width="47" height="${h}" rx="10" fill="${col}" stroke="#345a78" stroke-width="4"/>
+    <path d="M29 50H50M98 ${102-h}H118" stroke="white" stroke-width="5" opacity=".68"/>`,'0 0 148 100');
+}
+function render(){
+  ready=false;
+  const table=`<rect x="34" y="350" width="892" height="106" rx="39" fill="url(#wood)" stroke="#b76c35" stroke-width="7"/>
+    <rect x="34" y="342" width="892" height="83" rx="39" fill="#ffe3a4" stroke="#d48a44" stroke-width="6"/>
+    <path d="M78 357H875" stroke="#fff2c6" stroke-width="10"/><path d="M84 405H190M664 403H834M230 405H276" stroke="#f1bc6a" stroke-width="6"/>`;
+  stage.innerHTML=svg(table+'<g id="object"></g>','0 0 960 490','id="scene"');
+  choiceRow(['same','more','less'],answerPicture,v=>v===p.answer,['おなじ','ふえた','へった']);
+  const obj=$('#object'),draw={water,coins,clay,string:cord}[p.scene];
+  draw(obj,0);
+  after(780,()=>animate(p.scene==='water'?3750:2400,t=>draw(obj,t),()=>after(200,enableChoices)));
+}
+// The lip at local (0,0) is the pivot. Keep the liquid surface horizontal in world space.
+function glass(id,x,y,w,h,angle,area,badge=false){
+  const co=Math.cos(angle),si=Math.sin(angle),tan=Math.tan(angle);
+  const depth=area>=w*w*tan/2?area*co/w+w*si/2:Math.sqrt(2*area*co*si);
+  const level=Math.max(0,h*co-depth);
+  const shape=`M${-w} 0V${h-14}Q${-w} ${h} ${14-w} ${h}H-14Q0 ${h} 0 ${h-14}V0`;
+  const rot=`rotate(${angle*180/Math.PI})`;
+  return `<g transform="translate(${x} ${y})">
+    <defs><clipPath id="${id}"><path d="${shape}Z" transform="${rot}"/></clipPath></defs>
+    <path d="${shape}" transform="${rot}" fill="#f2fdff" fill-opacity=".78"/>
+    <g clip-path="url(#${id})">
+    ${area>.01?`<rect x="-550" y="${level}" width="558" height="${Math.max(depth,1)}" fill="url(#water)"/>
+    <path d="M-550 ${level+2}H8" stroke="#54daff" stroke-width="7"/>`:''}
+    </g>
+    <g transform="${rot}">
+      <path d="${shape}" fill="none" stroke="#2579ae" stroke-width="9"/>
+      <path d="M${-w-6} 0H6" stroke="#2579ae" stroke-width="11"/>
+      <path d="M${17-w} 23V${h*.49}M${17-w} ${h*.59}v8" stroke="white" stroke-width="10" opacity=".9"/>
+      ${badge?use('star',-w/2-30,h-79,60):''}
+    </g></g>`;
+}
+function spillAngle(w,h,area){
+  if(area<.001)return Math.PI/2;
+  return Math.atan(area>=w*h/2?2*(w*h-area)/(w*w):h*h/(2*area));
+}
+function water(obj,t){
+  const more=p.change==='more',less=p.change==='less';
+  const [w,h,initial,remain,sx,sy,px,py]=more?[134,173,128,0,-45,48,397,143]:
+    less?[224,252,187,111,592,143,780,193]:[138,252,195,0,309,143,502,154];
+  const [tx,tw,th,base]=more?[538,270,215,77]:[655,336,181,0];
+  const lift=ease(t/.24)-ease((t-.81)/.19);
+  const pour=ease((t-.292)/.445),back=ease((t-.737)/.18);
+  const area=w*mix(initial,remain,pour);
+  const angle=spillAngle(w,h,area)*ease((t-.1)/.192)*(1-back);
+  const x=mix(sx,px,lift),y=mix(sy,py,lift)-34*Math.sin(lift*Math.PI);
+  const fill=base+(w*initial-area)/tw;
+  let a='';
+  if(!less){
+    a+=shadow(tx,400,tw*.62,14);
+    a+=glass('receiver',tx+tw/2,395-th,tw,th,0,fill*tw,more);
+  }
+  if(less){
+    a+='<ellipse cx="819" cy="384" rx="60" ry="21" fill="#b67c51" stroke="#fff9da" stroke-width="7"/><ellipse cx="819" cy="384" rx="48" ry="14" fill="#6e6362"/>';
+  }
+  if(!more)a+=shadow(sx-w/2,400,w*(.62-.34*lift),12-6*lift);
+  if(t>.292&&t<.737){
+    const width=22*Math.sin(Math.PI*(t-.292)/.445)**.42;
+    const end=less?384:395-fill+6;
+    const length=end-py;
+    const d=`M${px-3} ${py+2}Q${px+30} ${py+10} ${px+39} ${end}`;
+    a+=`<path d="${d}" stroke="#39c9f6" stroke-width="${width}" fill="none"/>
+      <path d="${d}" stroke="#9bf4ff" stroke-width="${width*.28}" stroke-dasharray="24 43" stroke-dashoffset="${-t*1350}" fill="none"/>`;
+    if(length>0)a+=repeat(7,i=>{
+      const f=(t*10+i/7)%1;
+      return circle(px+39+(i%2?1:-1)*(8+i*6)*f,end-6-35*Math.sin(Math.PI*f),5*(1-f),'#32c1f1');
+    });
+  }
+  obj.innerHTML=a+glass('source',x,y,w,h,angle,area,less);
+}
+function coins(obj,t){
+  const span=mix(100,154,ease((t-.05)/.87));
+  obj.innerHTML=repeat(6,i=>{
+    const x=480+(i-2.5)*span;
+    return shadow(x,393,49,9)+`<g transform="translate(${x} 337)">
+      ${circle(0,5,48,'#e79c2d','stroke="#ac5b20" stroke-width="5"')}
+      ${circle(0,0,48,'url(#gold)','stroke="#b96a1d" stroke-width="5"')}
+      ${circle(0,0,36,'#ffcf48','stroke="#ef9b22" stroke-width="4"')}
+      ${use('star',-30,-30,60)}
+      <path d="M-36 -18Q-28 -34 -11 -39" stroke="#fff7bb" stroke-width="6" fill="none"/>
+    </g>`;
+  });
+}
+function clay(obj,t){
+  const r=140,rx=r*(1+1.43*ease(t)),ry=r*Math.sqrt(r/rx);
+  const cy=391-ry;
+  obj.innerHTML=shadow(480,394,rx*.92,17)+`<g transform="translate(480 ${cy})">
+    <ellipse rx="${rx}" ry="${ry}" fill="url(#clayG)" stroke="#c95447" stroke-width="8"/>
+    <path d="M${-rx*.77} ${-ry*.28}Q${-rx*.60} ${-ry*.64} ${-rx*.29} ${-ry*.69}" stroke="#ffe0c1" stroke-width="15" fill="none"/>
+    <ellipse cx="${-rx*.14}" cy="${-ry*.7}" rx="10" ry="7" fill="#ffe0c1"/>
+    <path d="M${rx*.73} ${ry*.42}q${-rx*.14} ${ry*.22} ${-rx*.35} ${ry*.26}" stroke="#f06651" stroke-width="10" fill="none"/></g>`;
+}
+function cord(obj,t){
+  const angle=mix(.0001,Math.PI*2-.12,ease(t));
+  const radius=733/angle,cy=246-radius*(1-Math.cos(angle/2))/2;
+  // Arc length stays at 733 even as the radius changes.
+  const pts=Array.from({length:151},(_,i)=>{
+    const a=(i/150-.5)*angle;
+    return [480+radius*Math.sin(a),cy+radius*(1-Math.cos(a))];
+  });
+  const d='M'+pts.join('L');
+  obj.innerHTML=shadow(480,390,mix(376,142,ease(t)),10)+
+  `<g fill="none"><path d="${d}" stroke="#98454a" stroke-width="33"/>
+  <path d="${d}" stroke="#fa757b" stroke-width="24"/>
+  <path d="${d}" stroke="#ffd2a0" stroke-width="23" stroke-dasharray="4 32" stroke-linecap="butt"/></g>`+
+  pts.filter((_,i)=>i===0||i===150).map(pt=>circle(...pt,15,'#ffc63e','stroke="#b9662b" stroke-width="4"')).join('');
+}
+
+start();
+window.__MOCK__ = { id:'hozon', problems: PROBLEMS, state: () => ({answered, correct, index, ready, locked, finished}) };
+</script>
+</body>
+</html>
