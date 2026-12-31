@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 540" width="960" height="540">
+  <title>旗のゆれる市場の石畳</title>
+  <defs>
+    <path id="pennant" d="M-25 -1H25L3 40Q0 46 -3 40Z"/>
+    <g id="apple">
+      <path fill="#F45637" d="M0 -14C13 -22 27 -10 22 6C19 19 10 26 0 22C-13 27 -23 13 -23 1C-23 -11 -13 -20 0 -14Z"/>
+      <path fill="#F98C3E" d="M-1 -13Q-3 -30 18 -28Q17 -13 -1 -13Z"/>
+    </g>
+    <g id="loaf">
+      <rect x="-17" y="-91" width="34" height="113" rx="17" fill="#FFB74F"/>
+      <path fill="#F98C3E" d="M-17 -70L-1 -63Q3 -60 -2 -59L-17 -61ZM-17 -49L0 -42Q4 -39 -1 -38L-17 -40Z"/>
+    </g>
+  </defs>
+
+  <!-- 屋根の向こうの空と、奥の通り抜け -->
+  <rect width="960" height="540" fill="#FFCA7C"/>
+  <path fill="#F98C3E" d="M0 147H181L285 108Q291 105 298 108L381 153V237H0ZM558 243V180L689 130Q695 127 701 130L729 146V266Z"/>
+  <path fill="#CB4B3D" d="M0 221H290Q475 129 662 214H960V425H0Z"/>
+  <path fill="#57223A" d="M305 414V333C305 139 648 139 648 333V414Z"/>
+  <path fill="#F98C3E" d="M286 210Q480 97 673 208L668 218Q475 132 290 223Z"/>
+  <path fill="#CB4B3D" d="M277 173V155A10 10 0 0 1 297 155V173ZM309 173V155A10 10 0 0 1 329 155V173ZM680 180V162A10 10 0 0 1 700 162V180Z"/>
+
+  <!-- 広場を渡る三角旗 -->
+  <path d="M155 -16Q527 200 899 -16" fill="none" stroke="#9F3640" stroke-width="5"/>
+  <use xlink:href="#pennant" transform="translate(215 16) rotate(26)" fill="#F45637"/>
+  <use xlink:href="#pennant" transform="translate(284 46) rotate(21)" fill="#FFE2A4"/>
+  <use xlink:href="#pennant" transform="translate(358 70) rotate(15)" fill="#CB4B3D"/>
+  <use xlink:href="#pennant" transform="translate(435 85) rotate(8)" fill="#F98C3E"/>
+  <use xlink:href="#pennant" transform="translate(516 92) rotate(1)" fill="#F45637"/>
+  <use xlink:href="#pennant" transform="translate(598 88) rotate(-6)" fill="#FFE2A4"/>
+  <use xlink:href="#pennant" transform="translate(679 74) rotate(-13)" fill="#CB4B3D"/>
+  <use xlink:href="#pennant" transform="translate(755 51) rotate(-20)" fill="#F98C3E"/>
+  <use xlink:href="#pennant" transform="translate(830 20) rotate(-25)" fill="#F45637"/>
+
+  <!-- 石畳の通り -->
+  <path fill="#FFE2A4" d="M0 392Q178 389 349 400Q507 409 680 397T960 392V540H0Z"/>
+  <g fill="#FFCA7C">
+    <path d="M78 416H131Q139 416 134 421L123 432Q121 434 116 434H55Q48 434 54 429L67 419Q71 416 78 416ZM152 416H223Q230 416 227 421L220 431Q218 434 213 434H140Q134 434 138 429L146 419Q148 416 152 416Z"/>
+    <path d="M105 440H168Q176 440 171 446L159 460Q157 463 152 463H81Q72 463 79 456L94 444Q98 440 105 440ZM189 440H229Q236 440 233 445L225 459Q223 463 217 463H176Q168 463 173 457L183 443Q185 440 189 440Z"/>
+    <path d="M729 411H792Q796 411 800 415L809 425Q813 430 806 430H738Q734 430 731 426L724 416Q721 411 729 411ZM815 411H855Q860 411 864 414L878 425Q884 430 876 430H826Q822 430 819 427L810 416Q806 411 815 411ZM772 437H843Q848 437 852 440L868 454Q874 459 866 459H788Q783 459 780 455L768 442Q764 437 772 437Z"/>
+  </g>
+
+  <!-- 奥の小さな店 -->
+  <path fill="#9F3640" d="M641 270H799V390H641Z"/>
+  <path fill="#CB4B3D" d="M638 320H792V400H638Z"/>
+  <path fill="#F98C3E" d="M636 311H790V323H636Z"/>
+  <path fill="#FFB74F" d="M633 265L672 211H777V265Q749 289 710 278H671Q652 297 633 279Z"/>
+  <path fill="#F45637" d="M671 265L698 211H724L709 265V279Q691 297 671 279Z"/>
+
+  <!-- くだもの屋 -->
+  <path fill="#57223A" d="M0 202H277V398H0Z"/>
+  <path fill="#9F3640" d="M0 239H78V327H0Z"/>
+  <rect fill="#CB4B3D" x="256" y="215" width="21" height="183"/>
+  <path fill="#F45637" d="M0 105H215Q224 105 230 113L294 202V218C294 255 236 255 236 218C236 255 178 255 178 218C178 255 120 255 120 218C120 255 62 255 62 218C62 255 0 255 0 218Z"/>
+  <path fill="#FFE2A4" d="M24 105H67L62 202V218C62 255 0 255 0 218V202ZM106 105H145L178 202V218C178 255 120 255 120 218V202ZM184 105H215Q224 105 230 113L294 202V218C294 255 236 255 236 218V202Z"/>
+  <path fill="#CB4B3D" d="M62 202H120V218C120 255 62 255 62 218ZM178 202H236V218C236 255 178 255 178 218Z"/>
+  <path fill="#FFB74F" d="M0 202H62V218C62 255 0 255 0 218ZM120 202H178V218C178 255 120 255 120 218ZM236 202H294V218C294 255 236 255 236 218Z"/>
+  <g fill="#F98C3E">
+    <circle cx="54" cy="282" r="23"/><circle cx="96" cy="289" r="21"/>
+  </g>
+  <g fill="#FFB74F">
+    <circle cx="20" cy="308" r="22"/><circle cx="63" cy="311" r="24"/><circle cx="109" cy="311" r="22"/>
+  </g>
+  <path fill="#CB4B3D" d="M174 309Q146 276 180 270Q204 268 202 294L200 311Z"/>
+  <path fill="#F98C3E" d="M179 273Q162 275 158 258Q176 257 179 273Z"/>
+  <use xlink:href="#apple" transform="translate(155 306) rotate(-26) scale(.89)"/>
+  <use xlink:href="#apple" transform="translate(201 305) rotate(3) scale(.95)"/>
+  <use xlink:href="#apple" transform="translate(248 307) rotate(21) scale(.94)"/>
+  <path fill="#CB4B3D" d="M0 319H279V390Q279 401 269 401H0Z"/>
+  <path fill="#F98C3E" d="M0 327H122V382Q122 388 116 388H0ZM133 327H267V381Q267 388 260 388H140Q133 388 133 381Z"/>
+  <rect x="-13" y="317" width="302" height="17" rx="6" fill="#FFB74F"/>
+  <path d="M40 351H79M182 351H219" stroke="#CB4B3D" stroke-linecap="round" stroke-width="11"/>
+
+  <!-- パン屋 -->
+  <path fill="#57223A" d="M719 238H960V395H719Z"/>
+  <path fill="#9F3640" d="M782 239H960V353H782Z"/>
+  <path fill="#CB4B3D" d="M719 237H737V401H719ZM720 342H960V401H720Z"/>
+  <path fill="#F98C3E" d="M707 221L768 148Q773 142 781 142H960V245H957Q932 276 907 245Q882 276 857 245Q832 276 807 245Q782 276 757 245Q732 276 707 245Z"/>
+  <path fill="#F45637" d="M757 221L809 142H843L807 221V245Q782 276 757 245ZM857 221L875 142H909L907 221V245Q882 276 857 245ZM957 221L941 142H960V245H957Z"/>
+  <path fill="#FFB74F" d="M707 221H757V245Q732 276 707 245ZM807 221H857V245Q832 276 807 245ZM907 221H957V245Q932 276 907 245Z"/>
+  <use xlink:href="#loaf" transform="translate(781 350) rotate(-16) scale(.88)"/>
+  <use xlink:href="#loaf" transform="translate(815 357) rotate(4)"/>
+  <use xlink:href="#loaf" transform="translate(849 354) rotate(20) scale(.9)"/>
+  <path fill="#F98C3E" d="M889 347C889 314 950 311 950 347ZM927 336C927 294 991 294 991 336Z"/>
+  <path fill="#FFB74F" d="M928 348C928 312 987 312 987 348Z"/>
+  <rect x="707" y="340" width="273" height="15" rx="6" fill="#F98C3E"/>
+  <path fill="#F45637" d="M747 332H877L862 380Q859 390 848 390H777Q766 390 763 380Z"/>
+  <rect x="742" y="327" width="140" height="14" rx="7" fill="#F98C3E"/>
+</svg>
