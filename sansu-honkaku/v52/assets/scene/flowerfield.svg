@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 540" width="960" height="540">
+  <title>一本の大きな木と花の丘</title>
+  <defs>
+    <path id="petals" d="M-18 -24C-19 -49 18 -51 19 -24C45 -31 54 5 28 11C43 34 12 54 0 31C-14 54 -44 32 -28 10C-55 3 -43 -31 -18 -24Z"/>
+    <g id="flower">
+      <use xlink:href="#petals"/>
+      <circle fill="#FFD04C" r="13"/>
+    </g>
+    <g id="buttercup">
+      <use xlink:href="#petals" fill="#FFD04C"/>
+      <circle fill="#F6FFE0" r="12"/>
+    </g>
+    <path id="sprig" fill="#12674A" d="M-4 0H4V120A4 4 0 0 1 -4 120Z M-3 97C-38 94 -50 76 -53 53Q-13 52 -3 90Z M3 85Q10 46 51 49Q45 79 3 90Z"/>
+  </defs>
+  <rect width="960" height="540" fill="#B9EFDA"/>
+  <path fill="#F6FFE0" d="M68 139A13 13 0 0 1 68 113H94C98 85 131 73 154 86C177 27 264 41 269 103C289 91 315 98 322 116H348A11.5 11.5 0 0 1 348 139ZM411 183A8 8 0 0 1 411 167H432C438 147 459 143 473 151C490 117 546 124 548 160H564A11.5 11.5 0 0 1 564 183Z"/>
+  <path fill="#87D774" d="M0 214C172 171 339 213 480 240C672 278 800 222 960 235V450H0Z"/>
+  <!-- 丘の一本木 -->
+  <g id="tree">
+    <path fill="#12674A" d="M699 366Q745 293 744 241Q682 229 655 170L676 163Q705 207 744 206L732 125L791 120L787 225Q844 209 859 153L881 163Q865 229 787 255Q782 315 802 366Z"/>
+    <path fill="#12674A" d="M602 136C616 100 743 107 802 107C896 105 955 161 890 203C865 220 840 210 830 196C810 215 764 216 743 189C717 207 689 201 673 185C629 209 582 179 602 136Z"/>
+    <path fill="#41B665" d="M695 81C719 48 826 55 851 94C899 78 950 128 919 168C902 189 865 192 847 173C824 196 779 188 767 163C733 192 694 174 681 158C638 195 574 174 590 125C597 104 615 91 639 94Q658 66 695 81Z"/>
+    <path fill="#87D774" d="M651 102C654 71 678 55 710 63C750 1 850 34 849 98C848 127 799 140 773 113C763 134 723 136 703 119C684 136 648 126 651 102Z"/>
+  </g>
+  <!-- 奥の花の列を、丘の縁で部分的に隠す -->
+  <path fill="#FF7386" d="M0 260Q18 246 34 255C40 239 65 237 74 252Q89 239 104 253C116 235 144 241 149 257C168 247 184 254 188 268C204 255 225 264 228 277Q245 272 253 285Q269 283 274 296Q296 291 301 314Q316 313 319 359L0 359Z"/>
+  <path fill="#FFD04C" d="M0 274Q52 253 134 266Q245 275 317 358L0 363ZM876 301Q878 264 903 266Q917 249 933 260Q943 243 960 248V337Z"/>
+  <path fill="#41B665" d="M0 293C114 261 219 291 302 337C384 382 496 375 599 357C728 334 815 286 960 269V436H0Z"/>
+  <path fill="#87D774" d="M0 353C175 323 331 407 541 393S797 302 960 339V449H0Z"/>
+  <!-- 草地と花 -->
+  <path id="meadow" fill="#DBF29A" d="M0 400C191 371 337 419 490 412C667 404 745 367 960 400V540H0Z"/>
+  <g id="flowers-left">
+    <use xlink:href="#sprig" transform="translate(49 361) rotate(-4) scale(.59)"/>
+    <use xlink:href="#sprig" transform="translate(151 344) rotate(4) scale(.88)"/>
+    <use xlink:href="#sprig" transform="translate(254 361) rotate(-9) scale(.77)"/>
+    <use xlink:href="#buttercup" transform="translate(49 361) rotate(-13) scale(.65)"/>
+    <use xlink:href="#flower" transform="translate(151 344) rotate(9) scale(1.01)" fill="#F6FFE0"/>
+    <use xlink:href="#flower" transform="translate(254 361) rotate(-12) scale(.88)" fill="#FF7386"/>
+  </g>
+  <g id="flowers-right">
+    <use xlink:href="#sprig" transform="translate(716 366) rotate(-12) scale(.68)"/>
+    <use xlink:href="#sprig" transform="translate(855 334) rotate(5) scale(1.01)"/>
+    <use xlink:href="#flower" transform="translate(716 366) rotate(-15) scale(.76)" fill="#F6FFE0"/>
+    <use xlink:href="#flower" transform="translate(855 334) rotate(-8) scale(1.12)" fill="#FF7386"/>
+  </g>
+</svg>
