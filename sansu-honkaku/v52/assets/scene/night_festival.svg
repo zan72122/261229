@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 540" width="960" height="540">
+  <title>提灯がともる盆踊りの広場</title>
+  <defs>
+    <g id="lantern">
+      <path fill="#8973D0" d="M-1.5 0H1.5V9H-1.5Z"/>
+      <path fill="#5043A1" d="M-9 6H9V14H-9Z M-9 43H9V51H-9Z"/>
+      <path d="M-9 11C-23 14 -23 43 -9 46Q0 48 9 46C23 43 23 14 9 11Q0 9 -9 11Z"/>
+    </g>
+    <g id="spark">
+      <path d="M-1 -17Q-5 -29 -4 -45C-4 -52 4 -52 4 -45Q5 -29 1 -17Q0 -14 -1 -17Z"/>
+      <circle cy="-60" r="4"/>
+    </g>
+    <g id="firework">
+      <use xlink:href="#spark"/><use xlink:href="#spark" transform="rotate(30)"/>
+      <use xlink:href="#spark" transform="rotate(60)"/><use xlink:href="#spark" transform="rotate(90)"/>
+      <use xlink:href="#spark" transform="rotate(120)"/><use xlink:href="#spark" transform="rotate(150)"/>
+      <use xlink:href="#spark" transform="rotate(180)"/><use xlink:href="#spark" transform="rotate(210)"/>
+      <use xlink:href="#spark" transform="rotate(240)"/><use xlink:href="#spark" transform="rotate(270)"/>
+      <use xlink:href="#spark" transform="rotate(300)"/><use xlink:href="#spark" transform="rotate(330)"/>
+    </g>
+  </defs>
+  <g id="landscape">
+    <rect width="960" height="540" fill="#171745"/>
+    <path fill="#2E2972" d="M0 185Q99 201 170 239C296 327 439 279 557 262C726 236 790 138 960 156V420H0Z"/>
+    <path fill="#5043A1" d="M0 241Q151 328 249 298C348 268 377 226 474 226C571 226 605 315 733 299Q817 291 960 225V425H0Z"/>
+    <path fill="#8973D0" d="M0 381Q208 387 337 394T678 389Q827 380 960 391V425H0Z"/>
+  </g>
+  <!-- 花火 -->
+  <use xlink:href="#firework" fill="#FF6956" transform="translate(177 78) rotate(-7) scale(.91)"/>
+  <use xlink:href="#firework" fill="#FFCF64" transform="translate(177 78) rotate(8) scale(.5)"/>
+  <use xlink:href="#firework" fill="#8973D0" transform="translate(350 61) rotate(10) scale(.59)"/>
+  <!-- やぐらに渡した提灯 -->
+  <path fill="none" stroke="#8973D0" stroke-width="4" d="M0 105Q346 245 708 91L781 53M821 106L855 94Q911 76 960 34"/>
+  <g fill="#FFCF64">
+    <use xlink:href="#lantern" transform="translate(29 116.2) rotate(8)"/>
+    <use xlink:href="#lantern" transform="translate(171 156.0) rotate(3)"/>
+    <use xlink:href="#lantern" transform="translate(313 171.4)"/>
+    <use xlink:href="#lantern" transform="translate(455 163.0) rotate(-3)"/>
+    <use xlink:href="#lantern" transform="translate(597 131.4) rotate(-7)"/>
+    <use xlink:href="#lantern" transform="translate(930 57) rotate(-9)"/>
+  </g>
+  <g fill="#FF6956">
+    <use xlink:href="#lantern" transform="translate(100 139.2) rotate(7)"/>
+    <use xlink:href="#lantern" transform="translate(242 166.8) rotate(2)"/>
+    <use xlink:href="#lantern" transform="translate(384 170.2) rotate(-2)"/>
+    <use xlink:href="#lantern" transform="translate(526 150.1) rotate(-5)"/>
+  </g>
+  <path fill="#2E2972" d="M0 311Q135 218 193 303Q224 271 260 304C302 271 332 325 308 350Q323 367 298 389H0Z M645 390Q648 329 703 337Q727 269 796 311C821 255 888 285 911 306Q920 267 960 266V394Z"/>
+  <!-- 夜店ののれん -->
+  <g id="stall">
+    <path fill="#171745" d="M9 284H221V395H9Z"/>
+    <path fill="#8973D0" d="M0 347H232V400H0Z"/>
+    <path fill="#5043A1" d="M0 358H218V402H0Z M-4 252H203L250 293V303Q230 325 208 303Q187 325 166 303Q145 325 124 303Q103 325 82 303Q61 325 40 303Q19 325 -2 303Z"/>
+    <path fill="#8973D0" d="M40 293L47 252H78L82 293V303Q61 325 40 303Z M124 293L109 252H140L166 293V303Q145 325 124 303Z M208 293L171 252H203L250 293V303Q230 325 208 303Z"/>
+    <g fill="#FFCF64">
+      <use xlink:href="#lantern" transform="translate(60 307) scale(.72)"/>
+      <use xlink:href="#lantern" transform="translate(146 307) scale(.72)"/>
+    </g>
+  </g>
+  <!-- 太鼓と紅白幕 -->
+  <g id="yagura">
+    <path fill="#171745" d="M683 129H706V406H683Z M856 129H879V406H856Z"/>
+    <path fill="#B7355C" d="M681 132H695V271H681Z M855 132H869V271H855Z"/>
+    <path fill="#171745" d="M740 215H822L834 270H812L805 236H757L750 270H728Z"/>
+    <rect x="741" y="160" width="91" height="72" rx="34" fill="#B7355C"/>
+    <circle cx="764" cy="196" r="36" fill="#FFCF64"/>
+    <g fill="#B7355C">
+      <circle cx="764" cy="169" r="3"/><circle cx="783" cy="177" r="3"/>
+      <circle cx="791" cy="196" r="3"/><circle cx="783" cy="215" r="3"/>
+      <circle cx="764" cy="223" r="3"/><circle cx="745" cy="215" r="3"/>
+      <circle cx="737" cy="196" r="3"/><circle cx="745" cy="177" r="3"/>
+    </g>
+    <path fill="#171745" d="M659 233H903V241H659Z M668 226H679V270H668Z M721 232H731V270H721Z M831 232H841V270H831Z M883 226H894V270H883Z"/>
+    <rect x="651" y="263" width="260" height="16" rx="5" fill="#171745"/>
+    <path fill="#FF6956" d="M676 279H886V383Q871 392 856 383Q841 392 826 383Q811 392 796 383Q781 392 766 383Q751 392 736 383Q721 392 706 383Q691 392 676 383Z"/>
+    <path fill="#D4C9FA" d="M706 279H736V383Q721 392 706 383Z M766 279H796V383Q781 392 766 383Z M826 279H856V383Q841 392 826 383Z"/>
+    <path fill="#B7355C" d="M638 128H924L908 146H654Z"/>
+    <path fill="#FF6956" d="M639 124Q712 99 772 57Q781 50 790 57Q850 99 923 124Q934 130 921 132H641Q628 130 639 124Z"/>
+    <circle fill="#FFCF64" cx="781" cy="53" r="10"/>
+    <use xlink:href="#lantern" fill="#FFCF64" transform="translate(655 139)"/>
+    <use xlink:href="#lantern" fill="#FFCF64" transform="translate(907 139)"/>
+  </g>
+  <path id="ground" fill="#D4C9FA" d="M0 397Q145 392 324 405T646 406Q862 394 960 402V540H0Z"/>
+  <path fill="#2E2972" d="M0 364Q36 347 56 378C75 356 111 369 113 404H0Z M178 400Q178 360 216 369Q243 330 271 373Q311 366 313 400Z M865 408Q867 381 898 380C895 344 930 332 960 346V408Z"/>
+  <path fill="#5043A1" d="M0 382Q24 371 47 396Q78 379 94 409H0Z M868 414Q875 387 908 392Q925 363 960 371V414Z"/>
+  <path fill="#8973D0" d="M111 428L124 415H182L173 428Z M181 428L190 415H228L222 428Z M144 446L155 434H203L196 446Z M750 433L742 421H805L815 433Z M822 433L812 421H849L860 433Z"/>
+</svg>
