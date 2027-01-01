@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title></title>
+<style>
+  * { margin:0 }
+  html,body { width:100%; height:100%; overflow:hidden; background:#A4E8FA }
+  body { display:grid; place-items:center }
+  svg { display:block; width:min(100vw,177.777778vh); height:min(56.25vw,100vh); overflow:hidden }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <defs>
+    <path id="cloud" d="M-74 0C-96-1-94-37-59-33C-49-72-4-76 16-47C36-58 57-41 57-29C89-32 95-1 72 0Z"/>
+    <g id="leaves">
+    <path fill="#15885C" d="M0 1C-24-6-36-27-31-49C-10-46-1-30 0-10C4-43 24-62 41-57C44-28 25-11 0 1"/>
+    <path fill="#47BE54" d="M-1 0C4-17 29-25 54-19Q42 4-1 0M-3 0Q-43 0-55-28Q-21-37-3 0"/>
+  </g>
+    <g id="floret"><path d="M-6.142 -8.454C-12.616 -18.072 12.616 -18.072 6.142 -8.454C13.289 -17.583 21.086 6.414 9.939 3.229C20.829 7.205 0.415 22.036 0.0 10.45C-0.415 22.036 -20.829 7.205 -9.939 3.229C-21.086 6.414 -13.289 -17.583 -6.142 -8.454Z" fill="#FFFEF3"/><circle r="7.22" fill="#FFBD43"/></g>
+    <g id="twig">
+      <path fill="#13A26E" d="M0 0C-7-29 4-48 33-52Q40-13 0 0"/>
+      <path fill="#60CD50" d="M0 0Q8-29 51-24Q51 0 0 0"/>
+    </g>
+    <g id="tree">
+      <path fill="#B6643A" d="M-29 0C-14-46-10-152-16-197Q-25-209-41-210H-147Q-163-211-163-223Q-163-235-150-235H-37Q-13-235-14-264V-285H15L17-154Q17-115 54-117H113V-93H59C10-93 18-69 31 0Z"/>
+      <g fill="#B6643A">
+        <rect x="-70" y="-350" width="148" height="24" rx="12"/>
+        <rect x="34" y="-117" width="133" height="24" rx="12"/>
+        <path d="M-15-272Q-16-328-45-328H45Q15-316 15-264Z"/>
+      </g>
+      <use href="#twig" transform="translate(71 -341) rotate(-13) scale(0.92 0.92)"/>
+      <use href="#twig" transform="translate(-63 -342) rotate(4) scale(-1.05 1.05)"/>
+      <use href="#twig" transform="translate(-151 -226) rotate(4) scale(-0.84 0.84)"/>
+      <use href="#twig" transform="translate(151 -107) rotate(7) scale(0.92 0.92)"/>
+      <use href="#twig" transform="translate(5 -172) rotate(6) scale(0.81 0.81)"/>
+      <use href="#twig" transform="translate(-17 -84) rotate(-13) scale(-0.89 0.89)"/>
+      <path fill="#F69543" d="M-75-49H75L60 28Q57 42 42 42H-42Q-57 42-60 28Z"/>
+      <rect x="-86" y="-57" width="172" height="28" rx="11" fill="#DB632F"/>
+    </g>
+    <g id="ground">
+      <use href="#leaves" transform="translate(33 0) rotate(0) scale(1.16 1.16)"/>
+      <use href="#leaves" transform="translate(100 13) rotate(0) scale(0.93 0.93)"/>
+      <use href="#floret" transform="translate(61 -36) rotate(0) scale(1.13 1.13)"/>
+      <use href="#floret" transform="translate(101 0) rotate(0) scale(0.8 0.8)"/>
+      <use href="#leaves" transform="translate(287 39) rotate(0) scale(0.95 0.95)"/>
+      <use href="#floret" transform="translate(328 18) rotate(0) scale(0.77 0.77)"/>
+    </g>
+  </defs>
+  <rect width="960" height="540" fill="#A4E8FA"/>
+  <g id="sky" fill="#F1FCFF">
+    <use href="#cloud" transform="translate(31 178) rotate(0) scale(1.45 1.45)"/> <use href="#cloud" transform="translate(336 99) rotate(0) scale(0.76 0.76)"/> <use href="#cloud" transform="translate(616 197) rotate(0) scale(1.39 1.39)"/> <use href="#cloud" transform="translate(948 92) rotate(0) scale(0.97 0.97)"/>
+  </g>
+  <path fill="#70D5CD" d="M0 280Q143 258 253 323Q334 263 538 315Q717 246 785 301Q885 225 960 254V440H0Z"/>
+  <path fill="#44BE92" d="M0 314Q72 255 144 326Q241 296 259 370Q332 303 364 344Q421 279 498 347Q617 304 675 358Q764 307 813 343Q869 298 898 329Q901 288 960 289V460H0Z"/>
+  <path fill="#1B9C7C" d="M0 388Q68 341 121 393Q184 361 243 388Q269 340 333 392Q417 350 469 399Q522 362 596 382Q659 319 723 391Q803 335 848 383Q903 351 960 379V466H0Z"/>
+  <path fill="#A3E678" d="M0 408Q200 398 360 411T679 414Q823 396 960 412V540H0Z"/>
+  <path fill="#79D86D" d="M0 465Q240 438 438 462T745 465Q826 446 960 455V540H0Z"/>
+  <use href="#tree" transform="translate(188 477) rotate(0) scale(1 1)"/>
+  <use href="#tree" transform="translate(772 477) rotate(0) scale(1 1)"/>
+  <use href="#ground" transform="translate(0 496) rotate(0) scale(1 1)"/>
+  <use href="#ground" transform="translate(960 496) rotate(0) scale(-1 1)"/>
+    <g id="princess">
+      <g id="hair">
+        <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+        <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+      </g>
+      <g id="shoes">
+        <g id="shoeL">
+          <path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z"/>
+          <path fill="#BD214B" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253Z"/>
+        </g>
+        <g id="shoeR">
+          <path fill="#FFE8CD" d="M5 233 H33 V261 H5Z"/>
+          <path fill="#BD214B" d="M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253Z"/>
+        </g>
+      </g>
+      <g id="dress">
+        <path fill="#F5445D" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+        <path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+        <circle cy="155" r="5.8" fill="#FFCA39"/>
+      </g>
+      <g id="head">
+        <g fill="#FFBD80">
+          <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+          <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+        </g>
+        <path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+        <g id="look" fill="#301E2B">
+          <g id="eyes">
+            <ellipse cx="-24" rx="6.9" ry="9.8"/>
+            <ellipse cx="24" rx="6.9" ry="9.8"/>
+          </g>
+          <path id="mouth" fill="#702D34"/>
+        </g>
+        <path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+        <path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+        <g fill="#FFCE34">
+          <circle cy="5" r="5"/>
+          <circle cx="-33.5" cy="14.5" r="4.7"/>
+          <circle cx="33.5" cy="14.5" r="4.7"/>
+        </g>
+        <path fill="#BD214B" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+      </g>
+      <g>
+        <path id="leftArm" fill="#FFCB89"/>
+        <g id="leftSleeve" fill="#F5445D">
+          <path d="M-13 -7C-17 6 -14 20 0 21C14 20 17 6 13 -7Q0 -15 -13 -7Z"/>
+          <circle r="15"/>
+        </g>
+        <g id="leftHand" fill="#FFCB89">
+          <ellipse rx="11" ry="12"/>
+          <circle cx="8" cy="-2" r="4.8"/>
+        </g>
+      </g>
+      <g>
+        <path id="rightArm" fill="#FFCB89"/>
+        <g id="rightSleeve" fill="#F5445D">
+          <path d="M-13 -7C-17 6 -14 20 0 21C14 20 17 6 13 -7Q0 -15 -13 -7Z"/>
+          <circle r="15"/>
+        </g>
+        <g id="rightHand" fill="#FFCB89">
+          <ellipse rx="11" ry="12"/>
+          <circle cx="8" cy="-2" r="4.8"/>
+        </g>
+      </g>
+    </g>
+  <g id="bird0" fill="#FF4865">
+    <g id="feet0" fill="#A34C34">
+      <rect x="-16" y="26" width="8" height="17" rx="4"/>
+      <rect x="5" y="26" width="8" height="17" rx="4"/>
+    </g>
+    <path fill="#CA2358" d="M-17 20Q-53 20-54 2Q-55-6-45-2Q-40-20-18-3Z"/>
+    <path d="M-39 6C-39-14-23-33 3-33C29-33 39-15 39 4Q39 35 2 35Q-34 35-39 6"/>
+    <path d="M-1-31Q-14-45-4-45Q1-45 5-36Q14-47 16-41Q17-37 9-30Z"/>
+    <path fill="#FFAD9A" d="M-18 31C-17 6 16-2 36 14Q31 33 4 35Q-8 35-18 31"/>
+    <g id="beak0" fill="#F68B20">
+      <path d="M32 1L34-11Q36-14 41-10L50-4Q54-1 50 1L38 4Q33 5 32 1"/>
+      <path d="M33-2L48-2Q51 5 36 8Z"/>
+    </g>
+    <ellipse id="dot0" cx="17" rx="4.8" ry="6.3" fill="#32203B"/>
+    <path id="wing0" fill="#CA2358" d="M2 0C0-14-19-15-35-8Q-45-4-38 4C-23 23-1 18 2 0"/>
+  </g>
+  <g id="bird1" fill="#FF4865">
+    <g id="feet1" fill="#A34C34">
+      <rect x="-16" y="26" width="8" height="17" rx="4"/>
+      <rect x="5" y="26" width="8" height="17" rx="4"/>
+    </g>
+    <path fill="#CA2358" d="M-17 20Q-53 20-54 2Q-55-6-45-2Q-40-20-18-3Z"/>
+    <path d="M-39 6C-39-14-23-33 3-33C29-33 39-15 39 4Q39 35 2 35Q-34 35-39 6"/>
+    <path d="M-1-31Q-14-45-4-45Q1-45 5-36Q14-47 16-41Q17-37 9-30Z"/>
+    <path fill="#FFAD9A" d="M-18 31C-17 6 16-2 36 14Q31 33 4 35Q-8 35-18 31"/>
+    <g id="beak1" fill="#F68B20">
+      <path d="M32 1L34-11Q36-14 41-10L50-4Q54-1 50 1L38 4Q33 5 32 1"/>
+      <path d="M33-2L48-2Q51 5 36 8Z"/>
+    </g>
+    <ellipse id="dot1" cx="17" rx="4.8" ry="6.3" fill="#32203B"/>
+    <path id="wing1" fill="#CA2358" d="M2 0C0-14-19-15-35-8Q-45-4-38 4C-23 23-1 18 2 0"/>
+  </g>
+  <g id="bird2" fill="#FFCA23">
+    <g id="feet2" fill="#A34C34">
+      <rect x="-16" y="26" width="8" height="17" rx="4"/>
+      <rect x="5" y="26" width="8" height="17" rx="4"/>
+    </g>
+    <path fill="#F58819" d="M-17 20Q-53 20-54 2Q-55-6-45-2Q-40-20-18-3Z"/>
+    <path d="M-39 6C-39-14-23-33 3-33C29-33 39-15 39 4Q39 35 2 35Q-34 35-39 6"/>
+    <path d="M-1-31Q-14-45-4-45Q1-45 5-36Q14-47 16-41Q17-37 9-30Z"/>
+    <path fill="#FFF3AD" d="M-18 31C-17 6 16-2 36 14Q31 33 4 35Q-8 35-18 31"/>
+    <g id="beak2" fill="#F68B20">
+      <path d="M32 1L34-11Q36-14 41-10L50-4Q54-1 50 1L38 4Q33 5 32 1"/>
+      <path d="M33-2L48-2Q51 5 36 8Z"/>
+    </g>
+    <ellipse id="dot2" cx="17" rx="4.8" ry="6.3" fill="#32203B"/>
+    <path id="wing2" fill="#F58819" d="M2 0C0-14-19-15-35-8Q-45-4-38 4C-23 23-1 18 2 0"/>
+  </g>
+  <g id="bird3" fill="#FFCA23">
+    <g id="feet3" fill="#A34C34">
+      <rect x="-16" y="26" width="8" height="17" rx="4"/>
+      <rect x="5" y="26" width="8" height="17" rx="4"/>
+    </g>
+    <path fill="#F58819" d="M-17 20Q-53 20-54 2Q-55-6-45-2Q-40-20-18-3Z"/>
+    <path d="M-39 6C-39-14-23-33 3-33C29-33 39-15 39 4Q39 35 2 35Q-34 35-39 6"/>
+    <path d="M-1-31Q-14-45-4-45Q1-45 5-36Q14-47 16-41Q17-37 9-30Z"/>
+    <path fill="#FFF3AD" d="M-18 31C-17 6 16-2 36 14Q31 33 4 35Q-8 35-18 31"/>
+    <g id="beak3" fill="#F68B20">
+      <path d="M32 1L34-11Q36-14 41-10L50-4Q54-1 50 1L38 4Q33 5 32 1"/>
+      <path d="M33-2L48-2Q51 5 36 8Z"/>
+    </g>
+    <ellipse id="dot3" cx="17" rx="4.8" ry="6.3" fill="#32203B"/>
+    <path id="wing3" fill="#F58819" d="M2 0C0-14-19-15-35-8Q-45-4-38 4C-23 23-1 18 2 0"/>
+  </g>
+  <g id="bird4" fill="#436AF2">
+    <g id="feet4" fill="#A34C34">
+      <rect x="-16" y="26" width="8" height="17" rx="4"/>
+      <rect x="5" y="26" width="8" height="17" rx="4"/>
+    </g>
+    <path fill="#303FAF" d="M-17 20Q-53 20-54 2Q-55-6-45-2Q-40-20-18-3Z"/>
+    <path d="M-39 6C-39-14-23-33 3-33C29-33 39-15 39 4Q39 35 2 35Q-34 35-39 6"/>
+    <path d="M-1-31Q-14-45-4-45Q1-45 5-36Q14-47 16-41Q17-37 9-30Z"/>
+    <path fill="#98D9FF" d="M-18 31C-17 6 16-2 36 14Q31 33 4 35Q-8 35-18 31"/>
+    <g id="beak4" fill="#F68B20">
+      <path d="M32 1L34-11Q36-14 41-10L50-4Q54-1 50 1L38 4Q33 5 32 1"/>
+      <path d="M33-2L48-2Q51 5 36 8Z"/>
+    </g>
+    <ellipse id="dot4" cx="17" rx="4.8" ry="6.3" fill="#32203B"/>
+    <path id="wing4" fill="#303FAF" d="M2 0C0-14-19-15-35-8Q-45-4-38 4C-23 23-1 18 2 0"/>
+  </g>
+  <g id="bird5" fill="#436AF2">
+    <g id="feet5" fill="#A34C34">
+      <rect x="-16" y="26" width="8" height="17" rx="4"/>
+      <rect x="5" y="26" width="8" height="17" rx="4"/>
+    </g>
+    <path fill="#303FAF" d="M-17 20Q-53 20-54 2Q-55-6-45-2Q-40-20-18-3Z"/>
+    <path d="M-39 6C-39-14-23-33 3-33C29-33 39-15 39 4Q39 35 2 35Q-34 35-39 6"/>
+    <path d="M-1-31Q-14-45-4-45Q1-45 5-36Q14-47 16-41Q17-37 9-30Z"/>
+    <path fill="#98D9FF" d="M-18 31C-17 6 16-2 36 14Q31 33 4 35Q-8 35-18 31"/>
+    <g id="beak5" fill="#F68B20">
+      <path d="M32 1L34-11Q36-14 41-10L50-4Q54-1 50 1L38 4Q33 5 32 1"/>
+      <path d="M33-2L48-2Q51 5 36 8Z"/>
+    </g>
+    <ellipse id="dot5" cx="17" rx="4.8" ry="6.3" fill="#32203B"/>
+    <path id="wing5" fill="#303FAF" d="M2 0C0-14-19-15-35-8Q-45-4-38 4C-23 23-1 18 2 0"/>
+  </g>
+</svg>
+<script>
+(() => {
+  "use strict";
+  const duration=16.9;
+  const get = id => document.getElementById(id);
+  const set = (id,name,value) => get(id).setAttribute(name, value);
+  const tr = (id,value) => set(id,'transform',value);
+  const move = (id,x,y,a=0,s=1,sy=s) =>
+    tr(id,`translate(${x} ${y}) rotate(${a}) scale(${s} ${sy})`);
+  const visible = (id,on) => set(id,'display',on?'inline':'none');
+  const mix = (a,b,u) => a+(b-a)*u;
+  const clamp = v => Math.max(0,Math.min(1,v));
+  const ramp = (t,a,b) => clamp((t-a)/(b-a));
+  const ease = u => u*u*(3-2*u);
+  const step = (t,a,b) => ease(ramp(t,a,b));
+  const hold = (t,a,b,c,d) => step(t,a,b)-step(t,c,d);
+  const arc = u => 4*u*(1-u);
+  const bump = (t,a,b) => arc(step(t,a,b));
+  function keys(t,points) {
+    let [a,v] = points[0];
+    for (let i=1; i<points.length; i++) {
+      let [b,w] = points[i];
+      if (t<=b) return mix(v,w,step(t,a,b));
+      a=b; v=w;
+    }
+    return v;
+  }
+  function blink(t,...at) {
+    return 1 - .94*Math.max(0,...at.map(b=>hold(t,b-.11,b-.018,b+.018,b+.12)));
+  }
+
+  // Coordinates for hands are relative to the top of the crown.
+  function arm(side,[x,y]) {
+    const id=side<0?'left':'right', ax=side*36, ay=158;
+    const a=Math.atan2(ax-x,y-ay)*180/Math.PI;
+    const len=Math.hypot(x-ax,y-ay)||1;
+    const dx=9*(y-ay)/len, dy=9*(ax-x)/len;
+    const ex=(x+ax)/2, ey=(ay+y)/2+Math.min(9,len*.12);
+    set(id+'Arm','d',`M${ax+dx} ${ay+dy} Q${ex+dx} ${ey+dy} ${x+dx} ${y+dy}
+        L${x-dx} ${y-dy} Q${ex-dx} ${ey-dy} ${ax-dx} ${ay-dy}Z`);
+    move(id+'Sleeve',ax,ay,a);
+    move(id+'Hand',x,y,a,side,1);
+  }
+  function pose({x,y,s,tilt=0,look=0,down=0,eyes=1,smile=.55,
+                 left=[-67,190],right=[67,190],stride=0,breath=0}) {
+    move('princess',x,y,0,s);
+    const nod = `translate(0 ${breath}) rotate(${tilt} 0 141)`;
+    tr('hair',nod); tr('head',nod);
+    move('look',look,down);
+    move('eyes',0,101,0,1,eyes);
+    const w=9+5*smile, y0=123-2*smile, depth=1+12*smile;
+    set('mouth','d',`M${-w} ${y0} q${w} ${depth} ${2*w} 0 a1.9 1.9 0 0 1 2.8 2.6
+       Q0 ${y0+depth+5} ${-w-2.8} ${y0+2.6} a1.9 1.9 0 0 1 2.8 -2.6Z`);
+    move('shoeL',-8*stride,-10*Math.max(0,stride));
+    move('shoeR', 8*stride, 10*Math.min(0,stride));
+    arm(-1,left); arm(1,right);
+  }
+
+  const wave = (t,n=1,offset=0) => Math.sin(2*Math.PI*(t*n/duration+offset));
+  const at = (t,poses) => [1,2].map(j=>keys(t,poses.map(p=>[p[0],p[j]])));
+  // Both little trees have the same three perches. One bird of each pair
+  // stays at home while its twin flies exactly one tree-width to the right.
+  const perches=[
+    {x:188,y:89,start:1.76,end:4.46,high:33},
+    {x:285,y:322,start:5.47,end:8.22,high:18},
+    {x:101,y:204,start:9.19,end:12.26,high:153}
+  ];
+  function draw(t) {
+    move('sky',29*wave(t),0);
+    let look=-8, gaze=-4, lean=-6, up=0, follow=0, delight=0;
+    for(const [i,{x,y,start,end,high}] of perches.entries()) {
+      const u=step(t,start,end);
+      const f=ramp(t,start,end);
+      const a=arc(u);
+      const drift=hold(t,start,start+.41,end-.41,end);
+      const hop=bump(t,start-.82,start-.25);
+      const settle=bump(t,end-.09,end+.29);
+      const pair=bump(t,13+i*.65,13.6+i*.65);
+      const both=pair+bump(t,15.49,16.32);
+      const slide=step(t,start+.13,end-.08);
+      const lift=bump(t,start-.28,start+.08);
+      const fx=mix(x+42,x+584,u);
+      const altitude=i===2 ? step(u,.078,.54)*(1-step(u,.59,.99)) : a;
+      const fy=y-high*altitude+6*drift*Math.sin(5*Math.PI*f)+8*lift+7*settle;
+      for(let j=0;j<=1;j++){
+        const n=i*2+j;
+        const air=j*drift;
+        const scale=.88+.06*slide+.04*hop+.06*both;
+        const h=hop*(j?21:14)+both*23;
+        const px=j?fx:x-42*(1-slide);
+        const py=(j?fy:y)-h+1.3*wave(t,8,i*.18);
+        const reply=hold(t,end-.22,end+.32,12.69,13.07);
+        const turn=j ? (reply>.5?-1:1)*(1-.28*arc(reply)) : 1;
+        const roll=j*drift*((2*f-1)*22+3*wave(t,19));
+        move('bird'+n,px,py,roll,scale*turn,scale*(1-.07*lift-.07*settle));
+        move('dot'+n,0,-10,0,1,blink(t,1.18+i,4.96+.1*j,8.8+i*.21,12.58,15.17));
+        move('wing'+n,-2,5,9+air*(24+68*Math.sin(27*t))+48*both+31*hop+3*wave(t,8));
+        move('feet'+n,0,-7*air);
+        move('beak'+n,0,-1,0,1,1+.45*both+.42*hop);
+      }
+      const watch=hold(t,start-1.05,start-.52,end+.21,end+.8);
+      if(watch>0) {
+        const target=clamp((fx-480)/295+.5)*2-1;
+        const vertical=Math.max(-7,Math.min(7,(fy-225)*.045));
+        const k=watch;
+        look=mix(look,9*target,k); gaze=mix(gaze,vertical,k);
+        lean=mix(lean,target*8,k);
+      }
+      up+=drift*(i===1?0:1);
+      follow+=drift*(i===1?1:0);
+      delight+=settle+.68*pair;
+    }
+    const happy=step(t,12.21,12.84);
+    const glance=keys(t,[[12.6,1],[13.18,-1],[13.58,1],[13.88,-1],[14.2,1],[14.53,-1],[14.9,1],[15.42,0]]);
+    look=mix(look,glance*7,happy); lean=mix(lean,glance*5,happy);
+    gaze=mix(gaze,keys(t,[[12.6,-4],[13.3,-6],[13.77,6],[14.38,0],[15.36,0]]),happy);
+    const yay=bump(t,15.4,16.38);
+    function hand(side) {
+      const reach=clamp(.5+side*look/17);
+      const spread=hold(t,12.67,13.08,15.21,15.77);
+      return [side*(58+25*reach+16*follow+12*yay),191-27*reach-40*up-25*follow-38*spread-85*yay];
+    }
+    pose({x:480+look*1.1,y:96+12*up-27*follow-18*yay,s:1.37,
+      look,down:gaze,tilt:lean,eyes:blink(t,.78,4.69,8.62,12.65,15.19,16.46)*(1+.2*delight),
+      smile:.4+.17*up+.23*delight+.54*happy,breath:1.3*wave(t,7)+delight*3,
+      left:hand(-1),right:hand(1)});
+  }
+
+  // Advance only while this page is visible, including when embedded in the app.
+  let origin=performance.now(), hiddenAt=document.hidden ? origin : null;
+  let handle;
+  function frame() {
+    draw(((performance.now()-origin)/1000)%duration);
+    handle=requestAnimationFrame(frame);
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden) {
+      hiddenAt=performance.now();
+      cancelAnimationFrame(handle);
+    } else if(hiddenAt!==null) {
+      origin+=performance.now()-hiddenAt;
+      hiddenAt=null;
+      frame();
+    }
+  });
+  draw(0);
+  if(hiddenAt===null) handle=requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
