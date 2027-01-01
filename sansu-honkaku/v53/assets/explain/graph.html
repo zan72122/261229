@@ -1,0 +1,95 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title></title>
+<style>body{margin:0;background:#203a59}svg{display:block;width:100vw;height:100vh;height:100dvh}</style>
+<svg viewBox="0 0 960 540"><defs>
+<clipPath id="window"><rect x="24" y="24" width="304" height="338" rx="150"/></clipPath>
+<g id="girl"><g id="bob">
+    <path fill="#743337" d="M-69 90 C-69 56 -37 35 0 35 S69 53 69 92 L69 122 C69 134 76 138 76 143 C76 153 62 162 48 161 Q38 174 22 170 H-22 Q-38 174 -48 161 C-62 162 -76 153 -76 143 C-76 138 -69 134 -69 122Z"/>
+    <path fill="#A34B31" d="M-47 152 C-69 161 -78 140 -77 137 C-66 137 -70 107 -69.9 89 L-52 74 Q-39 121 -47 152 M47 152 C69 161 78 140 77 137 C66 137 70 107 69.9 89 L52 74 Q39 121 47 152"/>
+  </g>
+  <g id="slippers">
+    <path fill="#FFE8CD" d="M-33 233 H-5 V261 H-33Z M5 233 H33 V261 H5Z"/>
+    <path fill="#3643A5" d="M-5 253 V265 Q-5 270 -11 270 H-37 Q-47 270 -46 262 C-45 255 -38 252 -33 252 Q-21 258 -5 253 M5 253 V265 Q5 270 11 270 H37 Q47 270 46 262 C45 255 38 252 33 252 Q21 258 5 253"/>
+  </g>
+  <g id="gown">
+    <path fill="#3578E8" d="M-30 144 Q-22 138 0 138 T30 144 L25 178 C47 189 64 215 67 233 Q69 239 61 241 C31 250 -31 250 -61 241 Q-69 239 -67 233 C-64 215 -47 189 -25 178Z"/>
+    <path fill="#6EBAFF" d="M-16 179 C-29 196 -37 218 -42 245 Q0 251 42 245 C37 218 29 196 16 179Z"/>
+    <path fill="#3643A5" d="M-67 232 Q0 247 67 232 C69 238 67 240 61 242 C31 251 -31 251 -61 242 C-67 240 -69 238 -67 232"/>
+    <path fill="#3643A5" d="M-26.4 169 Q0 172 26.4 169 L25 179 Q0 183 -25 179Z"/>
+    <path fill="#FFE8B1" d="M-12 138 L-10 149 Q0 160 10 149 L12 138Z"/>
+    <path fill="#FFF8DF" d="M-24 142 Q-24 164 -8 161 Q-2 160 0 152 Q2 160 8 161 Q24 164 24 142 L0 147Z"/>
+    <circle cx="0" cy="155" r="5.8" fill="#FFCA39"/>
+    </g>
+  <g id="face">
+    <g fill="#FFBD80">
+      <ellipse cx="-51.5" cy="103" rx="11" ry="12"/>
+      <ellipse cx="51.5" cy="103" rx="11" ry="12"/>
+    </g>
+    <path fill="#FFD798" d="M0 43 C-37 43 -54 65 -54 100 C-54 128 -32 146 0 146 S54 128 54 100 C54 65 37 43 0 43"/>
+    </g><g id="fringe">
+    <path fill="#A34B31" d="M-69.7 100 C-73 55 -45 24 0 24 C42 24 73 53 69.7 100 Q64 90 54 92 C48 76 31 75 20 50 C4 68 -22 72 -45 74 Q-51 81 -54 92 Q-64 90 -69 100"/>
+    <path fill="#B75730" d="M-69.9 90 C-69.9 52 -42 24 0 24 Q17 24 28 33 C19 56 -11 67 -44 68 Q-62 71 -69 89"/>
+  </g>
+  <g id="crown">
+    <path fill="#FFCE34" d="M-34 14 L-16.5 22 Q-14 23 -12.5 20 L0 4 L12.5 20 Q14 23 16.5 22 L34 14 L28 39 Q0 32 -28 39Z"/>
+    <path fill="#F49B21" d="M-29.5 33 Q0 26 29.5 33 L28 39 Q0 32 -28 39Z"/>
+    <g fill="#FFCE34">
+      <circle cy="5" r="5"/>
+      <circle cx="-33.5" cy="14.5" r="4.7"/>
+      <circle cx="33.5" cy="14.5" r="4.7"/>
+    </g>
+    <path fill="#3643A5" d="M0 15 Q6 19 6 23.5 Q6 27 0 31 Q-6 27 -6 23.5 Q-6 19 0 15"/>
+  </g>
+</g></defs><g id="stage"></g></svg>
+<script>
+const stage=document.getElementById('stage'), {sin,cos,PI,sqrt}=Math, tau=PI*2
+const ramp=(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a))),ease=x=>x*x*(3-2*x),E=(a,b)=>ease(ramp(t,a,b)),span=(a,b,c,d)=>E(a,b)-E(c,d),mix=(a,b,p)=>a+(b-a)*p
+const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),
+g=(s,x=0,y=0,k=1,a=0,o=1,h=k)=>o<=0?'':`<g transform="translate(${x} ${y}) rotate(${a}) scale(${k} ${h})" opacity="${o}">${s}</g>`,
+c=(x,y,r,f,h=r)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${h}" fill="${f}"/>`,
+r=(x,y,w,h,b,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${b}" fill="${f}"/>`,
+p=(d,f)=>`<path d="${d}" fill="${f}"/>`,use=id=>`<use href="#${id}"/>`
+const cream='#fffbeb',gold='#ffbf32',leaf='#29ae86',pink='#ff5368',blue='#3984ed',ink='#283354'
+function flower(x,y,k,f){return g(many(5,i=>g(c(0,-12,10,f),0,0,1,i*72))+c(0,0,8,gold),x,y,k)}
+function room(wall,table,edge){
+return r(0,0,960,540,0,wall)+r(11,11,330,367,164,cream)+`<g clip-path="url(#window)">`+r(20,20,320,350,0,'#a7e6f8')+c(277,97,41,'#ffdf74')+c(75,122,71,'white',21)+c(91,105,31,'white')+c(65,314,160,'#71d2d9',112)+c(300,325,131,'#4fbecb',159)+c(239,370,270,'#35ad9e',107)+'</g>'+r(0,345,960,15,8,cream)+r(0,360,960,180,0,edge)+r(0,408,960,132,0,table)+r(0,503,960,37,0,edge)+many(15,i=>c(70*i,503,35,table,18))
+}
+function girl(tilt,joy,lift,look=0,blink=0,x=176){
+let b=Math.max(blink,...[1.6,5.6,10.1,14.9].map(a=>span(a,a+.09,a+.16,a+.25)))
+let head=g(use('bob')+use('face')+g(c(-22,0,6,'#311f2a',6.8-6*b)+c(22,0,6,'#311f2a',6.8-6*b)+p(`M-10 18 Q0 ${21+joy*13} 10 18 Q0 ${28+joy*15} -10 18`,'#763331'),6,102+look*5)+use('fringe')+use('crown'),0,-140)
+let arm=s=>g(g(r(-10,-6,20,45,10,'#ffcb89')+c(0,36,12,'#ffcb89')+c(0,2,17,'#6ebaff'),0,0,1,-s*(29+lift*(s>0?96:53))),s*40,158)
+return g(use('slippers')+use('gown')+arm(-1)+arm(1)+g(head,0,140,1,tilt+1.5*sin(t*2)),x,87+3*sin(3*t)-10*joy,1.44)
+}
+function cloud(x,y,w,h,o){return g(c(-w-72,h*.86,8,cream)+c(-w-42,h*.62,15,cream)+r(-w,-h,2*w,2*h,85,cream)+many(12,i=>c((w-42)*cos(i*tau/12),(h-45)*sin(i*tau/12),59,cream)),x,y,1,0,o)}
+let t=0
+
+const D=17.6
+const paint=['#fa5c7b','#8571db','#169eac']
+function scene(){
+let bar=span(10.8,11.8,13.1,14.1),group=E(5.7,7.2),happy=span(8,8.5,10,10.7)+E(15.25,16),
+s=room('#d1f2db','#ffdda4','#fba874')+girl(6+6*sin(t*1.6),happy,happy*.8,1-2*span(7,8,9,10))
+s+=r(340,36,572,435,36,'#319f91')+r(361,52,535,400,23,cream)+many(6,i=>r(330,95+i*57,58,15,8,'#166f78'))
+const start=[[463,140],[737,325],[609,99],[505,344],[795,132],[607,238]]
+let flowers='',labels=''
+for(let i=0;i<6;i++){
+let n=[0,0,1,1,1,2][i],row=[0,1,0,1,2,0][i],u=E(.95+i*.54,2.15+i*.54),
+x=mix(start[i][0],486+154*n,u),y=mix(start[i][1],370-111*row,u)-38*sin(PI*u),
+pulse=sin(PI*E(7.4+n*.7,8.18+n*.7))+.75*sin(PI*E(14+i*.26,14.6+i*.26))
+let F=paint[n],size=1+.14*pulse
+labels+=g(r(-55,-49,110,98,24,['#ffd7da','#e4dcff','#c6f0ee'][n]),x,y,1,0,group*(1-bar))
+let icon=group-span(13.3,14.1,15.45,16.4)
+let pair=many(2,j=>g(flower((2*j-1)*28,0,1.13,F),0,0,1,(1-u)*[31,-23,0,15,-26,34][i]))
+flowers+=g(g(pair,0,0,1-icon*.5,0,1-icon)+g(flower(0,0,1.55,F),0,0,.6+.4*icon,0,icon),x,y,size,0,1-bar)
+}
+let strips=many(3,i=>g(r(431+i*154,425-111*[2,3,1][i],110,111*[2,3,1][i],18,paint[i]),0,0,1,0,bar))
+return s+labels+strips+flowers
+}
+
+let start
+function frame(now){
+start??=now
+t=((now-start)/1000)%D
+stage.innerHTML=scene()+g(r(0,0,960,540,0,cream),0,0,1,0,1-E(0,.38)+E(D-.42,D))
+requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script></html>
