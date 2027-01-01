@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#fff4dd}
+svg{display:block;width:100%;max-width:177.777778vh;height:100%;margin:auto;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+<script>
+'use strict';
+const stage = document.querySelector('svg');
+const pi=Math.PI, rad=pi/180, {sin,cos}=Math;
+const clamp=u=>Math.max(0,Math.min(1,u)), mix=(a,b,u)=>a+(b-a)*u;
+const ramp=(t,a,b)=>clamp((t-a)/(b-a));
+function ease(t,a,b){const u=ramp(t,a,b);return u*u*(3-2*u)}
+const hold=(t,a,b,c,d)=>ease(t,a,b)-ease(t,c,d);
+const hop=(t,a,b)=>sin(pi*ramp(t,a,b));
+const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const tr=(x,y,r=0,s=1,h=s)=>'translate('+x+' '+y+') rotate('+r+') scale('+s+' '+h+')';
+const g=(a,x=0,y=0,r=0,s=1,h=s)=>'<g transform="'+tr(x,y,r,s,h)+'">'+a+'</g>';
+const part=(id,a)=>'<g id="'+id+'">'+a+'</g>';
+const use=id=>'<use href="#'+id+'"/>';
+const p=(d,f)=>'<path fill="'+f+'" d="'+d+'"/>';
+const line=(d,f,w,more='')=>'<path fill="none" stroke="'+f+'" stroke-width="'+w+'" d="'+d+'" '+more+'/>';
+const b=(x,y,w,h,r,f)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+f+'"/>';
+const e=(x,y,w,h,f)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="'+h+'" fill="'+f+'"/>';
+const c=(x,y,r,f)=>e(x,y,r,r,f);
+const el=id=>document.getElementById(id);
+function set(id,k,v){const o=el(id);if(o.getAttribute(k)!==String(v))o.setAttribute(k,v)}
+const move=(id,...args)=>set(id,'transform',tr(...args));
+const show=(id,on)=>set(id,'display',on?'inline':'none');
+const sky=(top,ground)=>b(0,-6000,960,12000,0,ground)+b(0,-6000,960,6300,0,top);
+function cloud(x,y,s,col){
+  return g(p('M-97 0A10 10 0 0 1 -97 -20H-82Q-74 -50 -44 -38C-26 -84 31 -73 38 -28Q64 -44 78 -20H88A10 10 0 0 1 88 0Z',col),x,y,0,s);
+}
+function castle(x,y,s,wall,roof){
+ return g(b(-86,-68,168,103,1,wall)+b(-36,-117,64,120,1,wall)+
+ p('M-92 -68L-61 -114Q-59 -117 -57 -114L-28 -68Z M-46 -117L-6 -184Q-4 -188 -2 -184L38 -117Z M23 -68L56 -120Q58 -123 60 -120L91 -68Z M-6 -170V-209L34 -198L-1 -188V-170',roof)+
+ p('M-15 5V-22A12 12 0 0 1 9 -22V5Z M-66 -34V-47A7 7 0 0 1 -52 -47V-34Z M-13 -79V-94A9 9 0 0 1 5 -94V-79Z M51 -32V-47A7 7 0 0 1 65 -47V-32Z',roof),x,y,0,s);
+}
+// A three-quarter view, articulated at the shoulders, neck and waist.
+function princess(blue=false){
+ const silk=blue?'#6eb9ff':'#ff7772',dress=blue?'#3778e8':'#f5445d',sash=blue?'#3544a4':'#bd214b';
+ const skin='#ffd798',ink='#291a26',gold='#ffce34';
+ const arm=(id,right)=>part(id,
+   p('M-10 17Q-9 34 -13 45C-17 57 -12 64 -5 64Q2 64 4 58C8 63 15 59 12 53Q8 46 10 20Z','#ffcb89')+
+   p('M-14 21L-13 31Q0 36 13 31L15 22Z',sash)+
+   p('M-16 9C-16 -5 -9 -11 0 -11C12 -11 17 1 17 12C17 24 12 29 0 29C-12 29 -16 21 -16 9',right?dress:silk));
+ const foot=(id)=>part(id,b(-13,-37,26,30,5,'#ffe8cd')+
+   p('M-14 -18Q-1 -13 11 -18C21 -22 32 -15 32 -7Q32 0 23 0H-9Q-14 0 -14 -5Z',sash));
+ const crown=p('M-34 14L-17 22Q-14 23 -12 20L0 4L13 20Q15 23 17 22L34 14L28 39Q0 32 -28 39Z',gold)+
+   p('M-29.5 33Q0 26 29.5 33L28 39Q0 32 -28 39','#f49b21')+
+   c(0,5,5,gold)+c(-33.5,14.5,4.7,gold)+c(33.5,14.5,4.7,gold)+
+   p('M6 15Q18 23 6 31Q-6 23 6 15',sash);
+ const back=p('M-70 92C-70 47 -42 24 -4 24C36 24 70 52 70 95Q67 135 77 137C78 167 34 165 22 159H-30C-59 171 -79 153 -78 137Q-68 135 -70 92','#743337')+
+   p('M-70 91C-70 46 -42 24 -4 24C36 24 70 52 70 95Q67 135 78 137Q70 163 47 153L41 106H-42L-48 154Q-70 159 -79 137Q-68 135 -70 91','#a34b31');
+ const head=p('M-44 90C-41 37 53 29 61 84C71 128 45 146 13 146C-19 145 -47 129 -44 90',skin)+
+   p('M-69 89C-70 46 -42 24 -4 24C34 24 67 50 69 93Q46 76 35 53C16 72 -12 73 -29 77Q-35 83 -37 102L-49 110Z','#a34b31')+
+   p('M-70 90C-70 51 -43 24 -4 24Q23 24 38 38C26 64 0 68 -31 70Q-59 71 -70 90Z','#b75730')+
+   e(-39,104,11,12,'#ffbd80')+e(-19,116,8,5,'#ff9f78')+e(51,116,7,5,'#ff9f78')+
+   part('brows',line('M-19 82Q-12 74 -4 80 M31 80Q39 74 45 82','#753d32',3.1))+
+   part('eyes',e(-12,0,6.9,12.4,ink)+e(33,0,6.6,12.4,ink))+
+   '<path id="smile" fill="none" stroke="#632d32" stroke-width="3.5"/>'+g(crown,0,0);
+ const gown=p('M-27 144Q-2 135 29 145Q34 161 25 179C46 192 63 215 67 233Q9 255 -68 234C-64 214 -49 190 -23 179Z',dress)+
+   p('M-5 178C-8 200 -17 221 -21 243Q22 249 53 237C49 206 35 193 19 178Z',silk)+
+   p('M-67 231Q1 247 67 230Q71 239 60 241Q4 257 -63 241Q-71 239 -67 231 M-25 169Q1 174 28 169L25 180Q3 184 -24 180Z',sash)+
+   p('M-13 139Q-13 169 13 158Q35 167 25 139Z','#fff8df')+c(13,155,5.8,'#ffca39');
+ return part('girl',foot('shoeR')+foot('shoeL')+part('upper',
+   part('hair',back)+arm('far',true)+gown+part('head',head)+arm('near',false)));
+}
+function pose(t,{x=154,y=490,s=1.52,tilt=0,lean=0,up=0,reach=30,hand=30,smile=0.6,joy=0,dx=0,dy=0,raise=0,step=0}={}){
+ const breath=sin(2.9*t), nod=tilt+1.2*breath;
+ move('girl',x,y-270*s-up,0,s);
+ move('shoeR',20-step,270,0);
+ move('shoeL',-30+step,270-Math.abs(step)*.28,-step*.33);
+ set('upper','transform','rotate('+lean+' 0 230) translate(0 '+breath*1.25+')');
+ for(const id of ['hair','head'])set(id,'transform','rotate('+nod+' 5 144)');
+ move('near',-30,155,hand+1.6*breath);
+ move('far',30,155,-reach+1.1*breath, -1,1);
+ move('brows',dx*.5,-raise*3+dy*.3);
+ const blink=Math.max(0,1-Math.abs(((t+1.6)%3.64)-1.82)/.093);
+ move('eyes',dx,100+dy,0,1,Math.max(.08,(1-blink)*(1-joy*.72)));
+ const w=11+smile*4, Y=123-smile*2;
+ set('smile','d','M'+(14-w+dx*.6)+' '+Y+'q'+w+' '+(smile*14)+' '+2*w+' 0');
+}
+const duration=17.8;
+const cream='#fff4dd',jam='#ea4151',saucer='#5dbbc9';
+function kitchen(){
+ const view=b(302,-5000,470,5218,64,'#fffbe5')+b(321,-5000,432,5197,45,'#9edff9')+
+  part('clouds',cloud(487,65,.64,'#effbff')+cloud(668,41,.43,'#effbff'))+
+  castle(601,162,.61,'#69c6ee','#389cd2')+
+  p('M321 136Q420 69 562 129Q634 150 753 108V193H321','#49aed2')+
+  b(516,-5000,16,5155,1,'#fffdf0')+b(297,147,489,17,8,'#fffdf0');
+ return sky('#ffe3ab','#fec578')+view+
+  g(b(-74,-8,148,15,7,'#fff9e4')+
+   rep(3,i=>g(p('M-17 -23H17L13 -3H-13','#df7049')+
+   p('M-21 -21Q-23 -31 -13 -35Q-9 -49 2 -48Q18 -43 16 -32Q24 -30 21 -21Z',i===1?'#ff9f9b':'#fff3c9')+c(1,-47,6,jam),i*45-45,0)),868,86,0,.88)+
+  b(0,161,960,150,0,'#f2a35e')+
+  p('M0 229Q176 194 261 250L337 454V560H0','#ffe9b8')+
+  b(0,433,960,180,0,'#fec578');
+}
+function pastry(){
+ const leaf=p('M0 -10Q-6 -19 -17 -20Q-12 -8 -6 -6L-19 -3Q-12 3 0 -3Q10 3 19 -3L6 -6Q16 -13 17 -20Q5 -19 0 -10','#218555');
+ const berry=p('M0 -12C-33 -22 -29 12 -6 30Q0 34 6 30C30 11 31 -20 0 -12',jam)+
+  rep(3,j=>e((j-1)*10,j===1?17:8,2.1,2.9,'#ffd57a'))+leaf;
+ return c(0,0,130,'#de7635')+rep(24,i=>g(c(0,-117,17,'#de7635'),0,0,i*15))+
+  c(0,0,119,'#ffb54c')+c(0,0,106,'#ffde83')+
+  rep(4,i=>g(g(c(0,0,36,'#fff9e6')+berry,0,-84,0,1.05),0,0,45+i*90));
+}
+function piece(id,x,y,w,h){
+ return '<clipPath id="clip'+id+'">'+b(x,y,w,h,0,'white')+'</clipPath>'+
+ part(id,'<g clip-path="url(#clip'+id+')">'+use('pie')+'</g>');
+}
+const plate=c(0,0,174,saucer)+c(0,0,160,'#fffdf3');
+function slices(id){
+ return part(id+'base',piece(id+'sw',-150,0,150,150)+piece(id+'se',0,0,150,150))+
+ part(id+'top',piece(id+'nw',-150,-150,150,150)+piece(id+'ne',0,-150,150,150));
+}
+stage.innerHTML='<defs>'+part('pie',pastry())+'</defs>'+kitchen()+
+ b(268,120,787,396,80,'#ee8650')+b(268,111,787,380,80,cream)+princess(false)+
+ g(plate+part('odd',piece('cap',-150,-150,300,113)+piece('rest',-150,-37,300,187))+
+ part('large',slices('big')+part('join',b(-2.8,0,5.6,130,2,'#fffdf3'))),473,300)+
+ g(g(plate,0,0,0,1.08)+slices('little'),800,300,0,.65);
+function draw(t){
+ move('clouds',-13*cos(t*pi*2/duration),0);
+ const wrong=hold(t,.72,1.62,2.95,3.92);
+ const fair=hold(t,4.36,5.32,10.58,11.48);
+ const four=hold(t,7.56,8.48,9.71,10.63);
+ const pair=hold(t,7.56,8.48,15.31,16.76);
+ const compare=hold(t,5.92,6.65,7.13,7.94);
+ show('odd',t<4);show('large',t>=4);
+ move('cap',0,.75-23.75*wrong);
+ move('rest',0,23*wrong);
+ // The upper pair folds down onto a single semicircle.
+ const fold=hold(t,10.58,12.16,13.73,15.51);
+ for(const key of ['big','little']){
+  const big=key==='big',q=big?pair:0,r=big?four:0;
+  const gap=(big?19:29)*fair;
+  const lift=compare*(big?7:9);
+  const y=cos(pi*fold);
+  move(key+'top',0,.8*(1-fair)*(1-fold)-gap-lift,0,1,Math.abs(y)<.001?.001:y);
+  move(key+'base',0,gap);
+  move(key+'nw',.8*(1-q)-9*q*(1-fold),0);
+  move(key+'ne',9*q*(1-fold),0);
+  move(key+'sw',.8*(1-r)-9*r,0);
+  move(key+'se',9*r,0);
+ }
+ move('join',0,0,0,ease(fold,.75,.93),-Math.min(0,cos(pi*fold)));
+ const puzzle=hold(t,1.18,1.94,3.28,4.34),idea=hold(t,12.11,13.04,14.26,15.38);
+ const yes=hop(t,5,6.45)+hop(t,15.2,16.92),lift=hop(t,8,9.94);
+ pose(t,{x:134,y:497,s:1.51,lean:1.9*wrong+1.4*idea,dx:2.5+compare,dy:2+wrong+2*fold,
+  reach:29+44*wrong+49*fair+60*idea+48*yes,hand:24+14*wrong+41*yes+23*lift,
+  tilt:3+10*puzzle-7*compare+6*idea+5*yes,smile:.56-1.06*puzzle+.42*yes-.56*idea,raise:puzzle+idea+lift,
+  joy:yes*.82,up:14*hop(t,15.45,16.23)});
+}
+// Keep the story in place when the app is hidden.
+let elapsed=0, previous;
+function frame(now){
+ if(previous!==undefined) elapsed=(elapsed+Math.max(0,now-previous)/1000)%duration;
+ previous=now;
+ draw(elapsed);
+ requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange',()=>{previous=undefined});
+draw(0);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
