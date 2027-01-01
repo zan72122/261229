@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 540" width="960" height="540">
+  <title>バラのアーチと噴水の庭</title>
+  <defs>
+    <g id="rose">
+      <path fill="#F64F76" d="M-23 -28C-16 -42 8 -44 18 -31C33 -34 45 -14 37 1C44 18 27 35 13 33C2 45 -17 40 -24 28C-42 25 -47 3 -37 -9Q-39 -25 -23 -28Z"/>
+      <path fill="#B7295C" d="M-28 -10C-26 -35 15 -36 18 -19C27 1 -6 11 -10 -5C-12 -17 6 -17 5 -7C18 -16 -5 -27 -18 -13Q-24 -6 -20 4Q-26 -1 -28 -10ZM-33 -4Q-24 13 -3 12Q14 11 24 -4Q29 -12 26 -20C43 -2 25 27 5 29Q13 24 12 18Q-21 31 -33 -4Z"/>
+    </g>
+    <path id="leaf" d="M0 0Q-12 -36 -57 -35Q-54 1 0 0Z"/>
+    <g id="sprig" fill="#80D270">
+      <use xlink:href="#leaf"/>
+      <use xlink:href="#leaf" transform="rotate(75) scale(.8)"/>
+    </g>
+  </defs>
+  <rect width="960" height="540" fill="#FFBCD1"/>
+
+  <!-- 遠い庭木と生け垣 -->
+  <path fill="#80D270" d="M0 246C43 206 96 269 149 285Q240 192 308 232C364 154 428 188 454 215Q499 207 529 235C572 185 632 157 686 191Q781 93 848 152Q932 95 960 130V457H0Z"/>
+  <path fill="#20975F" d="M0 258Q104 244 171 260C211 242 315 225 366 277Q425 200 518 249Q587 206 652 257Q703 212 790 224L960 267V452H0Z"/>
+  <path fill="#105348" d="M0 307Q64 260 179 337Q261 300 315 331C361 141 584 147 649 307Q699 274 759 310Q890 275 960 286V447H0Z"/>
+  <path fill="#80D270" d="M0 385Q249 367 481 386Q689 398 960 366V540H0Z"/>
+  <path fill="#FFEABC" d="M359 397Q464 395 585 399C642 441 765 460 862 540H87C148 481 280 460 359 397Z"/>
+
+  <!-- 葉のアーチ -->
+  <path fill="#105348" d="M210 380V308C210 170 304 51 477 51C655 51 774 151 774 304V379H665V316C665 196 583 126 477 126C376 126 292 203 292 316V380Z"/>
+  <path fill="#20975F" d="M149 380C127 360 127 319 156 300Q153 261 212 244Q203 213 219 197Q193 180 213 154Q199 128 233 123Q234 82 281 81Q298 36 345 50Q372 7 419 32Q458 -2 499 25Q547 3 583 42Q633 24 653 68Q707 66 716 109Q756 110 757 156Q802 162 788 204Q828 224 799 264Q830 296 793 335Q811 367 781 382H696V281C696 173 592 95 476 95C345 95 244 206 244 323V380Z"/>
+  <g fill="#20975F">
+    <circle cx="269" cy="256" r="36"/>
+    <circle cx="304" cy="190" r="32"/>
+    <circle cx="364" cy="142" r="30"/>
+    <circle cx="415" cy="102" r="38"/>
+    <circle cx="524" cy="88" r="32"/>
+    <circle cx="607" cy="131" r="38"/>
+    <circle cx="667" cy="193" r="33"/>
+    <circle cx="701" cy="260" r="38"/>
+    <circle cx="694" cy="326" r="42"/>
+  </g>
+  <use xlink:href="#sprig" transform="translate(247 258) rotate(198) scale(.71)"/>
+  <use xlink:href="#sprig" transform="translate(255 234) rotate(27) scale(.8)"/>
+  <use xlink:href="#sprig" transform="translate(286 155) rotate(-90)"/>
+  <use xlink:href="#sprig" transform="translate(364 89) rotate(5)"/>
+  <use xlink:href="#sprig" transform="translate(453 83) rotate(-100) scale(.67)"/>
+  <use xlink:href="#sprig" transform="translate(563 75) rotate(107)"/>
+  <use xlink:href="#sprig" transform="translate(646 112) rotate(189) scale(.95)"/>
+  <use xlink:href="#sprig" transform="translate(728 177) rotate(82)"/>
+  <use xlink:href="#sprig" transform="translate(730 251) rotate(-102)"/>
+  <use xlink:href="#sprig" transform="translate(700 309) rotate(140) scale(.85)"/>
+
+  <!-- 大きく咲いたバラとつぼみ -->
+  <use xlink:href="#rose" transform="translate(256 230) rotate(16) scale(.96)"/>
+  <use xlink:href="#rose" transform="translate(266 134) rotate(-24) scale(1.1)"/>
+  <use xlink:href="#rose" transform="translate(355 98) rotate(15) scale(.78)"/>
+  <use xlink:href="#rose" transform="translate(442 63) rotate(-18) scale(1.15)"/>
+  <use xlink:href="#rose" transform="translate(532 82) rotate(19) scale(.85)"/>
+  <use xlink:href="#rose" transform="translate(637 102) rotate(-12) scale(1.06)"/>
+  <use xlink:href="#rose" transform="translate(703 164) rotate(6) scale(.65)"/>
+  <use xlink:href="#rose" transform="translate(744 240) rotate(26) scale(1.17)"/>
+  <use xlink:href="#rose" transform="translate(691 309) rotate(-21) scale(.75)"/>
+
+  <!-- 丸い刈り込み -->
+  <rect x="859" y="162" width="19" height="158" fill="#105348"/>
+  <circle cx="869" cy="151" r="71" fill="#105348"/>
+  <path fill="#20975F" d="M798 151A71 71 0 0 1 869 80C941 80 948 204 855 204Q798 202 798 151Z"/>
+  <path fill="#105348" d="M0 389V340Q40 317 86 363Q175 336 213 364C214 280 316 268 316 378V389ZM738 390V347C738 207 927 220 927 347V391Z"/>
+  <path fill="#20975F" d="M202 381C202 305 294 294 294 381V392H202ZM736 347C736 226 891 235 891 349V391H736Z"/>
+  <path fill="#105348" d="M638 399C638 322 741 315 757 389Q766 357 808 361C820 295 896 263 960 305V403H638Z"/>
+  <path fill="#20975F" d="M638 399C638 331 728 328 728 399V405H638ZM806 391C806 301 930 269 966 344V408H806Z"/>
+  <path fill="#105348" d="M754 408C754 358 819 342 840 381C869 318 955 335 960 399V411H754Z"/>
+
+  <!-- 水の吹き出しと受け皿 -->
+  <g transform="translate(127 0)">
+    <path fill="#35BEE0" d="M-5 248C-5 201 -44 164 -67 202C-73 159 -20 157 -8 195C-8 171 -17 148 0 138C18 148 8 181 8 195C25 154 73 164 65 204C50 167 7 196 6 248Z"/>
+    <path fill="#35BEE0" d="M-68 207C-47 236 -89 236 -68 207ZM65 210C82 235 48 235 65 210ZM0 104C23 134 -21 135 0 104Z"/>
+    <path fill="#FFEABC" d="M-18 252H18Q6 310 43 342H-43Q-7 311 -18 252Z"/>
+    <path fill="#FFBCD1" d="M-66 243H67C54 292 -51 292 -66 243Z"/>
+    <rect x="-75" y="236" width="150" height="16" rx="8" fill="#FFEABC"/>
+    <path fill="#35BEE0" d="M-60 236C-102 236 -102 307 -102 353H-87Q-92 267 -67 251H-43Q-31 236 -60 236ZM59 236C107 236 105 294 105 353H90Q94 267 69 251H44Q32 236 59 236Z"/>
+    <path fill="#35BEE0" d="M-126 350Q-128 335 -116 334Q-106 307 -80 326Q-59 318 -50 336H51Q60 317 82 325Q104 310 113 331Q129 330 125 350Z"/>
+    <path fill="#FFBCD1" d="M-122 351H122Q106 406 49 406H-48Q-102 406 -122 351Z"/>
+    <rect x="-132" y="342" width="264" height="20" rx="10" fill="#FFEABC"/>
+    <rect x="-85" y="394" width="170" height="17" rx="8.5" fill="#FFEABC"/>
+  </g>
+  <path fill="#20975F" d="M0 419V355Q39 352 52 400Q80 373 107 419Z"/>
+  <path fill="#105348" d="M251 426Q228 424 219 400Q243 400 251 426Q250 400 275 383Q285 414 251 426ZM707 436Q687 434 678 417Q698 415 707 436Q708 419 725 413Q728 428 707 436Z"/>
+</svg>
